@@ -1,0 +1,257 @@
+import type { SQLiteDatabase } from 'expo-sqlite';
+import type { ExamProfile, Paper, Question, Response, SessionSummary, Stage } from '../domain/types';
+import { getSeedProfile } from './seed/profiles';
+
+export function newId(prefix = ''): string {
+  return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+}
+
+/** Content hash for de-duplicating questions (stem + options, normalised). */
+export function contentHash(q: Pick<Question, 'stem' | 'options'>): string {
+  const text = (q.stem + '|' + (q.options ?? []).join('|')).toLowerCase().replace(/\s+/g, ' ').trim();
+  let h = 5381;
+  for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(16) + ':' + text.length;
+}
+
+// ---------- Workspaces ----------
+
+export interface Workspace {
+  id: string;
+  name: string;
+  description: string;
+  exam_id: string;
+  stages: Stage[];
+  created_at: number;
+}
+
+interface WorkspaceRow {
+  id: string;
+  name: string;
+  description: string;
+  exam_id: string;
+  stages_json: string;
+  created_at: number;
+}
+
+const toWorkspace = (r: WorkspaceRow): Workspace => ({ ...r, stages: JSON.parse(r.stages_json) });
+
+export async function listWorkspaces(db: SQLiteDatabase): Promise<(Workspace & { questions: number; sessions: number })[]> {
+  const rows = await db.getAllAsync<WorkspaceRow & { questions: number; sessions: number }>(`
+    SELECT w.*,
+      (SELECT COUNT(*) FROM questions q WHERE q.workspace_id = w.id) AS questions,
+      (SELECT COUNT(*) FROM sessions s WHERE s.workspace_id = w.id AND s.finished_at IS NOT NULL) AS sessions
+    FROM workspaces w ORDER BY w.created_at DESC`);
+  return rows.map((r) => ({ ...toWorkspace(r), questions: r.questions, sessions: r.sessions }));
+}
+
+export async function getWorkspace(db: SQLiteDatabase, id: string): Promise<Workspace | null> {
+  const r = await db.getFirstAsync<WorkspaceRow>('SELECT * FROM workspaces WHERE id = ?', id);
+  return r ? toWorkspace(r) : null;
+}
+
+export async function createWorkspace(
+  db: SQLiteDatabase,
+  input: { name: string; description: string; exam_id: string; stages: Stage[]; profileKeys: string[] },
+): Promise<string> {
+  const id = newId('ws_');
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      'INSERT INTO workspaces (id, name, description, exam_id, stages_json, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+      id, input.name, input.description, input.exam_id, JSON.stringify(input.stages), Date.now(),
+    );
+    for (const key of input.profileKeys) {
+      const seed = getSeedProfile(key);
+      if (!seed) continue;
+      await db.runAsync(
+        'INSERT INTO exam_profiles (id, workspace_id, profile_key, stage, profile_json) VALUES (?, ?, ?, ?, ?)',
+        newId('pf_'), id, key, seed.stage, JSON.stringify(seed),
+      );
+    }
+  });
+  return id;
+}
+
+export async function deleteWorkspace(db: SQLiteDatabase, id: string): Promise<void> {
+  await db.runAsync('DELETE FROM workspaces WHERE id = ?', id);
+}
+
+// ---------- Profiles ----------
+
+export interface StoredProfile {
+  id: string;
+  workspace_id: string;
+  profile: ExamProfile;
+  edited: boolean;
+}
+
+export async function listProfiles(db: SQLiteDatabase, workspaceId: string): Promise<StoredProfile[]> {
+  const rows = await db.getAllAsync<{ id: string; workspace_id: string; profile_json: string; edited: number }>(
+    'SELECT * FROM exam_profiles WHERE workspace_id = ? ORDER BY rowid', workspaceId,
+  );
+  return rows.map((r) => ({ id: r.id, workspace_id: r.workspace_id, profile: JSON.parse(r.profile_json), edited: !!r.edited }));
+}
+
+export async function getProfile(db: SQLiteDatabase, id: string): Promise<StoredProfile | null> {
+  const r = await db.getFirstAsync<{ id: string; workspace_id: string; profile_json: string; edited: number }>(
+    'SELECT * FROM exam_profiles WHERE id = ?', id,
+  );
+  return r ? { id: r.id, workspace_id: r.workspace_id, profile: JSON.parse(r.profile_json), edited: !!r.edited } : null;
+}
+
+export async function saveProfile(db: SQLiteDatabase, id: string, profile: ExamProfile): Promise<void> {
+  await db.runAsync('UPDATE exam_profiles SET profile_json = ?, edited = 1 WHERE id = ?', JSON.stringify(profile), id);
+}
+
+export async function resetProfile(db: SQLiteDatabase, id: string): Promise<void> {
+  const stored = await getProfile(db, id);
+  const seed = stored && getSeedProfile(stored.profile.key);
+  if (seed) await db.runAsync('UPDATE exam_profiles SET profile_json = ?, edited = 0 WHERE id = ?', JSON.stringify(seed), id);
+}
+
+// ---------- Questions ----------
+
+/** Inserts questions, skipping duplicates within the workspace. Returns the number added. */
+export async function addQuestions(db: SQLiteDatabase, workspaceId: string, questions: Question[]): Promise<number> {
+  let added = 0;
+  await db.withTransactionAsync(async () => {
+    for (const q of questions) {
+      const id = `${workspaceId}:${q.id}`;
+      const res = await db.runAsync(
+        `INSERT OR IGNORE INTO questions (id, workspace_id, type, subject, difficulty, trust, paper_label, content_hash, question_json)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        id, workspaceId, q.type, q.subject, q.difficulty, q.trust, q.source.paper_label ?? null, contentHash(q),
+        JSON.stringify({ ...q, id }),
+      );
+      added += res.changes;
+    }
+  });
+  return added;
+}
+
+export async function listQuestions(db: SQLiteDatabase, workspaceId: string): Promise<Question[]> {
+  const rows = await db.getAllAsync<{ question_json: string }>('SELECT question_json FROM questions WHERE workspace_id = ?', workspaceId);
+  return rows.map((r) => JSON.parse(r.question_json));
+}
+
+export async function getQuestionsByIds(db: SQLiteDatabase, ids: string[]): Promise<Map<string, Question>> {
+  const map = new Map<string, Question>();
+  if (!ids.length) return map;
+  const rows = await db.getAllAsync<{ question_json: string }>(
+    `SELECT question_json FROM questions WHERE id IN (${ids.map(() => '?').join(',')})`, ids,
+  );
+  for (const r of rows) {
+    const q: Question = JSON.parse(r.question_json);
+    map.set(q.id, q);
+  }
+  return map;
+}
+
+// ---------- Sessions ----------
+
+export interface SessionRecord {
+  id: string;
+  workspace_id: string;
+  profile_id: string;
+  mode: Paper['mode'];
+  title: string;
+  paper: Paper;
+  profile: ExamProfile;
+  responses: Record<string, Response>;
+  summary: SessionSummary | null;
+  started_at: number;
+  finished_at: number | null;
+}
+
+interface SessionRow {
+  id: string;
+  workspace_id: string;
+  profile_id: string;
+  mode: Paper['mode'];
+  title: string;
+  paper_json: string;
+  profile_snapshot: string;
+  responses_json: string;
+  summary_json: string | null;
+  score: number | null;
+  max_score: number | null;
+  started_at: number;
+  finished_at: number | null;
+}
+
+const toSession = (r: SessionRow): SessionRecord => ({
+  id: r.id,
+  workspace_id: r.workspace_id,
+  profile_id: r.profile_id,
+  mode: r.mode,
+  title: r.title,
+  paper: JSON.parse(r.paper_json),
+  profile: JSON.parse(r.profile_snapshot),
+  responses: JSON.parse(r.responses_json),
+  summary: r.summary_json ? JSON.parse(r.summary_json) : null,
+  started_at: r.started_at,
+  finished_at: r.finished_at,
+});
+
+export async function createSession(db: SQLiteDatabase, workspaceId: string, profileId: string, profile: ExamProfile, paper: Paper): Promise<string> {
+  const id = newId('se_');
+  await db.runAsync(
+    `INSERT INTO sessions (id, workspace_id, profile_id, mode, title, paper_json, profile_snapshot, started_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    id, workspaceId, profileId, paper.mode, paper.title, JSON.stringify(paper), JSON.stringify(profile), Date.now(),
+  );
+  return id;
+}
+
+export async function getSession(db: SQLiteDatabase, id: string): Promise<SessionRecord | null> {
+  const r = await db.getFirstAsync<SessionRow>('SELECT * FROM sessions WHERE id = ?', id);
+  return r ? toSession(r) : null;
+}
+
+export async function saveResponses(db: SQLiteDatabase, id: string, responses: Record<string, Response>): Promise<void> {
+  await db.runAsync('UPDATE sessions SET responses_json = ? WHERE id = ? AND finished_at IS NULL', JSON.stringify(responses), id);
+}
+
+export async function finishSession(
+  db: SQLiteDatabase,
+  session: SessionRecord,
+  responses: Record<string, Response>,
+  summary: SessionSummary,
+): Promise<void> {
+  const now = Date.now();
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      'UPDATE sessions SET responses_json = ?, summary_json = ?, score = ?, max_score = ?, finished_at = ? WHERE id = ?',
+      JSON.stringify(responses), JSON.stringify(summary), summary.total_marks, summary.max_marks, now, session.id,
+    );
+    for (const r of summary.results) {
+      await db.runAsync(
+        `INSERT INTO attempts (id, session_id, workspace_id, question_id, response_json, status, marks, counted, answered_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        newId('at_'), session.id, session.workspace_id, r.question_id, JSON.stringify(responses[r.question_id] ?? {}),
+        r.status, r.marks, r.counted ? 1 : 0, now,
+      );
+    }
+  });
+}
+
+export interface SessionListItem {
+  id: string;
+  title: string;
+  mode: Paper['mode'];
+  score: number | null;
+  max_score: number | null;
+  started_at: number;
+  finished_at: number | null;
+}
+
+export async function listSessions(db: SQLiteDatabase, workspaceId: string): Promise<SessionListItem[]> {
+  return db.getAllAsync<SessionListItem>(
+    'SELECT id, title, mode, score, max_score, started_at, finished_at FROM sessions WHERE workspace_id = ? ORDER BY started_at DESC LIMIT 50',
+    workspaceId,
+  );
+}
+
+export async function deleteSession(db: SQLiteDatabase, id: string): Promise<void> {
+  await db.runAsync('DELETE FROM sessions WHERE id = ?', id);
+}
