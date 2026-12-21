@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import React, { useMemo, useState } from 'react';
 import { Alert, View } from 'react-native';
-import { profileTotals } from '../../domain/profile';
+import { chooseSubject, profileTotals, subjectChoices } from '../../domain/profile';
 import { EXAM_REGISTRY, getExam, matchExam } from '../../domain/registry';
 import type { Stage } from '../../domain/types';
 import { getSeedProfile } from '../../data/seed/profiles';
@@ -18,6 +18,7 @@ export default function NewWorkspace() {
   const [description, setDescription] = useState('');
   const [examId, setExamId] = useState<string | null>(null);
   const [stages, setStages] = useState<Stage[]>([]);
+  const [language, setLanguage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const suggestions = useMemo(() => matchExam(`${name} ${description}`), [name, description]);
@@ -47,6 +48,12 @@ export default function NewWorkspace() {
   const chosenStages = exam?.stages.filter((s) => stages.includes(s.stage)) ?? [];
   const profileKeys = chosenStages.flatMap((s) => s.profileKeys);
 
+  const profiles = profileKeys.flatMap((key) => getSeedProfile(key) ?? []);
+  const choices = [...new Set(profiles.flatMap(subjectChoices))];
+  // Start from what the description says; the user confirms on the review step.
+  const suggestedChoice = choices.find((c) => `${name} ${description}`.toLowerCase().includes(c.toLowerCase()));
+  const subjectChoice = choices.find((c) => c === language) ?? suggestedChoice ?? choices[0];
+
   const create = async () => {
     if (!exam) return;
     setSaving(true);
@@ -57,6 +64,7 @@ export default function NewWorkspace() {
         exam_id: exam.id,
         stages,
         profileKeys,
+        subjectChoice,
       });
       router.dismiss();
       router.push(`/workspace/${id}`);
@@ -155,12 +163,22 @@ export default function NewWorkspace() {
           <Body>No objective pattern is available for the stage you picked yet. Add the prelims stage to start practising now.</Body>
         </Card>
       )}
-      {profileKeys.map((key) => {
-        const p = getSeedProfile(key);
-        if (!p) return null;
+      {choices.length > 0 && (
+        <Card>
+          <H2>Which language paper are you taking?</H2>
+          <Body muted>Tests use only this one for Part A. You can change it later in the exam pattern.</Body>
+          <Row>
+            {choices.map((c) => (
+              <Chip key={c} label={c} selected={c === subjectChoice} onPress={() => setLanguage(c)} />
+            ))}
+          </Row>
+        </Card>
+      )}
+      {profiles.map((seed) => {
+        const p = subjectChoice ? chooseSubject(seed, subjectChoice) : seed;
         const t = profileTotals(p);
         return (
-          <Card key={key}>
+          <Card key={p.key}>
             <H2>{p.paper}</H2>
             <Body muted>
               {t.questions} questions · {t.marks} marks · {p.duration_min} min

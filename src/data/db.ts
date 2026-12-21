@@ -75,6 +75,23 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX IF NOT EXISTS idx_attempts_q ON attempts(workspace_id, question_id);
   `,
+  // 2: a question can appear in several papers; tests count only the time they were open.
+  `
+  CREATE TABLE question_appearances (
+    question_id TEXT NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
+    workspace_id TEXT NOT NULL,
+    paper_label TEXT NOT NULL,
+    year INTEGER,
+    q_no INTEGER,
+    PRIMARY KEY (question_id, paper_label)
+  );
+  CREATE INDEX idx_appearances_ws ON question_appearances(workspace_id);
+  INSERT INTO question_appearances (question_id, workspace_id, paper_label, year, q_no)
+    SELECT id, workspace_id, paper_label,
+      json_extract(question_json, '$.source.year'), json_extract(question_json, '$.source.q_no')
+    FROM questions WHERE paper_label IS NOT NULL;
+  ALTER TABLE sessions ADD COLUMN elapsed_ms INTEGER NOT NULL DEFAULT 0;
+  `,
 ];
 
 export async function migrate(db: SQLiteDatabase): Promise<void> {
@@ -84,8 +101,9 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
   while (version < MIGRATIONS.length) {
     await db.withTransactionAsync(async () => {
       await db.execAsync(MIGRATIONS[version]);
+      // Inside the transaction, so a migration can never be applied twice.
+      await db.execAsync(`PRAGMA user_version = ${version + 1}`);
     });
     version += 1;
-    await db.execAsync(`PRAGMA user_version = ${version}`);
   }
 }

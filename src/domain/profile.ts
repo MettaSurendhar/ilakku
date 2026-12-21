@@ -49,6 +49,24 @@ export function sectionFor(q: Question, p: ExamProfile): SectionRule | undefined
   );
 }
 
+/** Subjects the candidate must choose between, e.g. General Tamil or General English. */
+export function subjectChoices(p: ExamProfile): string[] {
+  return [...new Set(p.sections.flatMap((s) => s.subject_choice ?? []))];
+}
+
+/** The chosen subject, or undefined when the profile offers no choice. */
+export function chosenSubject(p: ExamProfile): string | undefined {
+  return p.sections.find((s) => s.subject_choice)?.subjects?.[0];
+}
+
+/** Limits every section that offers a choice to the chosen subject. */
+export function chooseSubject(p: ExamProfile, subject: string): ExamProfile {
+  return {
+    ...p,
+    sections: p.sections.map((s) => (s.subject_choice?.includes(subject) ? { ...s, subjects: [subject] } : s)),
+  };
+}
+
 export function round2(n: number): number {
   return Math.round((n + Number.EPSILON) * 100) / 100;
 }

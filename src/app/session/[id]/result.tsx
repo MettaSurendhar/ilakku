@@ -36,7 +36,8 @@ export default function Result() {
 
   if (!session?.summary) return <Loading />;
   const sum = session.summary;
-  const elapsed = ((session.finished_at ?? Date.now()) - session.started_at) / 1000;
+  // Tests finished before open time was recorded only have start and finish times.
+  const elapsed = (session.elapsed_ms || (session.finished_at ?? Date.now()) - session.started_at) / 1000;
   const shown = sum.results
     .map((r, i) => ({ r, i }))
     .filter(({ r }) =>

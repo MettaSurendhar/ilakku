@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
-import type { ExamProfile, Paper, Question, Response, SessionSummary, Stage } from '../domain/types';
+import { chooseSubject, chosenSubject } from '../domain/profile';
+import type { ExamProfile, Paper, PaperAppearance, Question, Response, SessionSummary, Stage } from '../domain/types';
 import { getSeedProfile } from './seed/profiles';
 
 export function newId(prefix = ''): string {
@@ -52,7 +53,7 @@ export async function getWorkspace(db: SQLiteDatabase, id: string): Promise<Work
 
 export async function createWorkspace(
   db: SQLiteDatabase,
-  input: { name: string; description: string; exam_id: string; stages: Stage[]; profileKeys: string[] },
+  input: { name: string; description: string; exam_id: string; stages: Stage[]; profileKeys: string[]; subjectChoice?: string },
 ): Promise<string> {
   const id = newId('ws_');
   await db.withTransactionAsync(async () => {
@@ -63,9 +64,10 @@ export async function createWorkspace(
     for (const key of input.profileKeys) {
       const seed = getSeedProfile(key);
       if (!seed) continue;
+      const profile = input.subjectChoice ? chooseSubject(seed, input.subjectChoice) : seed;
       await db.runAsync(
         'INSERT INTO exam_profiles (id, workspace_id, profile_key, stage, profile_json) VALUES (?, ?, ?, ?, ?)',
-        newId('pf_'), id, key, seed.stage, JSON.stringify(seed),
+        newId('pf_'), id, key, profile.stage, JSON.stringify(profile),
       );
     }
   });
@@ -85,18 +87,42 @@ export interface StoredProfile {
   edited: boolean;
 }
 
+interface ProfileRow {
+  id: string;
+  workspace_id: string;
+  profile_json: string;
+  edited: number;
+}
+
+/** Profiles saved before the language choice existed listed both languages; give them the seed's choice. */
+function withSubjectChoice(p: ExamProfile): ExamProfile {
+  const seed = getSeedProfile(p.key);
+  return {
+    ...p,
+    sections: p.sections.map((s) => {
+      const def = seed?.sections.find((x) => x.id === s.id);
+      return def?.subject_choice && !s.subject_choice ? { ...s, subjects: def.subjects, subject_choice: def.subject_choice } : s;
+    }),
+  };
+}
+
+const toProfile = (r: ProfileRow): StoredProfile => ({
+  id: r.id,
+  workspace_id: r.workspace_id,
+  profile: withSubjectChoice(JSON.parse(r.profile_json)),
+  edited: !!r.edited,
+});
+
 export async function listProfiles(db: SQLiteDatabase, workspaceId: string): Promise<StoredProfile[]> {
-  const rows = await db.getAllAsync<{ id: string; workspace_id: string; profile_json: string; edited: number }>(
+  const rows = await db.getAllAsync<ProfileRow>(
     'SELECT * FROM exam_profiles WHERE workspace_id = ? ORDER BY rowid', workspaceId,
   );
-  return rows.map((r) => ({ id: r.id, workspace_id: r.workspace_id, profile: JSON.parse(r.profile_json), edited: !!r.edited }));
+  return rows.map(toProfile);
 }
 
 export async function getProfile(db: SQLiteDatabase, id: string): Promise<StoredProfile | null> {
-  const r = await db.getFirstAsync<{ id: string; workspace_id: string; profile_json: string; edited: number }>(
-    'SELECT * FROM exam_profiles WHERE id = ?', id,
-  );
-  return r ? { id: r.id, workspace_id: r.workspace_id, profile: JSON.parse(r.profile_json), edited: !!r.edited } : null;
+  const r = await db.getFirstAsync<ProfileRow>('SELECT * FROM exam_profiles WHERE id = ?', id);
+  return r ? toProfile(r) : null;
 }
 
 export async function saveProfile(db: SQLiteDatabase, id: string, profile: ExamProfile): Promise<void> {
@@ -106,32 +132,61 @@ export async function saveProfile(db: SQLiteDatabase, id: string, profile: ExamP
 export async function resetProfile(db: SQLiteDatabase, id: string): Promise<void> {
   const stored = await getProfile(db, id);
   const seed = stored && getSeedProfile(stored.profile.key);
-  if (seed) await db.runAsync('UPDATE exam_profiles SET profile_json = ?, edited = 0 WHERE id = ?', JSON.stringify(seed), id);
+  // The language is the user's choice, not part of the pattern, so a reset keeps it.
+  const language = stored && chosenSubject(stored.profile);
+  const profile = seed && language ? chooseSubject(seed, language) : seed;
+  if (profile) await db.runAsync('UPDATE exam_profiles SET profile_json = ?, edited = 0 WHERE id = ?', JSON.stringify(profile), id);
 }
 
 // ---------- Questions ----------
 
-/** Inserts questions, skipping duplicates within the workspace. Returns the number added. */
+/**
+ * Inserts questions, storing each distinct question once per workspace. A
+ * question already in the bank gains an appearance in the new paper instead.
+ * Returns the number of new questions.
+ */
 export async function addQuestions(db: SQLiteDatabase, workspaceId: string, questions: Question[]): Promise<number> {
   let added = 0;
   await db.withTransactionAsync(async () => {
     for (const q of questions) {
       const id = `${workspaceId}:${q.id}`;
+      const hash = contentHash(q);
       const res = await db.runAsync(
         `INSERT OR IGNORE INTO questions (id, workspace_id, type, subject, difficulty, trust, paper_label, content_hash, question_json)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        id, workspaceId, q.type, q.subject, q.difficulty, q.trust, q.source.paper_label ?? null, contentHash(q),
+        id, workspaceId, q.type, q.subject, q.difficulty, q.trust, q.source.paper_label ?? null, hash,
         JSON.stringify({ ...q, id }),
       );
       added += res.changes;
+      const { paper_label, year, q_no } = q.source;
+      if (!paper_label) continue;
+      await db.runAsync(
+        `INSERT OR IGNORE INTO question_appearances (question_id, workspace_id, paper_label, year, q_no)
+         SELECT id, workspace_id, ?, ?, ? FROM questions WHERE workspace_id = ? AND content_hash = ?`,
+        paper_label, year ?? null, q_no ?? null, workspaceId, hash,
+      );
     }
   });
   return added;
 }
 
 export async function listQuestions(db: SQLiteDatabase, workspaceId: string): Promise<Question[]> {
-  const rows = await db.getAllAsync<{ question_json: string }>('SELECT question_json FROM questions WHERE workspace_id = ?', workspaceId);
-  return rows.map((r) => JSON.parse(r.question_json));
+  const [rows, seen] = await Promise.all([
+    db.getAllAsync<{ question_json: string }>('SELECT question_json FROM questions WHERE workspace_id = ?', workspaceId),
+    db.getAllAsync<{ question_id: string; paper_label: string; year: number | null; q_no: number | null }>(
+      'SELECT question_id, paper_label, year, q_no FROM question_appearances WHERE workspace_id = ?', workspaceId,
+    ),
+  ]);
+  const byQuestion = new Map<string, PaperAppearance[]>();
+  for (const a of seen) {
+    const list = byQuestion.get(a.question_id) ?? [];
+    list.push({ paper_label: a.paper_label, year: a.year ?? undefined, q_no: a.q_no ?? undefined });
+    byQuestion.set(a.question_id, list);
+  }
+  return rows.map((r) => {
+    const q: Question = JSON.parse(r.question_json);
+    return { ...q, appearances: byQuestion.get(q.id) ?? [] };
+  });
 }
 
 export async function getQuestionsByIds(db: SQLiteDatabase, ids: string[]): Promise<Map<string, Question>> {
@@ -159,6 +214,8 @@ export interface SessionRecord {
   profile: ExamProfile;
   responses: Record<string, Response>;
   summary: SessionSummary | null;
+  /** Time the test was actually open, excluding time the app was closed. */
+  elapsed_ms: number;
   started_at: number;
   finished_at: number | null;
 }
@@ -175,6 +232,7 @@ interface SessionRow {
   summary_json: string | null;
   score: number | null;
   max_score: number | null;
+  elapsed_ms: number;
   started_at: number;
   finished_at: number | null;
 }
@@ -189,6 +247,7 @@ const toSession = (r: SessionRow): SessionRecord => ({
   profile: JSON.parse(r.profile_snapshot),
   responses: JSON.parse(r.responses_json),
   summary: r.summary_json ? JSON.parse(r.summary_json) : null,
+  elapsed_ms: r.elapsed_ms,
   started_at: r.started_at,
   finished_at: r.finished_at,
 });
@@ -208,8 +267,11 @@ export async function getSession(db: SQLiteDatabase, id: string): Promise<Sessio
   return r ? toSession(r) : null;
 }
 
-export async function saveResponses(db: SQLiteDatabase, id: string, responses: Record<string, Response>): Promise<void> {
-  await db.runAsync('UPDATE sessions SET responses_json = ? WHERE id = ? AND finished_at IS NULL', JSON.stringify(responses), id);
+export async function saveProgress(db: SQLiteDatabase, id: string, responses: Record<string, Response>, elapsedMs: number): Promise<void> {
+  await db.runAsync(
+    'UPDATE sessions SET responses_json = ?, elapsed_ms = ? WHERE id = ? AND finished_at IS NULL',
+    JSON.stringify(responses), Math.round(elapsedMs), id,
+  );
 }
 
 export async function finishSession(
@@ -217,12 +279,13 @@ export async function finishSession(
   session: SessionRecord,
   responses: Record<string, Response>,
   summary: SessionSummary,
+  elapsedMs: number,
 ): Promise<void> {
   const now = Date.now();
   await db.withTransactionAsync(async () => {
     await db.runAsync(
-      'UPDATE sessions SET responses_json = ?, summary_json = ?, score = ?, max_score = ?, finished_at = ? WHERE id = ?',
-      JSON.stringify(responses), JSON.stringify(summary), summary.total_marks, summary.max_marks, now, session.id,
+      'UPDATE sessions SET responses_json = ?, summary_json = ?, score = ?, max_score = ?, elapsed_ms = ?, finished_at = ? WHERE id = ?',
+      JSON.stringify(responses), JSON.stringify(summary), summary.total_marks, summary.max_marks, Math.round(elapsedMs), now, session.id,
     );
     for (const r of summary.results) {
       await db.runAsync(

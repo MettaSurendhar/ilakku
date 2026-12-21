@@ -31,7 +31,11 @@ yarn-error.*
 *.pem
 
 # local env files
+.env
 .env*.local
+
+# downloaded source PDFs (links in README.md)
+/sample-data/
 
 # typescript
 *.tsbuildinfo

@@ -2,6 +2,7 @@ import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router
 import { useSQLiteContext } from 'expo-sqlite';
 import React, { useCallback, useState } from 'react';
 import { Alert, View } from 'react-native';
+import { listPaperLabels } from '../../../domain/paperBuilder';
 import { profileTotals } from '../../../domain/profile';
 import { getExam } from '../../../domain/registry';
 import type { Question } from '../../../domain/types';
@@ -17,6 +18,7 @@ import {
   type Workspace,
 } from '../../../data/repo';
 import { SAMPLE_QUESTIONS } from '../../../data/seed/sampleQuestions';
+import { G4_2025_LABEL, G4_2025_QUESTIONS } from '../../../data/seed/tnpscG4_2025';
 import { Body, Button, Card, colors, formatMarks, H1, H2, Loading, Pill, Row, Screen, Stat } from '../../../ui/kit';
 
 const MODE_LABEL: Record<string, string> = {
@@ -74,6 +76,13 @@ export default function WorkspaceHome() {
     Alert.alert('Demo questions added', n ? `${n} TNPSC-style demo questions are ready.` : 'They were already in this workspace.');
   };
 
+  const loadPaper = async () => {
+    const n = await addQuestions(db, id, G4_2025_QUESTIONS);
+    await load();
+    Alert.alert('Paper added', `${G4_2025_LABEL}: ${n} new questions. Find it under Paper-wise, or start a full mock.`);
+  };
+  const canLoadPaper = ws.exam_id === 'tnpsc_g4' && !listPaperLabels(questions).includes(G4_2025_LABEL);
+
   const confirmDelete = () =>
     Alert.alert('Delete this workspace?', 'Its questions, tests and settings will be removed from this phone. This cannot be undone.', [
       { text: 'Cancel', style: 'cancel' },
@@ -110,9 +119,10 @@ export default function WorkspaceHome() {
           <>
             <Body muted>
               The question bank is empty. Importing your study material and previous-year papers comes in the next build step.
-              For now, load the demo set to try the test engine.
+              For now, load a built-in set to try the test engine.
             </Body>
-            <Button title="Load demo questions" onPress={loadDemo} />
+            {canLoadPaper && <Button title="Load 2025 Group 4 paper" onPress={loadPaper} />}
+            <Button title="Load demo questions" kind={canLoadPaper ? 'secondary' : 'primary'} onPress={loadDemo} />
           </>
         ) : profiles.length === 0 ? (
           <Body muted>This workspace has no objective exam pattern yet, so tests cannot be built.</Body>
@@ -132,6 +142,7 @@ export default function WorkspaceHome() {
           <Pill text={`${byTrust.unverified} unverified`} tone="warn" />
         </Row>
         <Body muted>Unverified questions appear in tests but never count toward your score until you confirm them.</Body>
+        {questions.length > 0 && canLoadPaper && <Button title="Load 2025 Group 4 paper" kind="secondary" onPress={loadPaper} />}
         <Button title="Import study material and papers (next step)" kind="secondary" onPress={() => {}} disabled />
       </Card>
 

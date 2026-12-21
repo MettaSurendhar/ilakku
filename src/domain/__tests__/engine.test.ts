@@ -1,7 +1,9 @@
 import { SEED_PROFILES, getSeedProfile } from '../../data/seed/profiles';
 import { SAMPLE_QUESTIONS } from '../../data/seed/sampleQuestions';
+import { G4_2025_LABEL, G4_2025_QUESTIONS } from '../../data/seed/tnpscG4_2025';
+import { pauseClock, readClock, resumeClock } from '../clock';
 import { buildPaper, listPaperLabels } from '../paperBuilder';
-import { profileTotals, sectionFor, validateProfile } from '../profile';
+import { chooseSubject, chosenSubject, profileTotals, sectionFor, subjectChoices, validateProfile } from '../profile';
 import { EXAM_REGISTRY, matchExam } from '../registry';
 import { normaliseAnswer, scoreQuestion, summarise } from '../scoring';
 import type { ExamProfile, Question, SectionRule } from '../types';
@@ -207,5 +209,79 @@ describe('buildPaper + summarise', () => {
     const one = summarise(paper, map, { c0: { selected: [1] } }, csat);
     expect(one.percent).toBe(33.33);
     expect(one.qualifying).toMatchObject({ passed: true });
+  });
+});
+
+describe('test clock', () => {
+  test('counts only the time the test is open', () => {
+    let c = resumeClock({ elapsedMs: 0, runningSince: null }, 1000);
+    c = pauseClock(c, 61_000);
+    expect(readClock(c, 999_000_000)).toBe(60_000);
+    c = resumeClock(c, 1_000_000_000);
+    expect(readClock(c, 1_000_005_000)).toBe(65_000);
+  });
+
+  test('resuming twice and a clock moved backwards do not lose time', () => {
+    const c = resumeClock({ elapsedMs: 500, runningSince: null }, 1000);
+    expect(resumeClock(c, 9000)).toEqual(c);
+    expect(readClock(c, 0)).toBe(500);
+  });
+});
+
+describe('language choice', () => {
+  const both = [
+    ...Array.from({ length: 5 }, (_, i) => q({ id: `e${i}`, subject: 'General English' })),
+    ...Array.from({ length: 5 }, (_, i) => q({ id: `t${i}`, subject: 'General Tamil' })),
+  ];
+
+  test('a mock uses only the chosen language', () => {
+    expect(subjectChoices(g4)).toEqual(['General English', 'General Tamil']);
+    for (const [lang, prefix] of [['General English', 'e'], ['General Tamil', 't']]) {
+      const p = chooseSubject(g4, lang);
+      expect(chosenSubject(p)).toBe(lang);
+      const ids = buildPaper(p, both, { mode: 'full_mock', seed: 1 }).items.map((i) => i.question_id);
+      expect(ids).toHaveLength(5);
+      expect(ids.every((id) => id.startsWith(prefix))).toBe(true);
+    }
+  });
+
+  test('profiles without a choice are unchanged', () => {
+    expect(subjectChoices(gs1)).toEqual([]);
+    expect(chooseSubject(gs1, 'General Tamil')).toEqual(gs1);
+  });
+});
+
+test('a repeated question is in every paper it appeared in, at its own number', () => {
+  const shared = q({ id: 's', subject: 'Geography', appearances: [{ paper_label: 'P1', q_no: 2 }, { paper_label: 'P2', q_no: 1 }] });
+  const p1 = q({ id: 'a', subject: 'Geography', source: { kind: 'pyq', paper_label: 'P1', q_no: 1 } });
+  const p2 = q({ id: 'b', subject: 'Geography', source: { kind: 'pyq', paper_label: 'P2', q_no: 2 } });
+  const pool = [shared, p1, p2];
+  expect(listPaperLabels(pool)).toEqual(['P2', 'P1']);
+  const ids = (paperLabel: string) => buildPaper(g4, pool, { mode: 'year_paper', paperLabel }).items.map((i) => i.question_id);
+  expect(ids('P1')).toEqual(['a', 's']);
+  expect(ids('P2')).toEqual(['s', 'b']);
+});
+
+describe('TNPSC Group 4 2025 paper', () => {
+  const byId = new Map(G4_2025_QUESTIONS.map((x) => [x.id, x]));
+
+  test('fills the real pattern exactly, in order, with well-formed questions', () => {
+    for (const x of G4_2025_QUESTIONS) {
+      expect(x.stem.trim()).not.toBe('');
+      expect(new Set(x.options).size).toBe(4);
+      expect(x.correct_options!.length).toBeGreaterThan(0);
+      expect(x.correct_options!.every((i) => i >= 0 && i < 4)).toBe(true);
+    }
+    const mock = buildPaper(g4, G4_2025_QUESTIONS, { mode: 'full_mock', seed: 1 });
+    expect(mock.shortfalls).toEqual([]);
+    const paper = buildPaper(g4, G4_2025_QUESTIONS, { mode: 'year_paper', paperLabel: G4_2025_LABEL });
+    expect(paper.duration_sec).toBe(180 * 60);
+    expect(paper.items.map((i) => byId.get(i.question_id)!.source.q_no)).toEqual(Array.from({ length: 200 }, (_, i) => i + 1));
+  });
+
+  test('answering from the key scores 300', () => {
+    const paper = buildPaper(g4, G4_2025_QUESTIONS, { mode: 'year_paper', paperLabel: G4_2025_LABEL });
+    const answers = Object.fromEntries(G4_2025_QUESTIONS.map((x) => [x.id, { selected: [x.correct_options![0]] }]));
+    expect(summarise(paper, byId, answers, g4)).toMatchObject({ total_marks: 300, max_marks: 300, qualifying: { passed: true, exact: true } });
   });
 });

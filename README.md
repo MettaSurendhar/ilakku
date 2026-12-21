@@ -9,21 +9,21 @@ Stack: Expo SDK 58, Expo Router, expo-sqlite, TypeScript.
 ```bash
 npm install
 npx expo start          # then press a (Android) or i (iOS), or scan the QR code with Expo Go
-npm test                # 34 unit tests for the profiles, matcher, paper builder and scoring
+npm test                # unit tests for the profiles, matcher, paper builder, scoring, clock and 2025 paper
 npm run typecheck
 ```
 
 ## Try this flow
 
-1. **Create workspace.** Give it a name and a description, for example "TNPSC Group 4 with GS, aptitude and General English". The app suggests the exam and you confirm it. For exams with prelims and mains, it asks which stage. Then you review the pattern and create the workspace.
-2. On the workspace home, tap **Load demo questions** to add 39 TNPSC-style questions in Demo Set A and Demo Set B.
+1. **Create workspace.** Give it a name and a description, for example "TNPSC Group 4 with GS, aptitude and General English". The app suggests the exam and you confirm it. For exams with prelims and mains, it asks which stage. Then you pick the language paper (General English or General Tamil), review the pattern and create the workspace.
+2. On the workspace home of a Group 4 workspace, tap **Load 2025 Group 4 paper** to add the real 200-question paper with TNPSC's final key. **Load demo questions** adds 39 TNPSC-style questions in Demo Set A and Demo Set B.
 3. Tap **Start practice** and pick a mode:
    - Topic quiz, with a subject and a level
    - Mixed quiz
-   - Paper-wise (the demo sets stand in for previous-year papers)
+   - Paper-wise (the 2025 paper, or the demo sets)
    - Full mock
 4. During the test you get:
-   - a timer that auto-submits when time runs out
+   - a timer that auto-submits when time runs out, and pauses while the app is closed or in the background
    - the marking shown for each section
    - an "Answer not known" option on TNPSC papers
    - mark for review, and a grid of all questions
@@ -44,6 +44,7 @@ src/
     registry.ts        UPSC + TNPSC Groups 1–4, stages → profile keys, exam matcher
     profile.ts         validation, totals, question → section mapping
     paperBuilder.ts    topic / mixed / paper-wise / full mock, seeded shuffles, shortfalls
+    clock.ts           test clock that pauses while the app is closed
     scoring.ts         single + multi-answer MCQ, fill-in-the-blank, negative marking,
                        not-known option, blank penalty, trust levels, qualifying checks
   data/
@@ -51,6 +52,7 @@ src/
     repo.ts            workspaces, profiles, questions (deduplicated by content hash), sessions, attempts
     seed/profiles.ts   seed exam profiles
     seed/sampleQuestions.ts  demo questions
+    seed/tnpscG4_2025.*      real TNPSC Group 4 paper, 12 July 2025
   app/                 Expo Router screens
   ui/kit.tsx           shared components and theme
 ```
@@ -83,6 +85,21 @@ Points to confirm:
 - whether Part A of TNPSC papers has its own minimum mark
 - the Group 3 pattern
 - mains stages, which are listed in the registry but not seeded, because descriptive grading arrives in step 7
+
+## The 2025 Group 4 paper
+
+The paper was transcribed from TNPSC's scanned PDF and uses its **final** answer key, which differs from the answers ticked on the question paper for ten questions. In the final key, five questions accept any option.
+
+- Subjects and difficulty levels are our own labels, not TNPSC's.
+- Only the English text of the General Studies and aptitude questions is included.
+- Underlined words are shown in [square brackets]. The figures in Q151 and Q189 are described in words.
+- TNPSC does not publish explanations, so the review shows the answer and source only.
+
+Sources: [question paper](https://tnpsc.gov.in/Tentative/Document/07_2025_GENEARAL_ENGLISH_GS.pdf), [final key](https://www.tnpsc.gov.in/Document/Answerkeyfinalresult/07_2025_CCSE_IV_FINAL_ANSWER_KEY.pdf). Check TNPSC's terms before you publish an app that includes its papers.
+
+## Groq API key
+
+Nothing in the app calls an AI model yet. For the import server in step 2, copy `.env.example` to `.env.local` and set `GROQ_API_KEY` and `GROQ_MODEL`. Keep the key on the server: anything named `EXPO_PUBLIC_...` is readable inside the installed app.
 
 ## What comes next (plan §3.12)
 

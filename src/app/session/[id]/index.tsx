@@ -1,17 +1,27 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, AppState, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { type Clock, pauseClock, readClock, resumeClock } from '../../../domain/clock';
 import { negativeMarks } from '../../../domain/profile';
 import { summarise } from '../../../domain/scoring';
 import type { Question, Response } from '../../../domain/types';
-import { finishSession, getQuestionsByIds, getSession, saveResponses, type SessionRecord } from '../../../data/repo';
+import { finishSession, getQuestionsByIds, getSession, saveProgress, type SessionRecord } from '../../../data/repo';
 import { Body, Button, colors, formatDuration, formatMarks, Loading, Pill, Row, space, TrustBadge } from '../../../ui/kit';
 
 const LETTERS = 'ABCDEFGH';
 
 function isAnswered(r?: Response): boolean {
   return !!r && (!!r.not_known || (r.selected?.length ?? 0) > 0 || !!r.text?.trim());
+}
+
+/** How often progress is saved while nothing changes, so a killed app loses little time. */
+const AUTOSAVE_MS = 5000;
+
+function addTime(responses: Record<string, Response>, qid: string | undefined, ms: number): Record<string, Response> {
+  if (!qid) return responses;
+  const r = responses[qid] ?? {};
+  return { ...responses, [qid]: { ...r, time_ms: (r.time_ms ?? 0) + ms } };
 }
 
 export default function TestRunner() {
@@ -21,9 +31,12 @@ export default function TestRunner() {
   const [questions, setQuestions] = useState<Map<string, Question>>(new Map());
   const [index, setIndex] = useState(0);
   const [responses, setResponses] = useState<Record<string, Response>>({});
-  const [now, setNow] = useState(Date.now());
+  const [elapsedMs, setElapsedMs] = useState(0);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const enteredAt = useRef(Date.now());
+  const [submitFailed, setSubmitFailed] = useState(false);
+  const clock = useRef<Clock>({ elapsedMs: 0, runningSince: null });
+  /** Test time at which the current question was opened. */
+  const enteredAt = useRef(0);
   const submitting = useRef(false);
 
   useEffect(() => {
@@ -35,41 +48,69 @@ export default function TestRunner() {
         return;
       }
       setQuestions(await getQuestionsByIds(db, s.paper.items.map((i) => i.question_id)));
+      clock.current = resumeClock({ elapsedMs: s.elapsed_ms, runningSince: null }, Date.now());
+      enteredAt.current = s.elapsed_ms;
+      setElapsedMs(s.elapsed_ms);
       setResponses(s.responses);
       setSession(s);
     })();
   }, [db, id]);
 
+  const currentQid = session?.paper.items[index]?.question_id;
+
+  /** Answers so far, including the time spent on the question now open. */
+  const snapshot = useCallback(() => {
+    const at = readClock(clock.current, Date.now());
+    return { at, responses: addTime(responses, currentQid, at - enteredAt.current) };
+  }, [responses, currentQid]);
+
+  const persist = useCallback(() => {
+    if (!session || submitting.current) return;
+    const s = snapshot();
+    // A failed save is retried by the next one; submitting reports its own errors.
+    saveProgress(db, id, s.responses, s.at).catch((e) => console.warn('Could not save progress', e));
+  }, [session, snapshot, db, id]);
+
+  // Effects below that must not restart on every answer read the latest version from here.
+  const persistRef = useRef(persist);
+  useEffect(() => {
+    persistRef.current = persist;
+  }, [persist]);
+
   // Persist answers so a test can be resumed after the app closes.
   useEffect(() => {
-    if (!session) return;
-    const t = setTimeout(() => saveResponses(db, id, responses), 400);
+    const t = setTimeout(persist, 400);
     return () => clearTimeout(t);
-  }, [responses, session, db, id]);
+  }, [persist]);
 
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, []);
+    if (!session) return;
+    const tick = setInterval(() => setElapsedMs(readClock(clock.current, Date.now())), 1000);
+    const autosave = setInterval(() => persistRef.current(), AUTOSAVE_MS);
+    // The clock stops while the app is in the background.
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'background') {
+        clock.current = pauseClock(clock.current, Date.now());
+        persistRef.current();
+      } else if (state === 'active') {
+        clock.current = resumeClock(clock.current, Date.now());
+      }
+    });
+    return () => {
+      clearInterval(tick);
+      clearInterval(autosave);
+      sub.remove();
+      persistRef.current();
+    };
+  }, [session]);
 
-  const remaining = session ? session.paper.duration_sec - (now - session.started_at) / 1000 : 1;
-
-  /** Adds time spent on the current question before moving away. */
-  const withTime = useCallback(
-    (prev: Record<string, Response>): Record<string, Response> => {
-      if (!session) return prev;
-      const qid = session.paper.items[index]?.question_id;
-      if (!qid) return prev;
-      const spent = Date.now() - enteredAt.current;
-      enteredAt.current = Date.now();
-      const r = prev[qid] ?? {};
-      return { ...prev, [qid]: { ...r, time_ms: (r.time_ms ?? 0) + spent } };
-    },
-    [session, index],
-  );
+  const remaining = session ? session.paper.duration_sec - elapsedMs / 1000 : 1;
+  const timeUp = remaining <= 0;
 
   const goTo = (i: number) => {
-    setResponses(withTime);
+    const s = snapshot();
+    enteredAt.current = s.at;
+    setResponses(s.responses);
     setIndex(i);
     setPaletteOpen(false);
   };
@@ -77,15 +118,23 @@ export default function TestRunner() {
   const submit = useCallback(async () => {
     if (!session || submitting.current) return;
     submitting.current = true;
-    const final = withTime(responses);
-    const summary = summarise(session.paper, questions, final, session.profile);
-    await finishSession(db, session, final, summary);
-    router.replace(`/session/${id}/result`);
-  }, [session, responses, questions, db, id, withTime]);
+    setSubmitFailed(false);
+    try {
+      const final = snapshot();
+      const summary = summarise(session.paper, questions, final.responses, session.profile);
+      await finishSession(db, session, final.responses, summary, final.at);
+      router.replace(`/session/${id}/result`);
+    } catch (e) {
+      submitting.current = false;
+      setSubmitFailed(true);
+      Alert.alert('Could not submit the test', `Your answers are still here. Tap Submit to try again.\n\n${String(e)}`);
+    }
+  }, [session, snapshot, questions, db, id]);
 
+  // After a failed submit the user retries by hand, so the error does not repeat every second.
   useEffect(() => {
-    if (session && remaining <= 0) submit();
-  }, [remaining, session, submit]);
+    if (session && timeUp && !submitFailed) submit();
+  }, [timeUp, session, submitFailed, submit]);
 
   if (!session) return <Loading />;
 
@@ -97,8 +146,10 @@ export default function TestRunner() {
   const answeredCount = items.filter((it) => isAnswered(responses[it.question_id])).length;
   const isMcq = q?.type === 'mcq_single' || q?.type === 'mcq_multi';
 
-  const update = (patch: Partial<Response>) =>
+  const update = (patch: Partial<Response>) => {
+    if (timeUp) return;
     setResponses((prev) => ({ ...prev, [item.question_id]: { ...prev[item.question_id], ...patch } }));
+  };
 
   const choose = (opt: number) => {
     if (!q) return;

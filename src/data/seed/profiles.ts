@@ -65,7 +65,8 @@ function tnpscLanguageGsAptitude(opts: {
         marks_per_q: 1.5,
         negative_fraction: 0,
         options: 4,
-        subjects: LANGUAGE_SUBJECTS,
+        subjects: [LANGUAGE_SUBJECTS[0]],
+        subject_choice: LANGUAGE_SUBJECTS,
         note: 'Tamil Eligibility-cum-Scoring Test (Type 2 paper) or General English (Type 1 paper). Check whether a separate minimum applies to Part A in the current notification.',
       },
       {

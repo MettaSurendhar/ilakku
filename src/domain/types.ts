@@ -29,6 +29,11 @@ export interface SectionRule {
   multi_correct_rule?: MultiCorrectRule;
   /** Bank subjects that feed this section. Omit to accept any subject of the right type. */
   subjects?: string[];
+  /**
+   * Alternatives of which a candidate takes only one (General Tamil or General
+   * English). `subjects` then holds the chosen one.
+   */
+  subject_choice?: string[];
   min_qualifying_marks?: number;
   note?: string;
 }
@@ -83,6 +88,13 @@ export interface QuestionSource {
   q_no?: number;
 }
 
+/** One appearance of a question in a paper; repeated questions have several. */
+export interface PaperAppearance {
+  paper_label: string;
+  year?: number;
+  q_no?: number;
+}
+
 export interface Question {
   id: string;
   type: QuestionType;
@@ -96,6 +108,8 @@ export interface Question {
   model_answer?: string;
   trust: TrustLevel;
   source: QuestionSource;
+  /** Every paper this question appeared in. Filled from the bank; see appearancesOf. */
+  appearances?: PaperAppearance[];
   subject: string;
   unit?: string;
   difficulty: Difficulty;

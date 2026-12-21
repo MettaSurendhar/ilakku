@@ -1,5 +1,5 @@
 import { profileTotals, sectionFor } from './profile';
-import type { Difficulty, ExamProfile, Paper, PaperItem, PaperMode, Question, Shortfall } from './types';
+import type { Difficulty, ExamProfile, Paper, PaperAppearance, PaperItem, PaperMode, Question, Shortfall } from './types';
 
 export interface BuildOptions {
   mode: PaperMode;
@@ -42,9 +42,16 @@ function secondsPerQuestion(p: ExamProfile): number {
   return (p.duration_min * 60) / Math.max(questions, 1);
 }
 
+/** Papers a question appeared in. Questions not loaded from the bank only have `source`. */
+export function appearancesOf(q: Question): PaperAppearance[] {
+  if (q.appearances) return q.appearances;
+  const { paper_label, year, q_no } = q.source;
+  return paper_label ? [{ paper_label, year, q_no }] : [];
+}
+
 export function listPaperLabels(pool: Question[]): string[] {
   const labels = new Set<string>();
-  for (const q of pool) if (q.source.paper_label) labels.add(q.source.paper_label);
+  for (const q of pool) for (const a of appearancesOf(q)) labels.add(a.paper_label);
   return [...labels].sort().reverse();
 }
 
@@ -95,8 +102,9 @@ export function buildPaper(profile: ExamProfile, pool: Question[], opts: BuildOp
     case 'year_paper': {
       const label = opts.paperLabel ?? '';
       const items = eligible
-        .filter((x) => x.q.source.paper_label === label)
-        .sort((a, b) => (a.q.source.q_no ?? 0) - (b.q.source.q_no ?? 0))
+        .map((x) => ({ ...x, seen: appearancesOf(x.q).find((a) => a.paper_label === label) }))
+        .filter((x) => x.seen)
+        .sort((a, b) => (a.seen?.q_no ?? 0) - (b.seen?.q_no ?? 0))
         .map((x) => ({ question_id: x.q.id, section_id: x.section.id }));
       const { questions } = profileTotals(profile);
       const shortfalls: Shortfall[] =

@@ -2,21 +2,23 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import React, { useEffect, useState } from 'react';
 import { Alert, Switch, View } from 'react-native';
-import { profileTotals, validateProfile } from '../../../../domain/profile';
+import { chooseSubject, chosenSubject, profileTotals, validateProfile } from '../../../../domain/profile';
 import type { ExamProfile, SectionRule } from '../../../../domain/types';
 import { getProfile, resetProfile, saveProfile } from '../../../../data/repo';
-import { Body, Button, Card, colors, Field, H1, H2, Loading, Pill, Row, Screen } from '../../../../ui/kit';
+import { Body, Button, Card, Chip, colors, Field, H1, H2, Loading, Pill, Row, Screen } from '../../../../ui/kit';
 
 // Number fields are edited as text so partial input ("1.") does not jump.
 type Draft = {
   duration: string;
   notKnown: boolean;
+  subject?: string;
   sections: { count: string; marks: string; negative: string }[];
 };
 
 const toDraft = (p: ExamProfile): Draft => ({
   duration: String(p.duration_min),
   notKnown: !!p.not_known_option,
+  subject: chosenSubject(p),
   sections: p.sections.map((s) => ({
     count: String(s.count),
     marks: String(s.marks_per_q),
@@ -25,7 +27,8 @@ const toDraft = (p: ExamProfile): Draft => ({
   })),
 });
 
-function applyDraft(p: ExamProfile, d: Draft): ExamProfile {
+function applyDraft(profile: ExamProfile, d: Draft): ExamProfile {
+  const p = d.subject ? chooseSubject(profile, d.subject) : profile;
   return {
     ...p,
     duration_min: Number(d.duration),
@@ -106,7 +109,15 @@ export default function ProfileScreen() {
       {profile.sections.map((s, i) => (
         <Card key={s.id}>
           <H2>{s.name}</H2>
-          {s.subjects?.length ? <Body muted>Subjects: {s.subjects.join(', ')}</Body> : null}
+          {s.subject_choice ? (
+            <Row>
+              {s.subject_choice.map((c) => (
+                <Chip key={c} label={c} selected={c === draft.subject} onPress={() => setDraft({ ...draft, subject: c })} />
+              ))}
+            </Row>
+          ) : s.subjects?.length ? (
+            <Body muted>Subjects: {s.subjects.join(', ')}</Body>
+          ) : null}
           <Field label="Questions" keyboardType="numeric" value={draft.sections[i].count} onChangeText={(v) => setSec(i, 'count', v)} />
           <Field label="Marks per question" keyboardType="decimal-pad" value={draft.sections[i].marks} onChangeText={(v) => setSec(i, 'marks', v)} />
           <Field
