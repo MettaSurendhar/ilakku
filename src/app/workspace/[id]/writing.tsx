@@ -26,7 +26,7 @@ export default function WritingList() {
 
   return (
     <Screen>
-      <Body muted>Write or speak an answer to a mains question. AI marks it against a fixed set of criteria. Treat the marks as a guide, not an official score.</Body>
+      <Body muted>Write or speak an answer. AI marks it as a guide.</Body>
       <Card>
         <Field label="Question" value={question} onChangeText={setQuestion} multiline placeholder="Type or paste a mains question" />
         <Row>

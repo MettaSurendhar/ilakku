@@ -47,7 +47,7 @@ export default function Practise() {
     <Notice tone="primary" icon="cloud-download-outline">
       <Body>
         Reading {importing[0].title}
-        {importing.length > 1 ? ` and ${importing.length - 1} more` : ''}: {Math.round(importing[0].progress * 100)}%. You can keep studying.
+        {importing.length > 1 ? ` and ${importing.length - 1} more` : ''}: {Math.round(importing[0].progress * 100)}%
       </Body>
     </Notice>
   );
@@ -57,7 +57,7 @@ export default function Practise() {
       <Screen>
         {importNotice}
         <Card>
-          <EmptyState icon="albums-outline" title="Add your first questions" text="Bring in a previous-year paper with its answer key, or start with the ready-made set.">
+          <EmptyState icon="albums-outline" title="Add your first questions" text="Import a paper, or start with a ready set.">
             {canLoadPaper && <Button title="Use the 2025 Group 4 paper" icon="document-text-outline" loading={loading} onPress={() => load(G4_2025_QUESTIONS)} />}
             <Button title="Import my own paper" icon="add" kind={canLoadPaper ? 'secondary' : 'primary'} onPress={() => router.push(`/workspace/${ws.id}/import`)} />
             <Button title="Try 39 sample questions" kind="ghost" disabled={loading} onPress={() => load(SAMPLE_QUESTIONS)} />
@@ -74,13 +74,13 @@ export default function Practise() {
       {unfinished && (
         <Card>
           <H2>Continue where you stopped</H2>
-          <Body muted>{unfinished.title}. The timer waits while the test is closed.</Body>
+          <Body muted>{unfinished.title}</Body>
           <Button title="Continue test" icon="play" onPress={() => router.push(`/session/${unfinished.id}`)} />
         </Card>
       )}
 
       {profiles.length === 0 ? (
-        <Notice>This workspace has no objective exam pattern yet, so tests can’t be built. Add the prelims stage in a new workspace.</Notice>
+        <Notice>No objective pattern yet, so no tests.</Notice>
       ) : (
         <>
           <SectionTitle title="Practise" />
@@ -105,7 +105,7 @@ export default function Practise() {
                 onPress={starting ? undefined : () => start(mistakes.slice(0, 10), 'Past mistakes')}
               />
             )}
-            {weak && <ListRow icon="trending-up-outline" title={weak.subject} detail={`${weak.accuracy}% right so far. A short quiz helps`} onPress={() => go({ mode: 'topic_quiz', subject: weak.subject })} />}
+            {weak && <ListRow icon="trending-up-outline" title={weak.subject} detail={`${weak.accuracy}% right · needs practice`} onPress={() => go({ mode: 'topic_quiz', subject: weak.subject })} />}
             {saved.length > 0 && (
               <ListRow icon="bookmark-outline" title="Saved questions" detail={`${saved.length} saved`} onPress={starting ? undefined : () => start(saved.map((q) => q.id), 'Saved questions', { count: 20 })} />
             )}
@@ -115,7 +115,7 @@ export default function Practise() {
 
       {(hasMains || canLoadPaper) && (
         <RowGroup>
-          {hasMains && <ListRow icon="create-outline" title="Answer writing" detail="Write or speak mains answers and get them marked" onPress={() => router.push(`/workspace/${ws.id}/writing`)} />}
+          {hasMains && <ListRow icon="create-outline" title="Answer writing" detail="Mains answers, marked by AI" onPress={() => router.push(`/workspace/${ws.id}/writing`)} />}
           {canLoadPaper && <ListRow icon="add-circle-outline" title="Add the 2025 Group 4 paper" detail="200 questions with TNPSC’s final key" onPress={loading ? undefined : () => load(G4_2025_QUESTIONS)} />}
         </RowGroup>
       )}

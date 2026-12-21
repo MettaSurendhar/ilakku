@@ -163,7 +163,7 @@ export default function Practice() {
         <Card>
           <H2>Paper</H2>
           {labels.length === 0 ? (
-            <Body muted>No papers in the bank yet. Imported previous-year papers will be listed here by year.</Body>
+            <Body muted>No papers yet. Import one from the Library.</Body>
           ) : (
             <Row>
               {labels.map((l) => (

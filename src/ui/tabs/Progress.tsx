@@ -21,7 +21,7 @@ export default function Progress() {
     return (
       <Screen>
         <Card>
-          <EmptyState icon="stats-chart-outline" title="Your progress starts here" text="Finish a quiz to see which subjects are strong and which need more time." />
+          <EmptyState icon="stats-chart-outline" title="Your progress starts here" text="Finish a quiz to see strong and weak subjects." />
         </Card>
       </Screen>
     );
@@ -52,13 +52,13 @@ export default function Progress() {
             </View>
           ))}
         </View>
-        <Body muted>{total ? `${total} questions answered this week.` : 'No questions this week. Five minutes is enough to start again.'}</Body>
+        <Body muted>{total ? `${total} questions answered this week.` : 'Nothing yet this week.'}</Body>
       </Card>
 
       {steady.length > 0 && (
         <Card style={{ gap: space(1) }}>
           <H2>By subject</H2>
-          <Body muted>Based on your latest answer to each question. Tap one to practise it.</Body>
+          <Body muted>Latest answers · tap to practise</Body>
           {steady.map((s) => {
             const weak = s.accuracy < WEAK_BELOW;
             return (

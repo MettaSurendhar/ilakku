@@ -78,12 +78,12 @@ export default function Result() {
         <Notice tone={sum.qualifying.passed ? 'success' : 'neutral'} icon={sum.qualifying.passed ? 'checkmark-circle' : 'flag-outline'}>
           <Body style={{ fontWeight: '600' }}>{sum.qualifying.passed ? 'Above the qualifying mark' : 'Below the qualifying mark so far'}</Body>
           <Body muted>
-            {sum.qualifying.rule}.{sum.qualifying.exact ? '' : ' This was not a full paper, so treat it as a rough guide.'}
+            {sum.qualifying.rule}{sum.qualifying.exact ? '' : ' · rough guide (not a full paper)'}
           </Body>
         </Notice>
       )}
       {uncounted > 0 && (
-        <Notice>{`${uncounted} question${uncounted === 1 ? ' was' : 's were'} left out of the score, because there is no confirmed answer yet.`}</Notice>
+        <Notice>{`${uncounted} not scored: no confirmed answer`}</Notice>
       )}
 
       {sum.sections.length > 1 && (

@@ -45,7 +45,7 @@ export default function Library() {
     return (
       <Screen>
         <Card>
-          <EmptyState icon="library-outline" title="Your study shelf" text="Add previous-year papers, answer keys, textbooks and guides. The text is kept on this phone, page by page, so you can read and search it anywhere.">
+          <EmptyState icon="library-outline" title="Your study shelf" text="Papers, keys, books and guides. Read and search them offline.">
             <Button title="Add a file" icon="add" onPress={add} />
           </EmptyState>
         </Card>
@@ -97,7 +97,7 @@ export default function Library() {
         </>
       ) : (
         <>
-          {offline && active && <Notice tone="warn">The import server can’t be reached. Imports continue when your computer is running it on the same Wi-Fi.</Notice>}
+          {offline && active && <Notice tone="warn">Server offline. Imports resume when it’s back.</Notice>}
           <Button title="Add a file" icon="add" onPress={add} />
           {GROUPS.map(({ kind, title }) => {
             const list = docs.filter((d) => d.kind === kind);
@@ -138,7 +138,7 @@ function DocRow({ d }: { d: LibraryDoc }) {
       detail={
         waiting ? (
           <View style={{ gap: 6 }}>
-            <Text style={styles.snippet}>{d.status === 'paused' ? 'Waiting for today’s free limit to reset' : `${d.message ?? 'Reading'}, ${Math.round(d.progress * 100)}%`}</Text>
+            <Text style={styles.snippet}>{d.status === 'paused' ? 'Paused: daily limit' : `${d.message ?? 'Reading'}, ${Math.round(d.progress * 100)}%`}</Text>
             <ProgressBar value={d.progress} tone={d.status === 'paused' ? 'warn' : 'primary'} label={`${d.title} import`} />
           </View>
         ) : d.status === 'failed' ? (

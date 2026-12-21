@@ -88,10 +88,10 @@ export default function DocumentScreen() {
           <ProgressBar value={doc.progress} tone={doc.status === 'paused' ? 'warn' : 'primary'} label="Import" />
           <Body muted>
             {doc.status === 'paused' && doc.retry_at
-              ? `It continues by itself around ${new Date(doc.retry_at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}, while the server is running.`
-              : `You can leave this screen. ${doc.kind === 'paper' ? 'Questions appear as they are found.' : ''}`}
+              ? `Resumes around ${new Date(doc.retry_at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`
+              : doc.kind === 'paper' ? 'Questions appear as they’re found.' : 'You can leave this screen.'}
           </Body>
-          {offline && <Notice tone="warn">The import server can’t be reached right now. Nothing is lost; this continues when it is back.</Notice>}
+          {offline && <Notice tone="warn">Server offline. Resumes when it’s back.</Notice>}
         </Card>
       )}
       {doc.status === 'failed' && (
@@ -103,7 +103,7 @@ export default function DocumentScreen() {
 
       {doc.kind === 'paper' && !waiting && toCheck > 0 && (
         <Notice tone="primary" icon="key-outline">
-          <Body>{toCheck === doc.questions ? 'Add the answer key so this paper can be scored.' : `${toCheck} questions still have no confirmed answer.`}</Body>
+          <Body>{toCheck === doc.questions ? 'Add the answer key to score it' : `${toCheck} questions without answers`}</Body>
           <Button title="Add answers" onPress={() => router.push({ pathname: '/workspace/[id]/match', params: { id: doc.workspace_id, paper: doc.title } })} />
         </Notice>
       )}
@@ -121,7 +121,7 @@ export default function DocumentScreen() {
           <ListRow
             icon="reader-outline"
             title={doc.last_page ? 'Continue reading' : 'Read'}
-            detail={doc.last_page ? `From ${unit} ${doc.last_page}` : 'With search, larger text and read aloud'}
+            detail={doc.last_page ? `From ${unit} ${doc.last_page}` : 'Search · text size · listen'}
             onPress={() => openPage(doc.id, doc.last_page ?? undefined)}
           />
         )}
@@ -129,7 +129,7 @@ export default function DocumentScreen() {
           <ListRow icon="play-outline" title="Take this paper" detail="In its original order" onPress={() => router.push({ pathname: '/workspace/[id]/practice', params: { id: doc.workspace_id, paper: doc.title } })} />
         )}
         {doc.kind === 'book' && doc.job_pages > 0 && (
-          <ListRow icon="sparkles-outline" title="Make a quiz" detail="AI writes questions from the pages you choose" onPress={() => router.push(`/document/${doc.id}/quiz`)} />
+          <ListRow icon="sparkles-outline" title="Make a quiz" detail="From pages you choose" onPress={() => router.push(`/document/${doc.id}/quiz`)} />
         )}
         <ListRow icon="trash-outline" title="Delete" tone="danger" onPress={confirmDelete} right={<></>} />
       </RowGroup>

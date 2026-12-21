@@ -56,14 +56,14 @@ export default function MakeQuiz() {
 
   return (
     <Screen>
-      <Body muted>AI writes questions from “{doc.title}”. Each one must quote the page that proves its answer, and you can open that page from the review.</Body>
+      <Body muted>Each question quotes its page as proof.</Body>
       <Card>
         <H2>{doc.unit[0].toUpperCase() + doc.unit.slice(1)}s</H2>
         <Row style={{ flexWrap: 'nowrap', alignItems: 'flex-start' }}>
           <FieldBox><Field label="From" value={from} onChangeText={(v) => setFrom(v.replace(/\D/g, ''))} keyboardType="number-pad" /></FieldBox>
           <FieldBox><Field label="To" value={to} onChangeText={(v) => setTo(v.replace(/\D/g, ''))} keyboardType="number-pad" /></FieldBox>
         </Row>
-        {problem ? <Notice tone="warn">{problem}</Notice> : chosen.length > 3 ? <Body muted>3 of these {chosen.length} {doc.unit}s are used at a time. Choose a shorter range to cover a topic fully.</Body> : null}
+        {problem ? <Notice tone="warn">{problem}</Notice> : chosen.length > 3 ? <Body muted>Uses 3 of these {chosen.length} {doc.unit}s at a time.</Body> : null}
       </Card>
       <Card>
         <H2>Questions</H2>

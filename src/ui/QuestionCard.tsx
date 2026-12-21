@@ -123,7 +123,7 @@ export const QuestionCard = React.memo(function QuestionCard({
       {(q.type === 'short_answer' || q.type === 'long_answer') && given && <Body muted>Your answer: {given.text || '—'}</Body>}
       {q.options && !correct.size && (
         <Notice tone="warn">
-          {q.doubtful ? 'This may have been misread from the scan. Compare it with the page below, then edit it and set the answer.' : 'No answer yet. Add this paper’s answer key, or edit the question to set the answer.'}
+          {q.doubtful ? 'May be misread. Check the page, then edit.' : 'No answer yet. Add the key, or edit.'}
         </Notice>
       )}
 
@@ -136,11 +136,11 @@ export const QuestionCard = React.memo(function QuestionCard({
             <Text style={styles.aiTitle}>AI explanation</Text>
           </Row>
           <Body>{q.ai_explanation.text}</Body>
-          {q.ai_explanation.key_doubt && <Notice tone="warn">The AI doubts the official answer. Check it in a trusted book before you rely on either.</Notice>}
+          {q.ai_explanation.key_doubt && <Notice tone="warn">AI doubts the official answer. Check a trusted book.</Notice>}
           {q.ai_explanation.citations.length > 0 ? (
             q.ai_explanation.citations.map((c, i) => <SourceLink key={i} text={`${c.title}, page ${c.page}`} onPress={() => openPage(c.document_id, c.page)} />)
           ) : (
-            <Text style={styles.small}>From general knowledge, not from your books. AI can be wrong.</Text>
+            <Text style={styles.small}>General knowledge · AI can be wrong</Text>
           )}
         </View>
       )}

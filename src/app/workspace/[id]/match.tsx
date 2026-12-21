@@ -60,7 +60,7 @@ export default function Match() {
           <EmptyState
             icon="key-outline"
             title={keyDocs.length ? 'Now add the question paper' : 'Add the answer key'}
-            text={keyDocs.length ? 'This key needs a question paper to go with it.' : 'Import the official key as a PDF or a clear photo. You can also open any question and set its answer yourself.'}
+            text={keyDocs.length ? 'The key needs its paper.' : 'PDF or a clear photo. Or set answers one by one from Questions.'}
           >
             <Button title="Add a file" icon="add" onPress={() => router.push(`/workspace/${id}/import`)} />
           </EmptyState>
@@ -94,7 +94,7 @@ export default function Match() {
       </Card>
       <Card>
         <H2>Answer key</H2>
-        <Body muted>Some files hold keys for several papers. Choose the one whose subject matches.</Body>
+        <Body muted>Pick the matching subject</Body>
         <Row>
           {keyDocs.flatMap((d) =>
             d.keys.map((k, i) => (
@@ -116,14 +116,14 @@ export default function Match() {
             {match.matched} of {match.total} questions have an answer in this key.
             {match.missing.length ? ` Missing: ${match.missing.slice(0, 12).join(', ')}${match.missing.length > 12 ? '…' : ''}.` : ''}
           </Body>
-          {!good && <Body muted>If that looks wrong, this may be the key for a different paper or booklet series.</Body>}
+          {!good && <Body muted>Maybe a different paper or series?</Body>}
         </Notice>
       )}
       {match && match.doubtful.length > 0 && (
-        <Notice tone="warn">{`Questions ${match.doubtful.join(', ')} may have been misread, so they won’t get an answer automatically. Open them from Questions, “To check”, and compare with the paper.`}</Notice>
+        <Notice tone="warn">{`Q${match.doubtful.join(', ')}: may be misread, so left for you to check (Questions → To check).`}</Notice>
       )}
       {check.length > 0 && (
-        <Notice icon="eye-outline">{`Compare these with the original: ${check.slice(0, 20).join(', ')}${check.length > 20 ? '…' : ''}. They have more than one accepted answer, or were hard to read.`}</Notice>
+        <Notice icon="eye-outline">{`Worth a look: Q${check.slice(0, 20).join(', ')}${check.length > 20 ? '…' : ''}`}</Notice>
       )}
       <Button title="Use these answers" loading={busy} disabled={!match?.matched} onPress={apply} />
     </Screen>

@@ -23,7 +23,7 @@ export default function WorkspaceList() {
       <Stack.Screen options={{ headerRight: () => <IconButton name="settings-outline" label="Settings" onPress={() => router.push('/settings')} /> }} />
       {items?.length === 0 ? (
         <Card>
-          <EmptyState icon="school-outline" title="Which exam are you preparing for?" text="Create a workspace for it. The app sets up the exam’s real pattern, so every quiz and mock follows the actual rules.">
+          <EmptyState icon="school-outline" title="Which exam are you preparing for?" text="Tests follow its real pattern and marking.">
             <Button title="Create a workspace" icon="add" onPress={() => router.push('/workspace/new')} />
           </EmptyState>
         </Card>
@@ -32,7 +32,7 @@ export default function WorkspaceList() {
         <>
           <View style={{ gap: 4 }}>
             <H1>Your exams</H1>
-            <Body muted>Pick one to continue.</Body>
+            
           </View>
           <RowGroup>
             {items.map((w) => (

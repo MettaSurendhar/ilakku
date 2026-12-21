@@ -12,9 +12,9 @@ import { useImports } from '../../../state/imports';
 import { Body, Button, Card, Chip, Field, H2, Icon, ListRow, Notice, ProgressBar, Row, RowGroup, Screen, useColors } from '../../../ui/kit';
 
 const KINDS: { id: DocKind; title: string; detail: string; icon: 'document-text-outline' | 'key-outline' | 'book-outline' }[] = [
-  { id: 'paper', title: 'Question paper', detail: 'Its questions become tests you can take', icon: 'document-text-outline' },
-  { id: 'key', title: 'Answer key', detail: 'Gives a paper’s questions their official answers', icon: 'key-outline' },
-  { id: 'book', title: 'Book, guide or notes', detail: 'Read, search, and make quizzes from it', icon: 'book-outline' },
+  { id: 'paper', title: 'Question paper', detail: 'Becomes tests', icon: 'document-text-outline' },
+  { id: 'key', title: 'Answer key', detail: 'Answers for a paper', icon: 'key-outline' },
+  { id: 'book', title: 'Book, guide or notes', detail: 'Read, search, make quizzes', icon: 'book-outline' },
 ];
 const TYPES = [
   'application/pdf',
@@ -106,9 +106,9 @@ export default function ImportFile() {
 
   return (
     <Screen>
-      <Body muted>For {examName}. The file is read once, then only its text stays on this phone, with page numbers.</Body>
+      <Body muted>For {examName} · only the text is kept, with page numbers</Body>
 
-      {server === 'no_ai' && kind === 'paper' && <Notice tone="warn">Question papers need a Groq key on the server. Books work without one.</Notice>}
+      {server === 'no_ai' && kind === 'paper' && <Notice tone="warn">Papers need a Groq key on the server.</Notice>}
       {!['checking', 'ok', 'no_ai'].includes(server) && (
         <Notice tone="warn">
           <Body>{server}</Body>
@@ -127,17 +127,17 @@ export default function ImportFile() {
         <>
           <Card>
             <H2>File</H2>
-            {file ? <Body>{file.name}{file.size ? ` (${(file.size / 1048576).toFixed(1)} MB)` : ''}</Body> : <Body muted>PDF, Word (.docx), PowerPoint (.pptx), text, or a clear photo. Scanned pages are fine.</Body>}
+            {file ? <Body>{file.name}{file.size ? ` (${(file.size / 1048576).toFixed(1)} MB)` : ''}</Body> : <Body muted>PDF, scan, Word, PowerPoint, text or photo</Body>}
             <Button title={file ? 'Choose another file' : 'Choose a file'} icon="folder-open-outline" kind={file ? 'secondary' : 'primary'} disabled={busy} onPress={pick} />
           </Card>
 
           {file && (
             <Card>
-              <Field label="Name" value={title} onChangeText={setTitle} editable={!busy} hint={kind === 'paper' ? 'Shown in the list of papers, for example “TNPSC Group 4 2024”.' : undefined} />
+              <Field label="Name" value={title} onChangeText={setTitle} editable={!busy} hint={kind === 'paper' ? 'e.g. TNPSC Group 4 2024' : undefined} />
               {kind !== 'book' && <Field label="Year (optional)" value={year} onChangeText={(v) => setYear(v.replace(/\D/g, '').slice(0, 4))} keyboardType="number-pad" editable={!busy} />}
               {kind === 'paper' && (
                 <>
-                  <Body>Which language should the questions be in?</Body>
+                  <Body>Question language</Body>
                   <Row>
                     <Chip label="English" selected={questionLang === 'eng'} onPress={() => setQuestionLang('eng')} />
                     <Chip label="தமிழ்" selected={questionLang === 'tam'} onPress={() => setQuestionLang('tam')} />
@@ -146,7 +146,7 @@ export default function ImportFile() {
               )}
               {kind !== 'key' && (
                 <>
-                  <Body>Does it have Tamil text?</Body>
+                  <Body>Has Tamil text?</Body>
                   <Row>
                     <Chip label="English only" selected={!tamil} onPress={() => setTamil(false)} />
                     <Chip label="Has Tamil" selected={tamil} onPress={() => setTamil(true)} />
@@ -157,7 +157,7 @@ export default function ImportFile() {
           )}
           {file && kind === 'paper' && (
             <Notice>
-              {`Long scanned papers take a while on the free AI plan: about 1 minute for every 3 pages. You can use the app meanwhile.${questionLang === 'tam' ? ' Tamil scans can have small spelling slips, so look through the questions before you rely on them.' : ''}`}
+              {`About 1 minute per 3 scanned pages. Keep studying meanwhile.${questionLang === 'tam' ? ' Tamil scans may have spelling slips.' : ''}`}
             </Notice>
           )}
         </>

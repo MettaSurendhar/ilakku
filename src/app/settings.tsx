@@ -6,8 +6,11 @@ import { pickAndRestore, shareBackup } from '../data/backup';
 import { deleteWorkspace, getWorkspace, listProfiles, type StoredProfile, type Workspace } from '../data/repo';
 import { checkServer, serverUrl } from '../data/server';
 import { profileTotals } from '../domain/profile';
+import { listActiveDocs, type LibraryDoc } from '../data/library';
+import { useImports } from '../state/imports';
 import { useSettings } from '../state/settings';
-import { Body, Button, Card, Chip, Field, H2, ListRow, Notice, Row, RowGroup, Screen, SectionTitle } from '../ui/kit';
+import { View } from 'react-native';
+import { Body, Button, Card, Chip, Field, H2, ListRow, Notice, ProgressBar, Row, RowGroup, Screen, SectionTitle } from '../ui/kit';
 import { speak } from '../voice/speech';
 
 const RATES = [
@@ -28,6 +31,11 @@ export default function SettingsScreen() {
   const [url, setUrl] = useState(settings.serverUrl ?? '');
   const [token, setToken] = useState(settings.serverToken ?? '');
   const [busy, setBusy] = useState<'save' | 'restore' | null>(null);
+  const { version, offline } = useImports();
+  const [imports, setImports] = useState<LibraryDoc[]>([]);
+  useEffect(() => {
+    listActiveDocs(db).then(setImports);
+  }, [db, version]);
 
   useEffect(() => {
     if (!workspace) return;
@@ -38,7 +46,7 @@ export default function SettingsScreen() {
   const test = useCallback(() => {
     setServerState(null);
     checkServer().then(
-      (h) => setServerState({ ok: true, text: h.ai ? 'Connected. Imports, AI and voice answers are ready.' : 'Connected, but it has no Groq key. Only books can be imported.' }),
+      (h) => setServerState({ ok: true, text: h.ai ? 'Connected' : 'Connected, but no Groq key: books only' }),
       (e) => setServerState({ ok: false, text: e.message }),
     );
   }, []);
@@ -61,7 +69,7 @@ export default function SettingsScreen() {
 
   const confirmDelete = () =>
     ws &&
-    Alert.alert(`Delete “${ws.name}”?`, 'Its questions, files, tests and progress will be removed from this phone. This can’t be undone.', [
+    Alert.alert(`Delete “${ws.name}”?`, 'Its questions, files, tests and progress will be deleted. This can’t be undone.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -75,6 +83,27 @@ export default function SettingsScreen() {
 
   return (
     <Screen>
+      {imports.length > 0 && (
+        <>
+          <SectionTitle title="Imports in progress" />
+          <RowGroup>
+            {imports.map((d) => (
+              <ListRow
+                key={d.id}
+                icon={d.status === 'paused' ? 'pause-circle-outline' : 'cloud-upload-outline'}
+                title={d.title}
+                onPress={() => router.push(`/document/${d.id}`)}
+                detail={
+                  <View style={{ gap: 6 }}>
+                    <Body muted>{offline ? 'Server offline' : d.status === 'paused' ? 'Paused: daily limit' : `${d.message ?? 'Reading'} · ${Math.round(d.progress * 100)}%`}</Body>
+                    <ProgressBar value={d.progress} tone={d.status === 'paused' || offline ? 'warn' : 'primary'} label={`${d.title} import`} />
+                  </View>
+                }
+              />
+            ))}
+          </RowGroup>
+        </>
+      )}
       {profiles.length > 0 && (
         <>
           <SectionTitle title="Exam pattern" />
@@ -119,13 +148,13 @@ export default function SettingsScreen() {
             />
           ))}
         </Row>
-        <Body muted>Tamil needs a Tamil voice on your phone. If you hear nothing, install one in the phone’s text-to-speech settings.</Body>
+        <Body muted>No Tamil voice? Add one in the phone’s text-to-speech settings.</Body>
       </Card>
 
       <Card>
         <H2>Import and AI server</H2>
-        <Notice tone={server ? (server.ok ? 'success' : 'warn') : 'neutral'}>{server?.text ?? 'Checking the connection…'}</Notice>
-        <Body muted>Studying, reading, search and listening work without it.</Body>
+        <Notice tone={server ? (server.ok ? 'success' : 'warn') : 'neutral'}>{server?.text ?? 'Checking…'}</Notice>
+        <Body muted>Needed for imports, AI and voice answers.</Body>
         <Row>
           <Button title="Check again" kind="secondary" onPress={test} />
           <Button title={advanced ? 'Hide address' : 'Change address'} kind="ghost" onPress={() => setAdvanced(!advanced)} />
@@ -141,7 +170,7 @@ export default function SettingsScreen() {
 
       <Card>
         <H2>Backup</H2>
-        <Body muted>Everything is stored only on this phone. Save a copy to Drive, email or your computer before you change phones.</Body>
+        <Body muted>Your data lives only on this phone.</Body>
         <Button title="Save a backup" icon="share-outline" kind="secondary" loading={busy === 'save'} disabled={!!busy} onPress={() => run('save')} />
         <Button title="Restore from a backup" icon="download-outline" kind="ghost" loading={busy === 'restore'} disabled={!!busy} onPress={() => run('restore')} />
       </Card>

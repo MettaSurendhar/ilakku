@@ -57,7 +57,7 @@ export default function EditQuestion() {
       {isMcq && (
         <Card style={{ gap: space(3) }}>
           <H2>Options</H2>
-          <Body muted>Tap a letter to set the correct answer. Choose more than one only if the official key accepts either.</Body>
+          <Body muted>Tap a letter to mark it correct.</Body>
           {options.map((o, i) => (
             <Row key={i} style={{ flexWrap: 'nowrap' }}>
               <Chip label={correct.includes(i) ? `${LETTERS[i]} ✓` : LETTERS[i]} selected={correct.includes(i)} onPress={() => toggle(i)} />

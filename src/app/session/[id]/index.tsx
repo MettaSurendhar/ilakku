@@ -411,8 +411,7 @@ export default function TestRunner() {
           <View style={[styles.sheet, { borderRadius: 20, paddingBottom: space(4) }]} accessibilityViewIsModal>
             <Text style={styles.sheetTitle}>Finish this test?</Text>
             <Body>
-              {answeredCount} of {items.length} answered.
-              {openCount || markedCount ? ' You can still go back.' : ' Nothing is left open.'}
+              {answeredCount} of {items.length} answered
             </Body>
             {openCount > 0 && (
               <Button

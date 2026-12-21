@@ -144,7 +144,7 @@ export default function ProfileScreen() {
 
       <Button title="Save pattern" onPress={save} disabled={errors.length > 0} />
       <Button title="Reset to default" kind="secondary" onPress={reset} />
-      <Body muted>Tests already taken keep the pattern they were taken with.</Body>
+      <Body muted>Past tests keep their old pattern.</Body>
     </Screen>
   );
 }

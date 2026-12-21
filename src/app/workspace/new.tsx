@@ -79,7 +79,7 @@ export default function NewWorkspace() {
     return (
       <Screen>
         <H1>Name your workspace</H1>
-        <Body muted>Describe what you are preparing for. The app uses this to suggest the exam.</Body>
+        <Body muted>Used to suggest the exam.</Body>
         <Field label="Name" value={name} onChangeText={setName} placeholder="e.g. Group 4 – 2027 attempt" autoFocus />
         <Field
           label="Description"
@@ -100,8 +100,8 @@ export default function NewWorkspace() {
         <H1>Which exam?</H1>
         <Body muted>
           {suggestions.length
-            ? 'We matched your description to the exam marked "Suggested". Confirm it or pick another.'
-            : 'Pick the exam this workspace is for.'}
+            ? 'Suggested from your description.'
+            : 'Pick one.'}
         </Body>
         {EXAM_REGISTRY.map((e) => (
           <Card
@@ -116,7 +116,7 @@ export default function NewWorkspace() {
             <Body muted>{e.stages.map((s) => s.label).join(' · ')}</Body>
           </Card>
         ))}
-        <Body muted>More exams (other state PSCs, SSC, banking) can be added later as new exam profiles.</Body>
+        
         <Row>
           <Button title="Back" kind="secondary" onPress={() => setStep('details')} style={{ flex: 1 }} />
           <Button title="Next" onPress={goToStage} disabled={!exam} style={{ flex: 1 }} />
@@ -129,7 +129,7 @@ export default function NewWorkspace() {
     return (
       <Screen>
         <H1>Which stage are you preparing for?</H1>
-        <Body muted>Pick one or both. Each stage has its own pattern, and the workspace gets ready for each one you choose.</Body>
+        <Body muted>Pick one or both.</Body>
         <Row>
           {exam.stages.map((s) => (
             <Chip key={s.stage} label={s.label} selected={stages.includes(s.stage)} onPress={() => toggleStage(s.stage)} />
@@ -156,18 +156,17 @@ export default function NewWorkspace() {
     <Screen>
       <H1>Check the exam pattern</H1>
       <Body muted>
-        These rules drive every test in this workspace. You can edit them later from the workspace, for example when a new
-        notification changes the pattern.
+        Every test follows these rules. You can edit them later.
       </Body>
       {profileKeys.length === 0 && (
         <Card>
-          <Body>No objective pattern is available for the stage you picked yet. Add the prelims stage to start practising now.</Body>
+          <Body>No objective pattern for this stage yet. Add prelims to practise now.</Body>
         </Card>
       )}
       {choices.length > 0 && (
         <Card>
           <H2>Which language paper are you taking?</H2>
-          <Body muted>Tests use only this one for Part A. You can change it later in the exam pattern.</Body>
+          <Body muted>Used for Part A. You can change it later.</Body>
           <Row>
             {choices.map((c) => (
               <Chip key={c} label={c} selected={c === subjectChoice} onPress={() => setLanguage(c)} />

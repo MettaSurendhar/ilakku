@@ -109,7 +109,7 @@ export function H2({ children }: { children: React.ReactNode }) {
 export function Body({ children, muted, style }: { children: React.ReactNode; muted?: boolean; style?: object }) {
   const styles = useStyles();
   const colors = useColors();
-  return <Text style={[styles.body, muted && { color: colors.muted }, style]}>{children}</Text>;
+  return <Text style={[styles.body, muted && styles.muted, style]}>{children}</Text>;
 }
 
 type ButtonKind = 'primary' | 'secondary' | 'danger' | 'ghost';
@@ -384,7 +384,7 @@ const useStyles = makeStyles((colors) => ({
   listRow: { flexDirection: 'row', alignItems: 'center', gap: space(3), paddingHorizontal: space(4), paddingVertical: space(3), minHeight: 60 },
   rowIcon: { width: 38, height: 38, borderRadius: 10, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
   rowTitle: { fontSize: 16, lineHeight: 22, fontWeight: '500' },
-  rowDetail: { fontSize: 13, lineHeight: 18, color: colors.muted },
+  rowDetail: { fontSize: 12, lineHeight: 17, color: colors.muted },
   group: { backgroundColor: colors.card, borderRadius: 14, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   sectionTitle: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: space(2), marginBottom: -space(1) },
@@ -407,8 +407,9 @@ const useStyles = makeStyles((colors) => ({
   h1: { fontSize: 24, fontWeight: '700', color: colors.text },
   h2: { fontSize: 17, fontWeight: '600', color: colors.text },
   body: { fontSize: 15, lineHeight: 22, color: colors.text },
-  label: { fontSize: 13, fontWeight: '600', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.4 },
-  hint: { fontSize: 13, color: colors.muted },
+  muted: { fontSize: 13, lineHeight: 18, color: colors.muted },
+  label: { fontSize: 12, fontWeight: '600', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.4 },
+  hint: { fontSize: 12, color: colors.muted },
   input: {
     backgroundColor: colors.card,
     borderWidth: 1,
@@ -446,5 +447,5 @@ const useStyles = makeStyles((colors) => ({
   pillText: { fontSize: 12, fontWeight: '600' },
   stat: { flexGrow: 1, flexBasis: 90, backgroundColor: colors.card, borderRadius: 12, padding: space(3), borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
   statValue: { fontSize: 22, fontWeight: '700', color: colors.text },
-  statLabel: { fontSize: 12, color: colors.muted, marginTop: 2 },
+  statLabel: { fontSize: 11, color: colors.muted, marginTop: 2 },
 }));
