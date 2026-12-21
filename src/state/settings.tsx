@@ -11,8 +11,9 @@ export interface Settings {
   /** Server address and token typed by hand; null uses the development computer. */
   serverUrl: string | null;
   serverToken: string | null;
+  theme: 'system' | 'light' | 'dark';
 }
-const DEFAULTS: Settings = { voiceRate: 1, readerSize: 17, serverUrl: null, serverToken: null };
+const DEFAULTS: Settings = { voiceRate: 1, readerSize: 17, serverUrl: null, serverToken: null, theme: 'system' };
 
 const Context = createContext<{ settings: Settings; update: (patch: Partial<Settings>) => void }>({ settings: DEFAULTS, update: () => {} });
 export const useSettings = () => useContext(Context);

@@ -7,11 +7,12 @@ import { EXAM_REGISTRY, getExam, matchExam } from '../../domain/registry';
 import type { Stage } from '../../domain/types';
 import { getSeedProfile } from '../../data/seed/profiles';
 import { createWorkspace } from '../../data/repo';
-import { Body, Button, Card, Chip, colors, Field, H1, H2, Pill, Row, Screen } from '../../ui/kit';
+import { Body, Button, Card, Chip, Field, H1, H2, Pill, Row, Screen, useColors } from '../../ui/kit';
 
 type Step = 'details' | 'exam' | 'stage' | 'review';
 
 export default function NewWorkspace() {
+  const colors = useColors();
   const db = useSQLiteContext();
   const [step, setStep] = useState<Step>('details');
   const [name, setName] = useState('');

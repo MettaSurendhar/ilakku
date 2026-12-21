@@ -5,10 +5,12 @@ import { Alert, KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } fr
 import { deleteWriting, getWriting, saveWriting, type Writing } from '../../data/library';
 import { gradeAnswer } from '../../data/study';
 import { DictateButton } from '../../ui/DictateButton';
-import { Body, Button, Card, colors, formatMarks, H1, H2, Loading, Notice, ProgressBar, Row, Screen, space } from '../../ui/kit';
+import { Body, Button, Card, formatMarks, H1, H2, Loading, makeStyles, Notice, ProgressBar, Row, Screen, space, useColors } from '../../ui/kit';
 import { openPage, SourceLink } from '../../ui/QuestionCard';
 
 export default function WritingScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const db = useSQLiteContext();
   const [w, setW] = useState<Writing | null>(null);
@@ -127,6 +129,6 @@ function Points({ title, items }: { title: string; items: string[] }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   answer: { minHeight: 220, backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.border, padding: space(4), fontSize: 16, lineHeight: 25, color: colors.text, textAlignVertical: 'top' },
-});
+}));

@@ -6,11 +6,13 @@ import { mistakeIds } from '../../../../domain/progress';
 import type { Question } from '../../../../domain/types';
 import { useStartTest } from '../../../../state/useStartTest';
 import { useWorkspace } from '../../../../state/workspace';
-import { Body, Button, Chip, colors, EmptyState, Icon, IconButton, ListRow, space } from '../../../../ui/kit';
+import { Body, Button, Chip, EmptyState, Icon, IconButton, ListRow, makeStyles, space, useColors } from '../../../../ui/kit';
 
 type Show = 'all' | 'saved' | 'mistakes' | 'no_answer';
 
 export default function Questions() {
+  const styles = useStyles();
+  const colors = useColors();
   const { ws, questions, attempts } = useWorkspace();
   const { start, starting } = useStartTest(ws.id);
   const [show, setShow] = useState<Show>('all');
@@ -101,6 +103,8 @@ export default function Questions() {
 }
 
 const QuestionRow = React.memo(function QuestionRow({ q }: { q: Question }) {
+  const styles = useStyles();
+  const colors = useColors();
   const from = appearancesOf(q)[0];
   return (
     <ListRow
@@ -118,7 +122,7 @@ const QuestionRow = React.memo(function QuestionRow({ q }: { q: Question }) {
   );
 });
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   top: { gap: space(2), paddingTop: space(3) },
   search: { flexDirection: 'row', alignItems: 'center', gap: space(2), backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.border, paddingLeft: space(3), minHeight: 48, marginHorizontal: space(4) },
   input: { flex: 1, fontSize: 16, color: colors.text, paddingVertical: space(2) },
@@ -128,4 +132,4 @@ const styles = StyleSheet.create({
   first: { borderTopLeftRadius: 14, borderTopRightRadius: 14 },
   lastRow: { borderBottomLeftRadius: 14, borderBottomRightRadius: 14 },
   detail: { color: colors.muted, fontSize: 13 },
-});
+}));

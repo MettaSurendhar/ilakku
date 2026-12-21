@@ -9,7 +9,7 @@ import { checkServer, uploadFile } from '../../../data/server';
 import { chosenSubject } from '../../../domain/profile';
 import { getExam } from '../../../domain/registry';
 import { useImports } from '../../../state/imports';
-import { Body, Button, Card, Chip, colors, Field, H2, Icon, ListRow, Notice, ProgressBar, Row, RowGroup, Screen } from '../../../ui/kit';
+import { Body, Button, Card, Chip, Field, H2, Icon, ListRow, Notice, ProgressBar, Row, RowGroup, Screen, useColors } from '../../../ui/kit';
 
 const KINDS: { id: DocKind; title: string; detail: string; icon: 'document-text-outline' | 'key-outline' | 'book-outline' }[] = [
   { id: 'paper', title: 'Question paper', detail: 'Its questions become tests you can take', icon: 'document-text-outline' },
@@ -30,6 +30,7 @@ const nameToTitle = (file: string) => file.replace(/\.[^.]+$/, '').replace(/[_-]
 const findYear = (s: string) => /(?:^|\D)(20[0-3]\d|19[89]\d)(?!\d)/.exec(s)?.[1] ?? '';
 
 export default function ImportFile() {
+  const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const db = useSQLiteContext();
   const { refresh } = useImports();

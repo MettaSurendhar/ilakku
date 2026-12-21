@@ -6,7 +6,7 @@ import { buildPaper, listPaperLabels, listSubjects } from '../../../domain/paper
 import { profileTotals, sectionFor } from '../../../domain/profile';
 import type { Difficulty, PaperMode, Question } from '../../../domain/types';
 import { createSession, listProfiles, listQuestions, type StoredProfile } from '../../../data/repo';
-import { Body, Button, Card, Chip, colors, H2, Loading, Row, Screen } from '../../../ui/kit';
+import { Body, Button, Card, Chip, H2, Loading, Row, Screen, useColors } from '../../../ui/kit';
 
 const MODES: { mode: PaperMode; label: string; hint: string }[] = [
   { mode: 'topic_quiz', label: 'Quick quiz', hint: 'One subject, your choice of level and length.' },
@@ -18,6 +18,7 @@ const LEVELS: (Difficulty | 'any')[] = ['any', 'easy', 'medium', 'hard'];
 const COUNTS = [5, 10, 20, 50];
 
 export default function Practice() {
+  const colors = useColors();
   const { id, paper: wanted, subject: wantedSubject, mode: wantedMode } = useLocalSearchParams<{ id: string; paper?: string; subject?: string; mode?: PaperMode }>();
   const db = useSQLiteContext();
   const preset = !!(wanted || wantedMode);

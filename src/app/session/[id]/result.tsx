@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { getQuestionsByIds, getSession, type SessionRecord } from '../../../data/repo';
 import type { Question } from '../../../domain/types';
 import { useStartTest } from '../../../state/useStartTest';
-import { Body, Button, Card, Chip, colors, formatDuration, formatMarks, H1, H2, Loading, Notice, ProgressBar, Row, space, Stat } from '../../../ui/kit';
+import { Body, Button, Card, Chip, formatDuration, formatMarks, H1, H2, Loading, Notice, ProgressBar, Row, space, Stat, useColors } from '../../../ui/kit';
 import { QuestionCard } from '../../../ui/QuestionCard';
 import { stopSpeaking } from '../../../voice/speech';
 
@@ -20,6 +20,7 @@ const FILTERS: { id: Filter; label: string }[] = [
 ];
 
 export default function Result() {
+  const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const db = useSQLiteContext();
   const [session, setSession] = useState<SessionRecord | null>(null);

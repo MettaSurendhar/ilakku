@@ -12,7 +12,7 @@ import type { Question, Response } from '../../../domain/types';
 import { finishSession, getQuestionsByIds, getSession, saveProgress, setSaved, type SessionRecord } from '../../../data/repo';
 import { parseVoiceCommand, questionToSpeech } from '../../../domain/voiceCommand';
 import { useSettings } from '../../../state/settings';
-import { Body, BottomBar, Button, Chip, colors, formatDuration, formatMarks, Icon, IconButton, Loading, Pill, ProgressBar, Row, space, TrustBadge } from '../../../ui/kit';
+import { Body, BottomBar, Button, Chip, formatDuration, formatMarks, Icon, IconButton, Loading, makeStyles, Pill, ProgressBar, Row, space, TrustBadge, useColors } from '../../../ui/kit';
 import { DictateButton } from '../../../ui/DictateButton';
 import { LETTERS } from '../../../ui/QuestionCard';
 import { VoiceBar, type VoiceReply } from '../../../ui/VoiceBar';
@@ -34,6 +34,8 @@ function addTime(responses: Record<string, Response>, qid: string | undefined, m
 }
 
 export default function TestRunner() {
+  const styles = useStyles();
+  const colors = useColors();
   useKeepAwake();
   const { settings } = useSettings();
   const { bottom } = useSafeAreaInsets();
@@ -436,7 +438,7 @@ export default function TestRunner() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   timerBox: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   legend: { color: colors.muted, fontSize: 13 },
   timer: { fontSize: 16, fontWeight: '700', fontVariant: ['tabular-nums'], color: colors.text },
@@ -485,4 +487,4 @@ const styles = StyleSheet.create({
   cellCurrent: { borderColor: colors.primary, borderWidth: 2 },
   cellFlag: { position: 'absolute', top: 3, right: 4 },
   cellText: { fontSize: 15, fontWeight: '600', color: colors.text },
-});
+}));

@@ -6,12 +6,14 @@ import { type DocPage, getDoc, type LibraryDoc, listPages, rememberPage } from '
 import { highlight, searchTerms } from '../../../domain/search';
 import { toSpeech } from '../../../domain/voiceCommand';
 import { useSettings } from '../../../state/settings';
-import { Body, BottomBar, colors, IconButton, Loading, ProgressBar, space } from '../../../ui/kit';
+import { Body, BottomBar, IconButton, Loading, makeStyles, ProgressBar, space, useColors } from '../../../ui/kit';
 import { speak, stopSpeaking } from '../../../voice/speech';
 
 const SIZES = [15, 17, 19, 22, 26];
 
 export default function Reader() {
+  const styles = useStyles();
+  const colors = useColors();
   const { id, page: wanted, find: wantedFind } = useLocalSearchParams<{ id: string; page?: string; find?: string }>();
   const db = useSQLiteContext();
   const { settings, update } = useSettings();
@@ -157,7 +159,7 @@ export default function Reader() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   page: { padding: space(5), gap: space(3), maxWidth: 720, width: '100%', alignSelf: 'center' },
   small: { color: colors.muted, fontSize: 13 },
   hit: { backgroundColor: colors.highlight },
@@ -165,4 +167,4 @@ const styles = StyleSheet.create({
   findInput: { flex: 1, fontSize: 16, color: colors.text, minHeight: 48 },
   jump: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
   jumpInput: { width: 60, minHeight: 44, borderRadius: 10, borderWidth: 1, borderColor: colors.border, textAlign: 'center', fontSize: 16, color: colors.text, paddingHorizontal: space(2) },
-});
+}));

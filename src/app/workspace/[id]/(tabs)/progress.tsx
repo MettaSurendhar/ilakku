@@ -3,12 +3,14 @@ import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { dailyActivity, latestAnswers, MIN_ANSWERS, subjectProgress, WEAK_BELOW } from '../../../../domain/progress';
 import { useWorkspace } from '../../../../state/workspace';
-import { Body, Card, colors, EmptyState, H2, Icon, ProgressBar, Row, RowGroup, Screen, SectionTitle, space, Stat } from '../../../../ui/kit';
+import { Body, Card, EmptyState, H2, Icon, makeStyles, ProgressBar, Row, RowGroup, Screen, SectionTitle, space, Stat, useColors } from '../../../../ui/kit';
 import { SessionRow } from '../../../../ui/SessionRow';
 
 const CHART = 88;
 
 export default function Progress() {
+  const styles = useStyles();
+  const colors = useColors();
   const { ws, attempts, sessions } = useWorkspace();
   const subjects = useMemo(() => subjectProgress(attempts), [attempts]);
   const week = useMemo(() => dailyActivity(attempts, Date.now()), [attempts]);
@@ -94,7 +96,7 @@ export default function Progress() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   chart: { flexDirection: 'row', alignItems: 'flex-end', gap: space(2), marginTop: space(2) },
   column: { flex: 1, alignItems: 'center', gap: 4 },
   bar: { width: '70%', maxWidth: 28, borderRadius: 4 },
@@ -102,4 +104,4 @@ const styles = StyleSheet.create({
   day: { fontSize: 12, color: colors.muted },
   subject: { gap: 6, paddingVertical: space(2) },
   weak: { color: colors.warn, fontSize: 12, fontWeight: '700' },
-});
+}));

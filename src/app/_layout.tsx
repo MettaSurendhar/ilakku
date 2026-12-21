@@ -1,19 +1,50 @@
 import { Stack } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
-import React, { Suspense } from 'react';
+import * as SystemUI from 'expo-system-ui';
+import React, { Suspense, useEffect } from 'react';
+import { useColorScheme } from 'react-native';
 import { migrate } from '../data/db';
 import { ImportProvider } from '../state/imports';
-import { SettingsProvider } from '../state/settings';
-import { colors, Loading } from '../ui/kit';
+import { SettingsProvider, useSettings } from '../state/settings';
+import { Loading, palettes, ThemeProvider, useColors } from '../ui/kit';
 
 export default function RootLayout() {
   return (
     <Suspense fallback={<Loading />}>
       <SQLiteProvider databaseName="examprep.db" onInit={migrate} useSuspense>
-        <StatusBar style="dark" />
         <SettingsProvider>
-        <ImportProvider>
+          <Themed>
+            <ImportProvider>
+              <AppStack />
+            </ImportProvider>
+          </Themed>
+        </SettingsProvider>
+      </SQLiteProvider>
+    </Suspense>
+  );
+}
+
+/** Follows the phone's light or dark mode, unless a theme is chosen in Settings. */
+function Themed({ children }: { children: React.ReactNode }) {
+  const system = useColorScheme();
+  const { settings } = useSettings();
+  const scheme = settings.theme === 'system' ? (system === 'dark' ? 'dark' : 'light') : settings.theme;
+  const colors = palettes[scheme];
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync(colors.bg).catch(() => undefined);
+  }, [colors]);
+  return (
+    <ThemeProvider value={colors}>
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      {children}
+    </ThemeProvider>
+  );
+}
+
+function AppStack() {
+  const colors = useColors();
+  return (
         <Stack
           screenOptions={{
             headerStyle: { backgroundColor: colors.bg },
@@ -41,9 +72,5 @@ export default function RootLayout() {
           <Stack.Screen name="session/[id]/index" options={{ title: 'Test', gestureEnabled: false }} />
           <Stack.Screen name="session/[id]/result" options={{ title: 'Result' }} />
         </Stack>
-        </ImportProvider>
-        </SettingsProvider>
-      </SQLiteProvider>
-    </Suspense>
   );
 }

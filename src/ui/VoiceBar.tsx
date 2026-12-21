@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
 import { speak, stopSpeaking } from '../voice/speech';
 import { useVoiceInput } from '../voice/useVoiceInput';
-import { Chip, colors, IconButton, space } from './kit';
+import { Chip, IconButton, makeStyles, space, useColors } from './kit';
 
 export interface VoiceReply {
   /** Said back to confirm. */
@@ -31,6 +31,8 @@ export function VoiceBar({
   /** Acts on what was said. null means it was not understood. */
   onSaid: (text: string) => VoiceReply | null;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   const [handsFree, setHandsFree] = useState(false);
   const [reading, setReading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -155,9 +157,9 @@ export function VoiceBar({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   box: { backgroundColor: colors.card, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, paddingHorizontal: space(2), paddingVertical: space(1) },
   row: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
   pulse: { position: 'absolute', width: 44, height: 44, borderRadius: 22, backgroundColor: colors.dangerSoft },
   status: { color: colors.muted, fontSize: 14, lineHeight: 20, paddingHorizontal: space(2), paddingBottom: space(2) },
-});
+}));

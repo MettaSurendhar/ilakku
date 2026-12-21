@@ -96,6 +96,15 @@ export default function SettingsScreen() {
       )}
 
       <Card>
+        <H2>Theme</H2>
+        <Row>
+          {(['system', 'light', 'dark'] as const).map((t) => (
+            <Chip key={t} label={{ system: 'Phone setting', light: 'Light', dark: 'Dark' }[t]} selected={settings.theme === t} onPress={() => update({ theme: t })} />
+          ))}
+        </Row>
+      </Card>
+
+      <Card>
         <H2>Reading voice</H2>
         <Row>
           {RATES.map((r) => (

@@ -9,7 +9,7 @@ import type { Question, QuestionResult, Response, ResultStatus } from '../domain
 import { questionToSpeech } from '../domain/voiceCommand';
 import { useSettings } from '../state/settings';
 import { speak, stopSpeaking } from '../voice/speech';
-import { Body, Button, Card, colors, formatMarks, Icon, IconButton, Notice, Pill, Row, space, TrustBadge } from './kit';
+import { Body, Button, Card, formatMarks, Icon, IconButton, makeStyles, Notice, Pill, Row, space, TrustBadge, useColors } from './kit';
 
 export const LETTERS = 'ABCDEFGH';
 
@@ -41,6 +41,8 @@ export const QuestionCard = React.memo(function QuestionCard({
   given?: Response;
   onChanged?: (q: Question) => void;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   const db = useSQLiteContext();
   const { settings } = useSettings();
   // Changes made here show at once; a new `q` from the parent takes over.
@@ -175,6 +177,8 @@ export const QuestionCard = React.memo(function QuestionCard({
 });
 
 export function SourceLink({ text, onPress, icon = 'book-outline' }: { text: string; onPress: () => void; icon?: 'book-outline' | 'open-outline' }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <Pressable onPress={onPress} accessibilityRole="link" hitSlop={6} style={({ pressed }) => [styles.source, pressed && { opacity: 0.6 }]}>
       <Icon name={icon} size={18} color={colors.primary} />
@@ -183,7 +187,7 @@ export function SourceLink({ text, onPress, icon = 'book-outline' }: { text: str
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   head: { flexDirection: 'row', alignItems: 'center', marginRight: -space(2), marginTop: -space(1) },
   number: { color: colors.muted, fontWeight: '700', fontSize: 15 },
   stem: { fontSize: 16, lineHeight: 25, color: colors.text, fontWeight: '500' },
@@ -197,4 +201,4 @@ const styles = StyleSheet.create({
   cite: { gap: space(1) },
   source: { flexDirection: 'row', alignItems: 'center', gap: space(2), minHeight: 36 },
   sourceText: { flex: 1, color: colors.primary, fontSize: 14, fontWeight: '600' },
-});
+}));

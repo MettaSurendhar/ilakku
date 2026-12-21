@@ -2,7 +2,7 @@ import { router, Stack, Tabs, useLocalSearchParams } from 'expo-router';
 import React from 'react';
 import type { ColorValue } from 'react-native';
 import { useWorkspace, WorkspaceProvider } from '../../../../state/workspace';
-import { colors, Icon, IconButton, type IconName, Loading } from '../../../../ui/kit';
+import { Icon, IconButton, Loading, type IconName, useColors } from '../../../../ui/kit';
 
 const tab = (title: string, icon: IconName, active: IconName) => ({
   title,
@@ -10,6 +10,7 @@ const tab = (title: string, icon: IconName, active: IconName) => ({
 });
 
 export default function WorkspaceTabs() {
+  const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   return (
     <WorkspaceProvider id={id} fallback={<Loading />}>

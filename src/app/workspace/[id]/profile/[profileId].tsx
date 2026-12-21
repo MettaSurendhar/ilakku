@@ -5,7 +5,7 @@ import { Alert, Switch, View } from 'react-native';
 import { chooseSubject, chosenSubject, profileTotals, validateProfile } from '../../../../domain/profile';
 import type { ExamProfile, SectionRule } from '../../../../domain/types';
 import { getProfile, resetProfile, saveProfile } from '../../../../data/repo';
-import { Body, Button, Card, Chip, colors, Field, H1, H2, Loading, Pill, Row, Screen } from '../../../../ui/kit';
+import { Body, Button, Card, Chip, Field, H1, H2, Loading, Pill, Row, Screen, useColors } from '../../../../ui/kit';
 
 // Number fields are edited as text so partial input ("1.") does not jump.
 type Draft = {
@@ -42,6 +42,7 @@ function applyDraft(profile: ExamProfile, d: Draft): ExamProfile {
 }
 
 export default function ProfileScreen() {
+  const colors = useColors();
   const { profileId } = useLocalSearchParams<{ id: string; profileId: string }>();
   const db = useSQLiteContext();
   const [profile, setProfile] = useState<ExamProfile | null>(null);

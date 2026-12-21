@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { createContext, useContext } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -15,29 +15,69 @@ import Ionicons from '@react-native-vector-icons/ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { TrustLevel } from '../domain/types';
 
-export const colors = {
-  bg: '#F6F7F9',
+// Pink accents on calm neutrals. Text and controls meet WCAG AA contrast in both themes.
+const light = {
+  bg: '#FCF7F9',
   card: '#FFFFFF',
-  subtle: '#EEF0F3',
+  subtle: '#F6ECF0',
+  text: '#21161C',
+  muted: '#6B5C65',
+  border: '#EEDFE6',
+  primary: '#C2185B',
   onPrimary: '#FFFFFF',
-  highlight: '#FFE9A8',
-  scrim: 'rgba(16, 20, 28, 0.45)',
-  text: '#16181D',
-  muted: '#5F6673',
-  border: '#E2E5EA',
-  primary: '#1F5EFF',
-  primarySoft: '#E8EEFF',
-  success: '#127A43',
+  primarySoft: '#FCE4EC',
+  highlight: '#FFE08A',
+  scrim: 'rgba(33, 22, 28, 0.45)',
+  success: '#18794E',
   successSoft: '#E3F5EA',
-  danger: '#B42318',
+  danger: '#B3261E',
   dangerSoft: '#FDECEA',
-  warn: '#9A5B00',
-  warnSoft: '#FFF4DC',
+  warn: '#8F5300',
+  warnSoft: '#FFF3D6',
 };
+export type Palette = typeof light;
+const dark: Palette = {
+  bg: '#151013',
+  card: '#1F181C',
+  subtle: '#2B2227',
+  text: '#F5EEF2',
+  muted: '#B9A9B2',
+  border: '#3A2E35',
+  primary: '#F48FB1',
+  onPrimary: '#2A0A17',
+  primarySoft: '#43202F',
+  highlight: '#7A5A00',
+  scrim: 'rgba(0, 0, 0, 0.6)',
+  success: '#6FCF97',
+  successSoft: '#173326',
+  danger: '#FF8A80',
+  dangerSoft: '#3D1A1A',
+  warn: '#F2C25B',
+  warnSoft: '#3A2C10',
+};
+export const palettes = { light, dark };
+
+const ThemeContext = createContext<Palette>(light);
+export const ThemeProvider = ThemeContext.Provider;
+export const useColors = () => useContext(ThemeContext);
+
+/** Styles that follow the theme. Built once per palette. */
+type Styles = Parameters<typeof StyleSheet.create>[0];
+
+export function makeStyles<T extends Styles>(build: (colors: Palette) => T & Styles) {
+  const cache = new Map<Palette, Readonly<T>>();
+  return () => {
+    const c = useColors();
+    let s = cache.get(c);
+    if (!s) cache.set(c, (s = StyleSheet.create(build(c))));
+    return s;
+  };
+}
 
 export const space = (n: number) => n * 4;
 
 export function Screen({ children, scroll = true, style }: { children: React.ReactNode; scroll?: boolean; style?: ViewStyle }) {
+  const styles = useStyles();
   if (!scroll) return <View style={[styles.screen, style]}>{children}</View>;
   return (
     <ScrollView style={styles.screenScroll} contentContainerStyle={[styles.screen, style]} keyboardShouldPersistTaps="handled">
@@ -47,6 +87,7 @@ export function Screen({ children, scroll = true, style }: { children: React.Rea
 }
 
 export function Card({ children, style, onPress }: { children: React.ReactNode; style?: ViewStyle; onPress?: () => void }) {
+  const styles = useStyles();
   if (onPress) {
     return (
       <Pressable onPress={onPress} style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }, style]} accessibilityRole="button">
@@ -58,12 +99,16 @@ export function Card({ children, style, onPress }: { children: React.ReactNode; 
 }
 
 export function H1({ children }: { children: React.ReactNode }) {
+  const styles = useStyles();
   return <Text style={styles.h1}>{children}</Text>;
 }
 export function H2({ children }: { children: React.ReactNode }) {
+  const styles = useStyles();
   return <Text style={styles.h2}>{children}</Text>;
 }
 export function Body({ children, muted, style }: { children: React.ReactNode; muted?: boolean; style?: object }) {
+  const styles = useStyles();
+  const colors = useColors();
   return <Text style={[styles.body, muted && { color: colors.muted }, style]}>{children}</Text>;
 }
 
@@ -87,6 +132,8 @@ export function Button({
   disabled?: boolean;
   style?: ViewStyle;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   const disabled = off || loading;
   const palette: Record<ButtonKind, { bg: string; fg: string; border: string }> = {
     primary: { bg: colors.primary, fg: colors.onPrimary, border: colors.primary },
@@ -115,6 +162,8 @@ export function Button({
 }
 
 export function Chip({ label, selected, onPress }: { label: string; selected?: boolean; onPress?: () => void }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <Pressable
       onPress={onPress}
@@ -133,16 +182,20 @@ export function Row({ children, style }: { children: React.ReactNode; style?: Vi
 }
 
 export function Field({ label, hint, ...props }: TextInputProps & { label: string; hint?: string }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={{ gap: space(1) }}>
       {label ? <Text style={styles.label}>{label}</Text> : null}
-      <TextInput placeholderTextColor="#9AA1AD" style={[styles.input, props.multiline && { minHeight: 88, textAlignVertical: 'top' }]} {...props} />
+      <TextInput placeholderTextColor={colors.muted} style={[styles.input, props.multiline && { minHeight: 88, textAlignVertical: 'top' }]} {...props} />
       {hint ? <Text style={styles.hint}>{hint}</Text> : null}
     </View>
   );
 }
 
 export function Pill({ text, tone = 'neutral' }: { text: string; tone?: 'neutral' | 'success' | 'danger' | 'warn' | 'primary' }) {
+  const styles = useStyles();
+  const colors = useColors();
   const map = {
     neutral: { bg: colors.subtle, fg: colors.muted },
     success: { bg: colors.successSoft, fg: colors.success },
@@ -169,6 +222,7 @@ export function TrustBadge({ trust }: { trust: TrustLevel }) {
 }
 
 export function Loading() {
+  const colors = useColors();
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg }}>
       <ActivityIndicator color={colors.primary} />
@@ -177,6 +231,7 @@ export function Loading() {
 }
 
 export function Stat({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.stat}>
       <Text style={styles.statValue}>{value}</Text>
@@ -203,11 +258,14 @@ export function formatDuration(sec: number): string {
 export type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
 /** Decorative by default; give `label` when the icon is the only sign of its meaning. */
-export function Icon({ name, size = 22, color = colors.muted, label }: { name: IconName; size?: number; color?: ColorValue; label?: string }) {
-  return <Ionicons name={name} size={size} color={color} accessible={!!label} accessibilityLabel={label} importantForAccessibility={label ? 'yes' : 'no'} />;
+export function Icon({ name, size = 22, color, label }: { name: IconName; size?: number; color?: ColorValue; label?: string }) {
+  const colors = useColors();
+  return <Ionicons name={name} size={size} color={color ?? colors.muted} accessible={!!label} accessibilityLabel={label} importantForAccessibility={label ? 'yes' : 'no'} />;
 }
 
-export function IconButton({ name, label, onPress, color = colors.text, disabled, selected, size = 22 }: { name: IconName; label: string; onPress: () => void; color?: string; disabled?: boolean; selected?: boolean; size?: number }) {
+export function IconButton({ name, label, onPress, color, disabled, selected, size = 22 }: { name: IconName; label: string; onPress: () => void; color?: string; disabled?: boolean; selected?: boolean; size?: number }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <Pressable
       onPress={onPress}
@@ -217,13 +275,15 @@ export function IconButton({ name, label, onPress, color = colors.text, disabled
       accessibilityState={{ disabled: !!disabled, selected: !!selected }}
       style={({ pressed }) => [styles.iconButton, selected && { backgroundColor: colors.primarySoft }, (pressed || disabled) && { opacity: disabled ? 0.35 : 0.6 }]}
     >
-      <Icon name={name} size={size} color={selected ? colors.primary : color} />
+      <Icon name={name} size={size} color={selected ? colors.primary : (color ?? colors.text)} />
     </Pressable>
   );
 }
 
 /** One tappable line: icon, title, detail, and something at the end. */
 export function ListRow({ icon, title, detail, right, onPress, lines = 2, tone = 'neutral' }: { icon?: IconName; title: string; detail?: React.ReactNode; right?: React.ReactNode; onPress?: () => void; lines?: number; tone?: 'neutral' | 'primary' | 'danger' }) {
+  const styles = useStyles();
+  const colors = useColors();
   const fg = tone === 'danger' ? colors.danger : tone === 'primary' ? colors.primary : colors.text;
   return (
     <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} style={({ pressed }) => [styles.listRow, pressed && { backgroundColor: colors.subtle }]}>
@@ -245,6 +305,7 @@ export function ListRow({ icon, title, detail, right, onPress, lines = 2, tone =
 
 /** Rows grouped in one card with thin lines between them. */
 export function RowGroup({ children }: { children: React.ReactNode }) {
+  const styles = useStyles();
   const rows = React.Children.toArray(children);
   return (
     <View style={styles.group}>
@@ -258,6 +319,7 @@ export function RowGroup({ children }: { children: React.ReactNode }) {
 }
 
 export function SectionTitle({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
+  const styles = useStyles();
   return (
     <View style={styles.sectionTitle}>
       <Text style={styles.h2} accessibilityRole="header">
@@ -273,6 +335,8 @@ export function SectionTitle({ title, action, onAction }: { title: string; actio
 }
 
 export function ProgressBar({ value, tone = 'primary', label }: { value: number; tone?: 'primary' | 'success' | 'warn' | 'danger'; label?: string }) {
+  const styles = useStyles();
+  const colors = useColors();
   const v = Math.min(1, Math.max(0, value));
   return (
     <View style={styles.track} accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max: 100, now: Math.round(v * 100) }}>
@@ -282,6 +346,8 @@ export function ProgressBar({ value, tone = 'primary', label }: { value: number;
 }
 
 export function EmptyState({ icon, title, text, children }: { icon: IconName; title: string; text: string; children?: React.ReactNode }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={styles.empty}>
       <View style={styles.emptyIcon}>
@@ -295,6 +361,8 @@ export function EmptyState({ icon, title, text, children }: { icon: IconName; ti
 }
 
 export function Notice({ tone = 'neutral', icon, children }: { tone?: 'neutral' | 'warn' | 'danger' | 'success' | 'primary'; icon?: IconName; children: React.ReactNode }) {
+  const styles = useStyles();
+  const colors = useColors();
   const t = { neutral: [colors.subtle, colors.muted], warn: [colors.warnSoft, colors.warn], danger: [colors.dangerSoft, colors.danger], success: [colors.successSoft, colors.success], primary: [colors.primarySoft, colors.primary] }[tone];
   return (
     <View style={[styles.notice, { backgroundColor: t[0] }]} accessibilityLiveRegion="polite">
@@ -306,11 +374,12 @@ export function Notice({ tone = 'neutral', icon, children }: { tone?: 'neutral' 
 
 /** Buttons fixed to the bottom, clear of the phone's gesture area. */
 export function BottomBar({ children }: { children: React.ReactNode }) {
+  const styles = useStyles();
   const { bottom } = useSafeAreaInsets();
   return <View style={[styles.bottomBar, { paddingBottom: Math.max(bottom, space(3)) }]}>{children}</View>;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   iconButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: space(3), paddingHorizontal: space(4), paddingVertical: space(3), minHeight: 60 },
   rowIcon: { width: 38, height: 38, borderRadius: 10, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
@@ -378,4 +447,4 @@ const styles = StyleSheet.create({
   stat: { flexGrow: 1, flexBasis: 90, backgroundColor: colors.card, borderRadius: 12, padding: space(3), borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
   statValue: { fontSize: 22, fontWeight: '700', color: colors.text },
   statLabel: { fontSize: 12, color: colors.muted, marginTop: 2 },
-});
+}));

@@ -6,7 +6,7 @@ import { type LibraryDoc, type PageHit, searchPages } from '../../../../data/lib
 import { highlight, searchTerms, snippet } from '../../../../domain/search';
 import { useImports } from '../../../../state/imports';
 import { useWorkspace } from '../../../../state/workspace';
-import { Body, Button, Card, colors, EmptyState, Icon, IconButton, type IconName, ListRow, Notice, ProgressBar, RowGroup, Screen, SectionTitle, space } from '../../../../ui/kit';
+import { Body, Button, Card, EmptyState, Icon, IconButton, ListRow, makeStyles, Notice, ProgressBar, RowGroup, Screen, SectionTitle, space, type IconName, useColors } from '../../../../ui/kit';
 import { openPage } from '../../../../ui/QuestionCard';
 
 export const DOC_ICON: Record<LibraryDoc['kind'], IconName> = { paper: 'document-text-outline', key: 'key-outline', book: 'book-outline' };
@@ -17,6 +17,8 @@ const GROUPS: { kind: LibraryDoc['kind']; title: string }[] = [
 ];
 
 export default function Library() {
+  const styles = useStyles();
+  const colors = useColors();
   const { ws, docs } = useWorkspace();
   const { offline } = useImports();
   const db = useSQLiteContext();
@@ -125,6 +127,8 @@ export function docSummary(d: LibraryDoc): string {
 }
 
 function DocRow({ d }: { d: LibraryDoc }) {
+  const styles = useStyles();
+  const colors = useColors();
   const waiting = d.status === 'importing' || d.status === 'paused';
   return (
     <ListRow
@@ -147,9 +151,9 @@ function DocRow({ d }: { d: LibraryDoc }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   search: { flexDirection: 'row', alignItems: 'center', gap: space(2), backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.border, paddingLeft: space(3), minHeight: 48 },
   input: { flex: 1, fontSize: 16, color: colors.text, paddingVertical: space(2) },
   snippet: { color: colors.muted, fontSize: 13, lineHeight: 19 },
   hit: { backgroundColor: colors.highlight, color: colors.text, fontWeight: '600' },
-});
+}));
