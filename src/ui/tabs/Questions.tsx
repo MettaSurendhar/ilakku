@@ -1,12 +1,12 @@
 import { router } from 'expo-router';
 import React, { useDeferredValue, useMemo, useState } from 'react';
 import { FlatList, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { appearancesOf } from '../../../../domain/paperBuilder';
-import { mistakeIds } from '../../../../domain/progress';
-import type { Question } from '../../../../domain/types';
-import { useStartTest } from '../../../../state/useStartTest';
-import { useWorkspace } from '../../../../state/workspace';
-import { Body, Button, Chip, EmptyState, Icon, IconButton, ListRow, makeStyles, space, useColors } from '../../../../ui/kit';
+import { appearancesOf } from '../../domain/paperBuilder';
+import { mistakeIds } from '../../domain/progress';
+import type { Question } from '../../domain/types';
+import { useStartTest } from '../../state/useStartTest';
+import { useWorkspace } from '../../state/workspace';
+import { Body, Button, Chip, EmptyState, Icon, IconButton, ListRow, makeStyles, space, useColors } from '../../ui/kit';
 
 type Show = 'all' | 'saved' | 'mistakes' | 'no_answer';
 

@@ -74,7 +74,7 @@ export default function Match() {
         <Card>
           <EmptyState icon="checkmark-circle-outline" title={`${done} questions now have answers`} text={`“${paper}” can be scored like the real exam.`}>
             <Button title="Take this paper" icon="play" onPress={() => router.replace({ pathname: '/workspace/[id]/practice', params: { id, paper: paper! } })} />
-            <Button title="Back to the library" kind="ghost" onPress={() => router.dismissTo(`/workspace/${id}/library`)} />
+            <Button title="Back to the library" kind="ghost" onPress={() => router.dismissTo({ pathname: '/workspace/[id]', params: { id, tab: 'library' } })} />
           </EmptyState>
         </Card>
       </Screen>

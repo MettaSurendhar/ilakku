@@ -2,21 +2,23 @@ import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import React, { useMemo, useState } from 'react';
 import { Alert } from 'react-native';
-import { addQuestions } from '../../../../data/repo';
-import { SAMPLE_QUESTIONS } from '../../../../data/seed/sampleQuestions';
-import { G4_2025_LABEL, G4_2025_QUESTIONS } from '../../../../data/seed/tnpscG4_2025';
-import { listPaperLabels } from '../../../../domain/paperBuilder';
-import { mistakeIds, subjectProgress, weakSubjects } from '../../../../domain/progress';
-import { getExam } from '../../../../domain/registry';
-import { useStartTest } from '../../../../state/useStartTest';
-import { useWorkspace } from '../../../../state/workspace';
-import { Body, Button, Card, EmptyState, H2, ListRow, Notice, RowGroup, Screen, SectionTitle } from '../../../../ui/kit';
-import { SessionRow } from '../../../../ui/SessionRow';
+import { addQuestions } from '../../data/repo';
+import { SAMPLE_QUESTIONS } from '../../data/seed/sampleQuestions';
+import { G4_2025_LABEL, G4_2025_QUESTIONS } from '../../data/seed/tnpscG4_2025';
+import { listPaperLabels } from '../../domain/paperBuilder';
+import { mistakeIds, subjectProgress, weakSubjects } from '../../domain/progress';
+import { getExam } from '../../domain/registry';
+import { useGoToTab } from '../../state/tabs';
+import { useStartTest } from '../../state/useStartTest';
+import { useWorkspace } from '../../state/workspace';
+import { Body, Button, Card, EmptyState, H2, ListRow, Notice, RowGroup, Screen, SectionTitle } from '../../ui/kit';
+import { SessionRow } from '../../ui/SessionRow';
 
 export default function Practise() {
   const { ws, questions, profiles, sessions, attempts, docs, reload } = useWorkspace();
   const db = useSQLiteContext();
   const { start, starting } = useStartTest(ws.id);
+  const goToTab = useGoToTab();
   const [loading, setLoading] = useState(false);
 
   const mistakes = useMemo(() => mistakeIds(attempts), [attempts]);
@@ -120,7 +122,7 @@ export default function Practise() {
 
       {sessions.some((s) => s.finished_at) && (
         <>
-          <SectionTitle title="Recent tests" action="See all" onAction={() => router.navigate(`/workspace/${ws.id}/progress`)} />
+          <SectionTitle title="Recent tests" action="See all" onAction={() => goToTab('progress')} />
           <RowGroup>
             {sessions.filter((s) => s.finished_at).slice(0, 3).map((s) => (
               <SessionRow key={s.id} s={s} />

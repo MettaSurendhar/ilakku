@@ -56,7 +56,7 @@ function AppStack() {
         >
           <Stack.Screen name="index" options={{ title: 'Exam Prep' }} />
           <Stack.Screen name="workspace/new" options={{ title: 'New workspace', presentation: 'modal' }} />
-          <Stack.Screen name="workspace/[id]/(tabs)" options={{ title: '' }} />
+          <Stack.Screen name="workspace/[id]/index" options={{ title: '' }} />
           <Stack.Screen name="workspace/[id]/import" options={{ title: 'Add a file', presentation: 'modal' }} />
           <Stack.Screen name="workspace/[id]/match" options={{ title: 'Add answers' }} />
           <Stack.Screen name="workspace/[id]/writing" options={{ title: 'Answer writing' }} />

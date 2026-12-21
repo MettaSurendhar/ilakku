@@ -2,12 +2,12 @@ import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
-import { type LibraryDoc, type PageHit, searchPages } from '../../../../data/library';
-import { highlight, searchTerms, snippet } from '../../../../domain/search';
-import { useImports } from '../../../../state/imports';
-import { useWorkspace } from '../../../../state/workspace';
-import { Body, Button, Card, EmptyState, Icon, IconButton, ListRow, makeStyles, Notice, ProgressBar, RowGroup, Screen, SectionTitle, space, type IconName, useColors } from '../../../../ui/kit';
-import { openPage } from '../../../../ui/QuestionCard';
+import { type LibraryDoc, type PageHit, searchPages } from '../../data/library';
+import { highlight, searchTerms, snippet } from '../../domain/search';
+import { useImports } from '../../state/imports';
+import { useWorkspace } from '../../state/workspace';
+import { Body, Button, Card, EmptyState, Icon, IconButton, ListRow, makeStyles, Notice, ProgressBar, RowGroup, Screen, SectionTitle, space, type IconName, useColors } from '../../ui/kit';
+import { openPage } from '../../ui/QuestionCard';
 
 export const DOC_ICON: Record<LibraryDoc['kind'], IconName> = { paper: 'document-text-outline', key: 'key-outline', book: 'book-outline' };
 const GROUPS: { kind: LibraryDoc['kind']; title: string }[] = [

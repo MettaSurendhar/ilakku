@@ -1,0 +1,109 @@
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Platform, Pressable, Text, View } from 'react-native';
+import PagerView from 'react-native-pager-view';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { TabContext, type TabName } from '../../../state/tabs';
+import { useWorkspace, WorkspaceProvider } from '../../../state/workspace';
+import { Icon, IconButton, type IconName, Loading, makeStyles, useColors } from '../../../ui/kit';
+import Library from '../../../ui/tabs/Library';
+import Practise from '../../../ui/tabs/Practise';
+import Progress from '../../../ui/tabs/Progress';
+import Questions from '../../../ui/tabs/Questions';
+
+const TABS: { name: TabName; title: string; icon: IconName; active: IconName; Page: () => React.ReactElement }[] = [
+  { name: 'practise', title: 'Practise', icon: 'pencil-outline', active: 'pencil', Page: Practise },
+  { name: 'library', title: 'Library', icon: 'library-outline', active: 'library', Page: Library },
+  { name: 'questions', title: 'Questions', icon: 'list-outline', active: 'list', Page: Questions },
+  { name: 'progress', title: 'Progress', icon: 'stats-chart-outline', active: 'stats-chart', Page: Progress },
+];
+
+/** The workspace: four pages you can swipe between, or reach from the bar at the bottom. */
+export default function WorkspaceScreen() {
+  const { id, tab } = useLocalSearchParams<{ id: string; tab?: TabName }>();
+  return (
+    <WorkspaceProvider id={id} fallback={<Loading />}>
+      <Pages initial={Math.max(0, TABS.findIndex((t) => t.name === tab))} />
+    </WorkspaceProvider>
+  );
+}
+
+function Pages({ initial }: { initial: number }) {
+  const styles = useStyles();
+  const colors = useColors();
+  const { ws } = useWorkspace();
+  const { bottom } = useSafeAreaInsets();
+  const pager = useRef<PagerView>(null);
+  const [page, setPage] = useState(initial);
+  // Pages are built the first time they are shown, so opening a workspace stays quick.
+  const [seen, setSeen] = useState(() => new Set([initial]));
+
+  const show = useCallback((i: number) => {
+    setPage(i);
+    setSeen((s) => (s.has(i) ? s : new Set(s).add(i)));
+  }, []);
+  const go = useCallback(
+    (name: TabName) => {
+      const i = TABS.findIndex((t) => t.name === name);
+      if (Platform.OS === 'web') show(i);
+      else pager.current?.setPage(i);
+    },
+    [show],
+  );
+  // A link to another page of this workspace, such as "Back to the library".
+  useEffect(() => {
+    if (Platform.OS !== 'web') pager.current?.setPageWithoutAnimation(initial);
+    show(initial);
+  }, [initial, show]);
+
+  const pages = TABS.map(({ name, Page }, i) => (
+    <View key={name} style={{ flex: 1 }} collapsable={false}>
+      {seen.has(i) ? <Page /> : null}
+    </View>
+  ));
+
+  return (
+    <TabContext.Provider value={go}>
+      <Stack.Screen
+        options={{
+          title: ws.name,
+          headerRight: () => <IconButton name="settings-outline" label="Settings" onPress={() => router.push({ pathname: '/settings', params: { workspace: ws.id } })} />,
+        }}
+      />
+      {Platform.OS === 'web' ? (
+        <View style={{ flex: 1 }}>{pages[page]}</View>
+      ) : (
+        <PagerView ref={pager} style={{ flex: 1 }} initialPage={initial} onPageSelected={(e) => show(e.nativeEvent.position)}>
+          {pages}
+        </PagerView>
+      )}
+      <View style={[styles.bar, { paddingBottom: Math.max(bottom, 6) }]} accessibilityRole="tablist">
+        {TABS.map((t, i) => {
+          const on = i === page;
+          return (
+            <Pressable
+              key={t.name}
+              onPress={() => go(t.name)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={t.title}
+              style={({ pressed }) => [styles.tab, pressed && { opacity: 0.6 }]}
+            >
+              <View style={[styles.pill, on && { backgroundColor: colors.primarySoft }]}>
+                <Icon name={on ? t.active : t.icon} size={22} color={on ? colors.primary : colors.muted} />
+              </View>
+              <Text style={[styles.label, { color: on ? colors.primary : colors.muted }]}>{t.title}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </TabContext.Provider>
+  );
+}
+
+const useStyles = makeStyles((colors) => ({
+  bar: { flexDirection: 'row', backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 6 },
+  tab: { flex: 1, alignItems: 'center', gap: 2, minHeight: 48 },
+  pill: { width: 56, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  label: { fontSize: 12, fontWeight: '600' },
+}));

@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { dailyActivity, latestAnswers, MIN_ANSWERS, subjectProgress, WEAK_BELOW } from '../../../../domain/progress';
-import { useWorkspace } from '../../../../state/workspace';
-import { Body, Card, EmptyState, H2, Icon, makeStyles, ProgressBar, Row, RowGroup, Screen, SectionTitle, space, Stat, useColors } from '../../../../ui/kit';
-import { SessionRow } from '../../../../ui/SessionRow';
+import { dailyActivity, latestAnswers, MIN_ANSWERS, subjectProgress, WEAK_BELOW } from '../../domain/progress';
+import { useWorkspace } from '../../state/workspace';
+import { Body, Card, EmptyState, H2, Icon, makeStyles, ProgressBar, Row, RowGroup, Screen, SectionTitle, space, Stat, useColors } from '../../ui/kit';
+import { SessionRow } from '../../ui/SessionRow';
 
 const CHART = 88;
 

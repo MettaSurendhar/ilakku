@@ -3,7 +3,7 @@ import * as Haptics from 'expo-haptics';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, AppState, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, AppState, KeyboardAvoidingView, PanResponder, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type Clock, pauseClock, readClock, resumeClock } from '../../../domain/clock';
 import { negativeMarks } from '../../../domain/profile';
@@ -123,6 +123,18 @@ export default function TestRunner() {
   const remaining = session ? session.paper.duration_sec - elapsedMs / 1000 : 1;
   const timeUp = remaining <= 0;
 
+  // Swiping left or right moves between questions, like turning pages.
+  const swipe = useRef({ prev: () => {}, next: () => {} });
+  const pan = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 24 && Math.abs(g.dx) > Math.abs(g.dy) * 2,
+      onPanResponderRelease: (_e, g) => {
+        if (g.dx < -60) swipe.current.next();
+        else if (g.dx > 60) swipe.current.prev();
+      },
+    }),
+  ).current;
+
   const goTo = (i: number) => {
     const s = snapshot();
     enteredAt.current = s.at;
@@ -181,6 +193,7 @@ export default function TestRunner() {
     }
   };
   const last = index === items.length - 1;
+  swipe.current = { prev: () => index > 0 && goTo(index - 1), next: () => !last && goTo(index + 1) };
   const markedCount = items.filter((it) => responses[it.question_id]?.marked_for_review).length;
   const openCount = items.length - answeredCount;
   const canSkipKnown = isMcq && !!session.profile.not_known_option;
@@ -243,7 +256,7 @@ export default function TestRunner() {
       <Stack.Screen options={{ title: session.paper.title }} />
       <ProgressBar value={answeredCount / items.length} label={`${answeredCount} of ${items.length} answered`} />
 
-      <ScrollView ref={scroll} contentContainerStyle={{ padding: space(4), gap: space(3) }} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scroll} {...pan.panHandlers} contentContainerStyle={{ padding: space(4), gap: space(3) }} keyboardShouldPersistTaps="handled">
         <Row style={{ justifyContent: 'space-between' }}>
           <View style={{ gap: 2 }}>
             <Text style={styles.counter}>
