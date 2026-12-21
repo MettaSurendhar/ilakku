@@ -88,6 +88,7 @@ export default function Practise() {
             <ListRow icon="flash-outline" title="Quick quiz" detail="One subject, 5 to 50 questions" onPress={() => go({ mode: 'topic_quiz' })} />
             <ListRow icon="shuffle-outline" title="Mixed quiz" detail="Questions from every subject" onPress={() => go({ mode: 'mixed_quiz' })} />
             <ListRow icon="document-text-outline" title="Previous-year papers" detail={labels.length ? `${labels.length} ${labels.length === 1 ? 'paper' : 'papers'} ready` : 'Import a paper to use this'} onPress={() => go({ mode: 'year_paper' })} />
+            <ListRow icon="headset-outline" title="Voice quiz" detail="Hear questions, answer aloud" onPress={() => go({ mode: 'mixed_quiz', voice: '1' })} />
             <ListRow icon="timer-outline" title="Full mock test" detail="Real pattern, time and marking" onPress={() => go({ mode: 'full_mock' })} />
           </RowGroup>
         </>

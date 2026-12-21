@@ -1,7 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, Switch, View } from 'react-native';
 import { buildPaper, listPaperLabels, listSubjects } from '../../../domain/paperBuilder';
 import { profileTotals, sectionFor } from '../../../domain/profile';
 import type { Difficulty, PaperMode, Question } from '../../../domain/types';
@@ -19,7 +19,8 @@ const COUNTS = [5, 10, 20, 50];
 
 export default function Practice() {
   const colors = useColors();
-  const { id, paper: wanted, subject: wantedSubject, mode: wantedMode } = useLocalSearchParams<{ id: string; paper?: string; subject?: string; mode?: PaperMode }>();
+  const { id, paper: wanted, subject: wantedSubject, mode: wantedMode } = useLocalSearchParams<{ id: string; paper?: string; subject?: string; mode?: PaperMode; voice?: string }>();
+  const [byVoice, setByVoice] = useState(useLocalSearchParams<{ voice?: string }>().voice === '1');
   const db = useSQLiteContext();
   const preset = !!(wanted || wantedMode);
   const [profiles, setProfiles] = useState<StoredProfile[] | null>(null);
@@ -80,7 +81,7 @@ export default function Practice() {
     }
     const go = async () => {
       const sid = await createSession(db, id, stored.id, profile, paper);
-      router.replace(`/session/${sid}`);
+      router.replace(byVoice ? `/session/${sid}?voice=1` : `/session/${sid}`);
     };
     if (paper.shortfalls.length) {
       const lines = paper.shortfalls.map((s) => `${s.section_name}: ${s.available} of ${s.needed}`).join('\n');
@@ -183,6 +184,15 @@ export default function Practice() {
         </Card>
       )}
 
+      <Card>
+        <Row style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
+          <View style={{ flex: 1 }}>
+            <H2>Take it by voice</H2>
+            <Body muted>Hear each question, answer aloud</Body>
+          </View>
+          <Switch value={byVoice} onValueChange={setByVoice} accessibilityLabel="Take it by voice" />
+        </Row>
+      </Card>
       <Button
         title={starting ? 'Preparing…' : 'Start'}
         onPress={start}

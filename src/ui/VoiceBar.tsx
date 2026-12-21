@@ -1,78 +1,95 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, StyleSheet, Text, View } from 'react-native';
+import { AppState, Text, View } from 'react-native';
+import { askQuestion, type QuizEffect, voiceTurn } from '../domain/voiceQuiz';
 import { speak, stopSpeaking } from '../voice/speech';
 import { useVoiceInput } from '../voice/useVoiceInput';
-import { Chip, IconButton, makeStyles, space, useColors } from './kit';
+import { Button, IconButton, makeStyles, useColors } from './kit';
 
-export interface VoiceReply {
-  /** Said back to confirm. */
-  say?: string;
-  /** The question changes, so the next one is read out. */
-  moves?: () => void;
-  /** Ends hands-free mode. */
-  stop?: boolean;
-}
+const HINT = 'A, B, C, D. Yes. No. Next. Previous. Not known. Repeat. Submit.';
 
 /**
- * Listen, speak and hands-free controls for one question. Hands-free reads the
- * question, listens for an answer, confirms it and goes on.
+ * Voice controls for one question. "Voice quiz" runs the whole test by voice:
+ * it asks, listens, repeats the answer back, and moves on once you say yes.
  */
 export function VoiceBar({
-  textToRead,
+  n,
+  count,
+  stem,
+  options,
   questionKey,
   rate,
-  hint,
-  onSaid,
+  canSayNotKnown,
+  autoStart,
+  onEffect,
 }: {
-  textToRead: string;
+  n: number;
+  count: number;
+  stem: string;
+  options: string[];
   questionKey: string;
   rate: number;
-  hint: string;
-  /** Acts on what was said. null means it was not understood. */
-  onSaid: (text: string) => VoiceReply | null;
+  canSayNotKnown: boolean;
+  autoStart?: boolean;
+  /** `advance`: the voice quiz moves to the next question after an answer. */
+  onEffect: (effect: QuizEffect, advance: boolean) => void;
 }) {
   const styles = useStyles();
   const colors = useColors();
-  const [handsFree, setHandsFree] = useState(false);
+  const [quiz, setQuiz] = useState(!!autoStart);
   const [reading, setReading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const misses = useRef(0);
-  const hands = useRef(false);
-  hands.current = handsFree;
+  const on = useRef(quiz);
+  on.current = quiz;
+  const turn = useRef({ pending: null as number | null, confirmingSubmit: false, misses: 0, asked: false });
+  const latest = useRef({ n, count, stem, options, canSayNotKnown, onEffect });
+  latest.current = { n, count, stem, options, canSayNotKnown, onEffect };
 
-  const endHandsFree = useCallback((why: string | null) => {
-    setHandsFree(false);
-    misses.current = 0;
-    if (why) setMessage(why);
+  const stopQuiz = useCallback((why: string | null) => {
+    setQuiz(false);
+    turn.current = { ...turn.current, pending: null, confirmingSubmit: false, misses: 0 };
+    setMessage(why);
   }, []);
 
   const voice = useVoiceInput({
     autoStop: true,
-    hint,
+    hint: HINT,
     onText: (text) => {
-      const reply = onSaid(text);
-      if (!reply) {
-        misses.current += 1;
-        setMessage(`Heard “${text}”. Try “option B”, “next” or “not known”.`);
-        if (!hands.current) return;
-        if (misses.current >= 3) return endHandsFree('Hands-free is off, because I couldn’t understand. Tap it to try again.');
-        read('Sorry, say that again.', true);
+      const q = latest.current;
+      const r = voiceTurn(text, { index: q.n - 1, count: q.count, options: q.options, pending: turn.current.pending, confirmingSubmit: turn.current.confirmingSubmit, canSayNotKnown: q.canSayNotKnown });
+      if (!r) {
+        turn.current.misses += 1;
+        setMessage(`Heard “${text}”`);
+        if (!on.current) return;
+        if (turn.current.misses >= 3) return stopQuiz('Paused: I couldn’t understand. Tap Voice quiz to carry on.');
+        return say('Sorry, I didn’t catch that. Say a letter, or next.', true);
+      }
+      turn.current = { ...turn.current, pending: r.pending, confirmingSubmit: r.confirmingSubmit, misses: 0 };
+      setMessage(null);
+      if (!on.current) {
+        // A single tap: act at once, without asking to confirm.
+        if (r.pending !== null) return q.onEffect({ type: 'answer', option: r.pending }, false);
+        if (r.effect && r.effect.type !== 'submit') q.onEffect(r.effect, false);
+        if (r.confirmingSubmit) q.onEffect({ type: 'submit' }, false);
         return;
       }
-      misses.current = 0;
-      setMessage(null);
-      if (reply.stop) return endHandsFree(null);
-      if (!hands.current) return reply.moves?.();
-      read(reply.say ?? '', !reply.moves, reply.moves);
+      if (r.effect?.type === 'stop') {
+        stopQuiz(null);
+        return say(r.say, false);
+      }
+      const repeat = r.effect?.type === 'move' && r.effect.to === q.n - 1;
+      const apply = () => r.effect && !repeat && q.onEffect(r.effect, true);
+      if (repeat) return ask();
+      if (!r.say) return apply();
+      say(r.say, r.listen, apply);
     },
     onProblem: (m) => {
       setMessage(m);
-      if (hands.current) endHandsFree(m);
+      if (on.current) stopQuiz(m);
     },
   });
-  const { start } = voice;
+  const { start, stop } = voice;
 
-  const read = useCallback(
+  const say = useCallback(
     (text: string, thenListen: boolean, then?: () => void) => {
       setReading(true);
       speak(text, {
@@ -81,48 +98,54 @@ export function VoiceBar({
           setReading(false);
           if (!finished) return;
           then?.();
-          if (thenListen && hands.current) start();
+          if (thenListen && on.current) start();
         },
       });
     },
     [rate, start],
   );
 
-  // Moving to another question stops the old one; hands-free then reads the new one.
-  const text = useRef(textToRead);
-  text.current = textToRead;
+  const ask = useCallback(() => {
+    const q = latest.current;
+    turn.current = { ...turn.current, pending: null, confirmingSubmit: false };
+    say(askQuestion(q.n, q.count, q.stem, q.options, !turn.current.asked), true);
+    turn.current.asked = true;
+  }, [say]);
+
+  // A new question is asked as soon as it appears.
   useEffect(() => {
-    if (handsFree) read(text.current, true);
+    if (quiz) ask();
     return () => stopSpeaking();
-  }, [questionKey, handsFree, read]);
+  }, [questionKey, quiz, ask]);
   useEffect(() => setMessage(null), [questionKey]);
 
-  const { stop } = voice;
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => {
       if (s !== 'background') return;
       stopSpeaking();
       stop(true);
-      setHandsFree(false);
+      setQuiz(false);
     });
     return () => sub.remove();
   }, [stop]);
 
   const status =
-    voice.state === 'listening' ? 'Listening… speak now' : voice.state === 'working' ? 'Working out what you said…' : reading ? 'Reading aloud…' : message;
+    voice.state === 'listening' ? 'Listening… speak now' : voice.state === 'working' ? 'Working out what you said…' : reading ? (quiz ? 'Speaking…' : 'Reading aloud…') : message;
 
   return (
-    <View style={styles.box}>
+    <View style={[styles.box, quiz && { borderColor: colors.primary, backgroundColor: colors.primarySoft }]}>
       <View style={styles.row}>
-        <IconButton
-          name={reading ? 'stop-circle-outline' : 'volume-high-outline'}
-          label={reading ? 'Stop reading' : 'Read the question aloud'}
-          onPress={() => {
-            if (!reading) return read(textToRead, false);
-            stopSpeaking();
-            setReading(false);
-          }}
-        />
+        {!quiz && (
+          <IconButton
+            name={reading ? 'stop-circle-outline' : 'volume-high-outline'}
+            label={reading ? 'Stop reading' : 'Read the question aloud'}
+            onPress={() => {
+              if (!reading) return say(askQuestion(n, count, stem, options), false);
+              stopSpeaking();
+              setReading(false);
+            }}
+          />
+        )}
         <View>
           {voice.state === 'listening' && <View style={[styles.pulse, { transform: [{ scale: 1 + voice.level * 0.5 }] }]} />}
           <IconButton
@@ -134,17 +157,18 @@ export function VoiceBar({
           />
         </View>
         <View style={{ flex: 1 }} />
-        <Chip
-          label={handsFree ? 'Hands-free on' : 'Hands-free'}
-          selected={handsFree}
+        <Button
+          title={quiz ? 'Stop voice quiz' : 'Voice quiz'}
+          icon={quiz ? 'stop-circle-outline' : 'headset-outline'}
+          kind={quiz ? 'secondary' : 'ghost'}
           onPress={() => {
             setMessage(null);
-            if (handsFree) {
+            if (quiz) {
               stopSpeaking();
               stop(true);
               setReading(false);
-            }
-            setHandsFree(!handsFree);
+              stopQuiz(null);
+            } else setQuiz(true);
           }}
         />
       </View>
@@ -158,8 +182,8 @@ export function VoiceBar({
 }
 
 const useStyles = makeStyles((colors) => ({
-  box: { backgroundColor: colors.card, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, paddingHorizontal: space(2), paddingVertical: space(1) },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
+  box: { backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 8, paddingVertical: 4 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   pulse: { position: 'absolute', width: 44, height: 44, borderRadius: 22, backgroundColor: colors.dangerSoft },
-  status: { color: colors.muted, fontSize: 14, lineHeight: 20, paddingHorizontal: space(2), paddingBottom: space(2) },
+  status: { color: colors.muted, fontSize: 13, lineHeight: 18, paddingHorizontal: 8, paddingBottom: 8 },
 }));

@@ -10,12 +10,12 @@ import { negativeMarks } from '../../../domain/profile';
 import { summarise } from '../../../domain/scoring';
 import type { Question, Response } from '../../../domain/types';
 import { finishSession, getQuestionsByIds, getSession, saveProgress, setSaved, type SessionRecord } from '../../../data/repo';
-import { parseVoiceCommand, questionToSpeech } from '../../../domain/voiceCommand';
 import { useSettings } from '../../../state/settings';
 import { Body, BottomBar, Button, Chip, formatDuration, formatMarks, Icon, IconButton, Loading, makeStyles, Pill, ProgressBar, Row, space, TrustBadge, useColors } from '../../../ui/kit';
 import { DictateButton } from '../../../ui/DictateButton';
 import { LETTERS } from '../../../ui/QuestionCard';
-import { VoiceBar, type VoiceReply } from '../../../ui/VoiceBar';
+import { VoiceBar } from '../../../ui/VoiceBar';
+import type { QuizEffect } from '../../../domain/voiceQuiz';
 
 type SheetFilter = 'all' | 'marked' | 'open';
 const tap = () => Haptics.selectionAsync().catch(() => undefined);
@@ -42,7 +42,8 @@ export default function TestRunner() {
   const [sheet, setSheet] = useState<SheetFilter | null>(null);
   const [confirming, setConfirming] = useState(false);
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, voice } = useLocalSearchParams<{ id: string; voice?: string }>();
+  const voiceQuiz = voice === '1';
   const db = useSQLiteContext();
   const [session, setSession] = useState<SessionRecord | null>(null);
   const [questions, setQuestions] = useState<Map<string, Question>>(new Map());
@@ -210,38 +211,26 @@ export default function TestRunner() {
     setConfirming(true);
   };
 
-  /** Hands-free moves on by itself after an answer; the user can always say "previous". */
-  const onSaid = (text: string): VoiceReply | null => {
-    const c = parseVoiceCommand(text, isMcq ? q?.options : []);
-    if (!c) return null;
-    const forward = last ? undefined : () => goTo(index + 1);
-    const end = 'That was the last question. Say submit, or previous.';
-    switch (c.type) {
-      case 'choose':
-        update(q?.type === 'mcq_multi' ? { selected: [...new Set([...(r.selected ?? []), c.option])].sort(), not_known: false } : { selected: [c.option], not_known: false });
+  /** Applies what was said. In a voice quiz, an answer also moves to the next question. */
+  const onVoice = (e: QuizEffect, advance: boolean) => {
+    const forward = () => advance && !last && goTo(index + 1);
+    switch (e.type) {
+      case 'answer':
         tap();
-        return { say: `Option ${LETTERS[c.option]}.${last ? ` ${end}` : ''}`, moves: forward };
+        update(q?.type === 'mcq_multi' ? { selected: [...new Set([...(r.selected ?? []), e.option])].sort(), not_known: false } : { selected: [e.option], not_known: false });
+        return forward();
       case 'not_known':
-        if (!canSkipKnown) return { say: 'Skipped.', moves: forward };
         update({ not_known: true, selected: [] });
-        return { say: `Answer not known.${last ? ` ${end}` : ''}`, moves: forward };
-      case 'next':
-        return last ? { say: end } : { say: '', moves: forward };
-      case 'previous':
-        return index > 0 ? { say: '', moves: () => goTo(index - 1) } : { say: 'This is the first question.' };
-      case 'go':
-        return c.question >= 1 && c.question <= items.length ? { say: '', moves: () => goTo(c.question - 1) } : { say: `There are ${items.length} questions.` };
+        return forward();
       case 'mark':
-        update({ marked_for_review: true });
-        return { say: 'Marked for review.' };
-      case 'repeat':
-        return { say: q ? questionToSpeech(index + 1, q.stem, q.options) : '' };
+        return update({ marked_for_review: true });
+      case 'move':
+        return goTo(e.to);
       case 'submit':
-        // Submitting always needs a tap, so a misheard word cannot end a test.
-        askSubmit();
-        return { stop: true };
+        // A single tapped command still asks on screen; the voice quiz has already asked aloud.
+        return advance ? submit() : askSubmit();
       case 'stop':
-        return { stop: true };
+        return;
     }
   };
 
@@ -284,11 +273,15 @@ export default function TestRunner() {
 
         {q && (
           <VoiceBar
-            textToRead={questionToSpeech(index + 1, q.stem, q.options)}
+            n={index + 1}
+            count={items.length}
+            stem={q.stem}
+            options={isMcq ? (q.options ?? []) : []}
             questionKey={q.id}
             rate={settings.voiceRate}
-            hint="Option A, option B, option C, option D, next, previous, not known, mark for review, repeat, submit."
-            onSaid={onSaid}
+            canSayNotKnown={canSkipKnown}
+            autoStart={voiceQuiz}
+            onEffect={onVoice}
           />
         )}
 
