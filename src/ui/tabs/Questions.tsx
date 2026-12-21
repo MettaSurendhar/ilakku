@@ -3,12 +3,22 @@ import React, { useDeferredValue, useMemo, useState } from 'react';
 import { FlatList, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { appearancesOf } from '../../domain/paperBuilder';
 import { mistakeIds } from '../../domain/progress';
-import type { Question } from '../../domain/types';
+import type { Difficulty, Question } from '../../domain/types';
 import { useStartTest } from '../../state/useStartTest';
 import { useWorkspace } from '../../state/workspace';
 import { Body, Button, Chip, EmptyState, Icon, IconButton, ListRow, makeStyles, space, useColors } from '../../ui/kit';
+import { SortButton } from '../SortButton';
 
 type Show = 'all' | 'saved' | 'mistakes' | 'no_answer';
+type Order = 'paper' | 'newest' | 'hard' | 'easy' | 'subject';
+const ORDERS: { id: Order; label: string }[] = [
+  { id: 'paper', label: 'Paper order' },
+  { id: 'newest', label: 'Newest first' },
+  { id: 'hard', label: 'Hardest first' },
+  { id: 'easy', label: 'Easiest first' },
+  { id: 'subject', label: 'Subject A–Z' },
+];
+const RANK = { easy: 0, medium: 1, hard: 2 };
 
 export default function Questions() {
   const styles = useStyles();
@@ -16,6 +26,8 @@ export default function Questions() {
   const { ws, questions, attempts } = useWorkspace();
   const { start, starting } = useStartTest(ws.id);
   const [show, setShow] = useState<Show>('all');
+  const [order, setOrder] = useState<Order>('paper');
+  const [level, setLevel] = useState<Difficulty | null>(null);
   const [subject, setSubject] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const search = useDeferredValue(query.trim().toLowerCase());
@@ -32,10 +44,16 @@ export default function Questions() {
   );
   const subjects = useMemo(() => [...new Set(lists[show].map((q) => q.subject))].sort(), [lists, show]);
   const chosen = subject && subjects.includes(subject) ? subject : null;
-  const shown = useMemo(
-    () => lists[show].filter((q) => (!chosen || q.subject === chosen) && (!search || `${q.stem} ${(q.options ?? []).join(' ')}`.toLowerCase().includes(search))),
-    [lists, show, chosen, search],
-  );
+  const shown = useMemo(() => {
+    const list = lists[show].filter(
+      (q) => (!chosen || q.subject === chosen) && (!level || q.difficulty === level) && (!search || `${q.stem} ${(q.options ?? []).join(' ')}`.toLowerCase().includes(search)),
+    );
+    // The bank is stored in the order questions were added, which keeps each paper in its own order.
+    if (order === 'newest') return list.reverse();
+    if (order === 'hard' || order === 'easy') return list.sort((a, b) => (RANK[b.difficulty] - RANK[a.difficulty]) * (order === 'hard' ? 1 : -1));
+    if (order === 'subject') return list.sort((a, b) => a.subject.localeCompare(b.subject));
+    return list;
+  }, [lists, show, chosen, level, search, order]);
   const chips: { id: Show; label: string }[] = [
     { id: 'all', label: `All ${lists.all.length}` },
     { id: 'saved', label: `Saved ${lists.saved.length}` },
@@ -60,6 +78,12 @@ export default function Questions() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.strip} contentContainerStyle={styles.chips}>
           {chips.map((c) => (
             <Chip key={c.id} label={c.label} selected={show === c.id} onPress={() => setShow(c.id)} />
+          ))}
+        </ScrollView>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.strip} contentContainerStyle={styles.chips}>
+          <SortButton options={ORDERS} value={order} onChange={setOrder} />
+          {(['easy', 'medium', 'hard'] as const).map((l) => (
+            <Chip key={l} label={l[0].toUpperCase() + l.slice(1)} selected={level === l} onPress={() => setLevel(level === l ? null : l)} />
           ))}
         </ScrollView>
         {subjects.length > 1 && (

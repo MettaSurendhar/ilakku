@@ -12,6 +12,8 @@ export default function WritingList() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const db = useSQLiteContext();
   const [items, setItems] = useState<Writing[]>([]);
+  const [find, setFind] = useState('');
+  const has = (t: string) => t.toLowerCase().includes(find.trim().toLowerCase());
   const [imported, setImported] = useState<Question[]>([]);
   const [question, setQuestion] = useState('');
   const [marks, setMarks] = useState(10);
@@ -45,11 +47,12 @@ export default function WritingList() {
           }}
         />
       </Card>
+      {items.length + imported.length > 6 && <Field label="" value={find} onChangeText={setFind} placeholder="Search questions" accessibilityLabel="Search questions" />}
       {items.length > 0 && (
         <>
           <SectionTitle title="Your answers" />
           <RowGroup>
-            {items.map((w) => (
+            {items.filter((w) => has(w.question)).map((w) => (
               <ListRow
                 key={w.id}
                 title={w.question}
@@ -65,7 +68,7 @@ export default function WritingList() {
         <>
           <H2>From your papers</H2>
           <RowGroup>
-            {imported.slice(0, 50).map((q) => (
+            {imported.filter((q) => has(q.stem)).slice(0, 50).map((q) => (
               <ListRow key={q.id} title={q.stem} detail={`${q.marks ?? 10} marks · ${q.source.paper_label ?? q.subject}`} onPress={() => open(q.stem, q.marks ?? 10)} />
             ))}
           </RowGroup>

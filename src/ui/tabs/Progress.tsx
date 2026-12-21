@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { dailyActivity, latestAnswers, MIN_ANSWERS, subjectProgress, WEAK_BELOW } from '../../domain/progress';
 import { useWorkspace } from '../../state/workspace';
-import { Body, Card, EmptyState, H2, Icon, makeStyles, ProgressBar, Row, RowGroup, Screen, SectionTitle, space, Stat, useColors } from '../../ui/kit';
+import { Body, Card, Chip, EmptyState, H2, Icon, makeStyles, ProgressBar, Row, RowGroup, Screen, SectionTitle, space, Stat, useColors } from '../../ui/kit';
 import { SessionRow } from '../../ui/SessionRow';
+import { SortButton } from '../SortButton';
 
 const CHART = 88;
 
@@ -16,6 +17,12 @@ export default function Progress() {
   const week = useMemo(() => dailyActivity(attempts, Date.now()), [attempts]);
   const latest = useMemo(() => latestAnswers(attempts), [attempts]);
   const finished = sessions.filter((s) => s.finished_at);
+  const [order, setOrder] = useState<'date' | 'best' | 'worst'>('date');
+  const [kind, setKind] = useState<'quiz' | 'mock' | 'paper' | null>(null);
+  const share = (s: (typeof sessions)[number]) => (s.max_score ? (s.score ?? 0) / s.max_score : -1);
+  const tests = sessions
+    .filter((s) => !kind || (kind === 'mock' ? s.mode === 'full_mock' : kind === 'paper' ? s.mode === 'year_paper' : !['full_mock', 'year_paper'].includes(s.mode)))
+    .sort((a, b) => (order === 'best' ? share(b) - share(a) : order === 'worst' ? share(a) - share(b) : b.started_at - a.started_at));
 
   if (!finished.length) {
     return (
@@ -87,8 +94,14 @@ export default function Progress() {
       {early.length > 0 && <Body muted>Answer at least {MIN_ANSWERS} questions to see: {early.map((s) => s.subject).join(', ')}.</Body>}
 
       <SectionTitle title="All tests" />
+      <Row>
+        <SortButton options={[{ id: 'date', label: 'Newest first' }, { id: 'best', label: 'Best score' }, { id: 'worst', label: 'Lowest score' }]} value={order} onChange={setOrder} />
+        {(['quiz', 'mock', 'paper'] as const).map((k) => (
+          <Chip key={k} label={{ quiz: 'Quizzes', mock: 'Mocks', paper: 'Papers' }[k]} selected={kind === k} onPress={() => setKind(kind === k ? null : k)} />
+        ))}
+      </Row>
       <RowGroup>
-        {sessions.map((s) => (
+        {tests.map((s) => (
           <SessionRow key={s.id} s={s} />
         ))}
       </RowGroup>

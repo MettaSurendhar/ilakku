@@ -6,14 +6,14 @@ import { type LibraryDoc, type PageHit, searchPages } from '../../data/library';
 import { highlight, searchTerms, snippet } from '../../domain/search';
 import { useImports } from '../../state/imports';
 import { useWorkspace } from '../../state/workspace';
-import { Body, Button, Card, EmptyState, Icon, IconButton, ListRow, makeStyles, Notice, ProgressBar, RowGroup, Screen, SectionTitle, space, type IconName, useColors } from '../../ui/kit';
+import { Body, Button, Card, Chip, EmptyState, Icon, IconButton, ListRow, makeStyles, Notice, ProgressBar, Row, RowGroup, Screen, SectionTitle, space, type IconName, useColors } from '../../ui/kit';
 import { openPage } from '../../ui/QuestionCard';
 
 export const DOC_ICON: Record<LibraryDoc['kind'], IconName> = { paper: 'document-text-outline', key: 'key-outline', book: 'book-outline' };
-const GROUPS: { kind: LibraryDoc['kind']; title: string }[] = [
-  { kind: 'book', title: 'Books and notes' },
-  { kind: 'paper', title: 'Question papers' },
-  { kind: 'key', title: 'Answer keys' },
+const GROUPS: { kind: LibraryDoc['kind']; title: string; short: string }[] = [
+  { kind: 'book', title: 'Books and notes', short: 'Books' },
+  { kind: 'paper', title: 'Question papers', short: 'Papers' },
+  { kind: 'key', title: 'Answer keys', short: 'Keys' },
 ];
 
 export default function Library() {
@@ -23,6 +23,12 @@ export default function Library() {
   const { offline } = useImports();
   const db = useSQLiteContext();
   const [query, setQuery] = useState('');
+  const [kind, setKind] = useState<LibraryDoc['kind'] | null>(null);
+  const [order, setOrder] = useState<'recent' | 'name' | 'added'>('recent');
+  const named = query.trim().length >= 2 ? docs.filter((d) => `${d.title} ${d.file_name}`.toLowerCase().includes(query.trim().toLowerCase())) : [];
+  const sorted = [...docs].sort((a, b) =>
+    order === 'name' ? a.title.localeCompare(b.title) : order === 'added' ? b.created_at - a.created_at : (b.opened_at ?? b.created_at) - (a.opened_at ?? a.created_at),
+  );
   const [hits, setHits] = useState<PageHit[] | null>(null);
   const terms = searchTerms(query);
   const add = () => router.push(`/workspace/${ws.id}/import`);
@@ -72,6 +78,13 @@ export default function Library() {
 
       {hits ? (
         <>
+          {named.length > 0 && (
+            <RowGroup>
+              {named.map((d) => (
+                <DocRow key={d.id} d={d} />
+              ))}
+            </RowGroup>
+          )}
           <Body muted>{hits.length ? `${hits.length === 30 ? 'First 30' : hits.length} matching ${hits.length === 1 ? 'page' : 'pages'}` : 'No page has all of these words. Try fewer words.'}</Body>
           {hits.length > 0 && (
             <RowGroup>
@@ -99,8 +112,22 @@ export default function Library() {
         <>
           {offline && active && <Notice tone="warn">Server offline. Imports resume when it’s back.</Notice>}
           <Button title="Add a file" icon="add" onPress={add} />
-          {GROUPS.map(({ kind, title }) => {
-            const list = docs.filter((d) => d.kind === kind);
+          <Row>
+            <SortButton
+              options={[
+                { id: 'recent', label: 'Recently read' },
+                { id: 'added', label: 'Recently added' },
+                { id: 'name', label: 'Name A–Z' },
+              ]}
+              value={order}
+              onChange={setOrder}
+            />
+            {GROUPS.filter((g) => docs.some((d) => d.kind === g.kind)).map((g) => (
+              <Chip key={g.kind} label={g.short} selected={kind === g.kind} onPress={() => setKind(kind === g.kind ? null : g.kind)} />
+            ))}
+          </Row>
+          {GROUPS.filter((g) => !kind || g.kind === kind).map(({ kind, title }) => {
+            const list = sorted.filter((d) => d.kind === kind);
             if (!list.length) return null;
             return (
               <React.Fragment key={kind}>
@@ -150,6 +177,7 @@ function DocRow({ d }: { d: LibraryDoc }) {
     />
   );
 }
+import { SortButton } from '../SortButton';
 
 const useStyles = makeStyles((colors) => ({
   search: { flexDirection: 'row', alignItems: 'center', gap: space(2), backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.border, paddingLeft: space(3), minHeight: 48 },
