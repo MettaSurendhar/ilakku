@@ -1,0 +1,136 @@
+// Import and AI server for Exam Prep. Runs on your computer during development.
+
+import { createWriteStream } from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { Transform } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import { timingSafeEqual } from 'node:crypto';
+import { explain, generate, grade } from './lib/ai.js';
+import { FileError, SUPPORTED } from './lib/extract.js';
+import { AiError, hasKey, transcribe } from './lib/groq.js';
+import { createJob, deleteJob, getJob, newUpload, resumeJobs, retryJob, view } from './lib/jobs.js';
+import { accessToken } from './lib/token.js';
+
+const PORT = Number(process.env.SERVER_PORT || 8787);
+const MB = 1024 * 1024;
+const TOKEN = Buffer.from(await accessToken());
+
+class HttpError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+const limit = (max) => {
+  let size = 0;
+  return new Transform({
+    transform(chunk, _enc, done) {
+      size += chunk.length;
+      done(size > max ? new HttpError(413, `This file is larger than ${Math.round(max / MB)} MB.`) : null, chunk);
+    },
+  });
+};
+async function body(req, max) {
+  const chunks = [];
+  await pipeline(req, limit(max), async (src) => {
+    for await (const c of src) chunks.push(c);
+  });
+  return Buffer.concat(chunks);
+}
+const json = async (req) => {
+  try {
+    return JSON.parse((await body(req, 2 * MB)).toString('utf8'));
+  } catch (e) {
+    throw e instanceof HttpError ? e : new HttpError(400, 'The request was not valid.');
+  }
+};
+const need = (id) => {
+  const job = getJob(id);
+  if (!job) throw new HttpError(404, 'This import is no longer on the server.');
+  return job;
+};
+
+async function route(req, url) {
+  const parts = url.pathname.split('/').filter(Boolean);
+  const q = url.searchParams;
+  const at = `${req.method} /${parts[0] ?? ''}`;
+
+  if (at === 'GET /health') return { ok: true, ai: hasKey(), types: SUPPORTED };
+
+  if (at === 'POST /jobs' && parts.length === 1) {
+    const kind = q.get('kind');
+    const name = path.basename(q.get('name') || '');
+    if (!['paper', 'key', 'book'].includes(kind) || !name) throw new HttpError(400, 'The request was not valid.');
+    if (!SUPPORTED.includes(path.extname(name).toLowerCase())) {
+      req.resume();
+      throw new HttpError(415, 'This file type is not supported. Use PDF, Word (.docx), PowerPoint (.pptx), text or a photo.');
+    }
+    if (kind === 'paper' && !hasKey()) throw new HttpError(503, 'Question papers need a Groq key. Add GROQ_API_KEY to .env.local and restart the server.');
+    const up = await newUpload();
+    try {
+      await pipeline(req, limit(200 * MB), createWriteStream(up.file));
+    } catch (e) {
+      await deleteJob(up.id);
+      throw e;
+    }
+    const lang = q.get('lang') === 'eng' ? 'eng' : 'tam+eng';
+    const job = await createJob(up.id, { kind, name, lang, questionLang: q.get('questionLang') === 'tam' ? 'tam' : 'eng', subjects: q.getAll('subject') });
+    return view(job);
+  }
+  if (parts[0] === 'jobs' && parts[1]) {
+    if (req.method === 'DELETE') {
+      await deleteJob(need(parts[1]).id);
+      return { ok: true };
+    }
+    const job = need(parts[1]);
+    if (req.method === 'POST' && parts[2] === 'retry') {
+      retryJob(job);
+      return view(job, Infinity, Infinity);
+    }
+    if (req.method === 'GET') return view(job, Number(q.get('pagesFrom') ?? 0), Number(q.get('questionsFrom') ?? 0));
+  }
+  if (req.method === 'POST' && parts[0] === 'ai') {
+    const run = { explain, generate, grade }[parts[1]];
+    if (run) return run(await json(req));
+  }
+  if (at === 'POST /voice') {
+    const audio = await body(req, 20 * MB);
+    if (!audio.length) throw new HttpError(400, 'Nothing was recorded.');
+    const language = { eng: 'en', tam: 'ta' }[q.get('lang')];
+    return { text: await transcribe(audio, { filename: 'speech.m4a', language, prompt: q.get('hint') ?? undefined }) };
+  }
+  throw new HttpError(404, 'Not found.');
+}
+
+function allowed(req) {
+  const given = Buffer.from((req.headers.authorization ?? '').replace(/^Bearer /, ''));
+  return given.length === TOKEN.length && timingSafeEqual(given, TOKEN);
+}
+
+const server = http.createServer(async (req, res) => {
+  const send = (status, value) => {
+    if (res.headersSent) return;
+    res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify(value));
+  };
+  try {
+    if (!allowed(req)) {
+      req.resume();
+      return send(401, { error: 'This phone is not connected to the server. Reload the app.' });
+    }
+    send(200, await route(req, new URL(req.url, 'http://server')));
+  } catch (e) {
+    if (e instanceof AiError || e instanceof HttpError || e instanceof FileError) return send(e.status ?? 400, { error: e.message, retryAt: e.retryAt });
+    console.error(e);
+    send(500, { error: 'The server had a problem. Try again.' });
+  }
+});
+
+await resumeJobs();
+server.on('error', (e) => {
+  console.error(e.code === 'EADDRINUSE' ? `Port ${PORT} is already in use. Is the server already running?` : e);
+  process.exit(1);
+});
+server.listen(PORT, '0.0.0.0', () => console.log(`Import server ready on port ${PORT}${hasKey() ? '' : ' (no GROQ_API_KEY: only books can be imported)'}`));

@@ -48,6 +48,10 @@ export function scoreQuestion(
     counted,
   });
 
+  // Imported questions wait here until an answer key is added.
+  const isMcq = q.type === 'mcq_single' || q.type === 'mcq_multi';
+  if (isMcq && !q.correct_options?.length) return out(isBlank(response) ? 'unanswered' : 'pending_review', 0, false);
+
   if (response?.not_known) return out('not_known', 0);
   if (isBlank(response)) return out('unanswered', -(profile.unanswered_penalty ?? 0));
 
@@ -133,7 +137,7 @@ export function summarise(
   const max = round2(counted.reduce((n, r) => n + r.max_marks, 0));
   const attempted = results.filter((r) => ['correct', 'partial', 'wrong'].includes(r.status)).length;
   const right = results.filter((r) => r.status === 'correct').length;
-  const exact = paper.mode !== 'topic_quiz' && paper.mode !== 'mixed_quiz' && paper.shortfalls.length === 0;
+  const exact = (paper.mode === 'full_mock' || paper.mode === 'year_paper') && paper.shortfalls.length === 0;
 
   for (const s of sectionList) {
     if (s.min_qualifying_marks !== undefined) {
@@ -171,6 +175,12 @@ export function summarise(
         exact,
       };
     }
+  }
+  // Missing a section's own minimum fails the paper, whatever the total.
+  const failed = sectionList.find((s) => s.qualified === false);
+  if (summary.qualifying && failed) {
+    summary.qualifying.passed = false;
+    summary.qualifying.rule += `, and ${failed.min_qualifying_marks} in ${failed.name.split(':')[0]}`;
   }
   return summary;
 }

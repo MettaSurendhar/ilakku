@@ -1,0 +1,16 @@
+{
+  "name": "exam-prep-server",
+  "private": true,
+  "type": "module",
+  "description": "Reads imported files and calls Groq, so the API key stays off the phone.",
+  "scripts": {
+    "start": "node --env-file-if-exists=../.env.local index.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@hyzyla/pdfium": "^2.1.13",
+    "jszip": "^3.10.2",
+    "sharp": "^0.35.6",
+    "tesseract.js": "^7.0.0"
+  }
+}

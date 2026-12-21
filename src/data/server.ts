@@ -1,0 +1,172 @@
+import Constants from 'expo-constants';
+import { File } from 'expo-file-system';
+import type { Difficulty } from '../domain/types';
+import type { AnswerKey, DocKind } from './library';
+
+// Client for the import and AI server (server/ in this repository). In
+// development it runs on the same computer as Expo, so its address is known.
+
+const PORT = 8787;
+
+export class ServerError extends Error {
+  constructor(message: string, readonly status = 0, readonly retryAt?: number) {
+    super(message);
+  }
+}
+
+let override: { url: string | null; token: string | null } = { url: null, token: null };
+export function setServer(url: string | null, token: string | null): void {
+  override = { url: url?.trim().replace(/\/+$/, '') || null, token: token?.trim() || null };
+}
+
+export function serverUrl(): string | null {
+  if (override.url) return override.url;
+  const host = Constants.expoConfig?.hostUri?.split(':')[0];
+  return host ? `http://${host}:${PORT}` : null;
+}
+const headers = () => ({ Authorization: `Bearer ${override.token ?? process.env.EXPO_PUBLIC_SERVER_TOKEN ?? ''}` });
+
+const OFFLINE = 'Can’t reach the import server. Start it on your computer with "npm run dev", and keep the phone on the same Wi-Fi.';
+
+async function call<T>(path: string, init: RequestInit = {}, timeoutMs = 90_000): Promise<T> {
+  const base = serverUrl();
+  if (!base) throw new ServerError(OFFLINE);
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), timeoutMs);
+  let status: number;
+  let text: string;
+  try {
+    const res = await fetch(base + path, { ...init, headers: { ...headers(), ...(init.headers as Record<string, string>) }, signal: ctl.signal });
+    status = res.status;
+    text = await res.text();
+  } catch {
+    throw new ServerError(OFFLINE);
+  } finally {
+    clearTimeout(timer);
+  }
+  return parse<T>(status, text);
+}
+
+function parse<T>(status: number, text: string): T {
+  let body: { error?: string; retryAt?: number } = {};
+  try {
+    body = JSON.parse(text);
+  } catch {
+    throw new ServerError('The server gave an unexpected answer.', status);
+  }
+  if (status < 200 || status >= 300) throw new ServerError(body.error ?? 'The server had a problem.', status, body.retryAt);
+  return body as T;
+}
+
+const post = <T>(path: string, value: unknown) =>
+  call<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) });
+
+export const checkServer = () => call<{ ok: boolean; ai: boolean }>('/health', {}, 5000);
+
+export interface ServerQuestion {
+  n: number;
+  stem: string;
+  options: string[];
+  marks: number;
+  page: number;
+  subject: string;
+  difficulty: Difficulty;
+  doubtful?: boolean;
+}
+
+export interface ServerJob {
+  id: string;
+  kind: DocKind;
+  status: 'running' | 'paused' | 'failed' | 'done';
+  message: string;
+  error: string | null;
+  retryAt: number | null;
+  unit: string;
+  total: number;
+  pagesDone: number;
+  batchesDone: number;
+  batchesTotal: number;
+  questionsDone: number;
+  pages: { page: number; text: string; scanned: boolean }[];
+  questions: ServerQuestion[];
+  keys: AnswerKey[];
+}
+
+export async function uploadFile(
+  file: { uri: string; name: string },
+  opts: { kind: DocKind; lang: string; questionLang: 'eng' | 'tam'; subjects: string[] },
+  onProgress: (share: number) => void,
+): Promise<ServerJob> {
+  const base = serverUrl();
+  if (!base) throw new ServerError(OFFLINE);
+  // Fails within seconds when the server is off, instead of after a long upload attempt.
+  await checkServer();
+  const query = [
+    ['kind', opts.kind], ['name', file.name], ['lang', opts.lang], ['questionLang', opts.questionLang],
+    ...opts.subjects.map((s) => ['subject', s]),
+  ].map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
+  let result;
+  try {
+    result = await new File(file.uri).upload(`${base}/jobs?${query}`, {
+      headers: headers(),
+      onProgress: ({ bytesSent, totalBytes }) => onProgress(totalBytes > 0 ? bytesSent / totalBytes : 0),
+    });
+  } catch {
+    throw new ServerError('The upload stopped. Check the Wi-Fi and try again.');
+  }
+  return parse<ServerJob>(result.status, result.body);
+}
+
+export const getJob = (id: string, pagesFrom: number, questionsFrom: number) =>
+  call<ServerJob>(`/jobs/${id}?pagesFrom=${pagesFrom}&questionsFrom=${questionsFrom}`, {}, 20_000);
+export const retryJob = (id: string) => call<ServerJob>(`/jobs/${id}/retry`, { method: 'POST' }, 10_000);
+export const deleteJob = (id: string) => call<{ ok: boolean }>(`/jobs/${id}`, { method: 'DELETE' }, 10_000);
+
+export interface Passage {
+  title: string;
+  page: number;
+  text: string;
+}
+type Lang = 'eng' | 'tam';
+
+export const aiExplain = (input: {
+  question: { stem: string; options?: string[]; correct?: number[]; answer?: string };
+  passages: Passage[];
+  lang: Lang;
+}) => post<{ explanation: string; used: number[]; keyLooksWrong: boolean }>('/ai/explain', input);
+
+export interface GeneratedQuestion {
+  stem: string;
+  options: string[];
+  answer: number;
+  explanation: string;
+  source: number;
+  quote: string;
+  subject: string;
+  difficulty: Difficulty;
+}
+export const aiGenerate = (input: { passages: Passage[]; count: number; difficulty?: Difficulty; subjects: string[]; lang: Lang }) =>
+  post<{ questions: GeneratedQuestion[] }>('/ai/generate', input);
+
+export const aiGrade = (input: { question: string; maxMarks: number; answer: string; passages: Passage[]; lang: Lang }) =>
+  post<{
+    marks: number;
+    criteria: { name: string; score: number; comment: string }[];
+    strengths: string[];
+    improvements: string[];
+    outline: string[];
+    used: number[];
+  }>('/ai/grade', input);
+
+export async function transcribe(uri: string, opts: { lang?: Lang; hint?: string }): Promise<string> {
+  const base = serverUrl();
+  if (!base) throw new ServerError(OFFLINE);
+  const query = [opts.lang && `lang=${opts.lang}`, opts.hint && `hint=${encodeURIComponent(opts.hint)}`].filter(Boolean).join('&');
+  let result;
+  try {
+    result = await new File(uri).upload(`${base}/voice?${query}`, { headers: headers() });
+  } catch {
+    throw new ServerError(OFFLINE);
+  }
+  return parse<{ text: string }>(result.status, result.body).text;
+}

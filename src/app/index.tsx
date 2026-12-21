@@ -1,10 +1,10 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, Stack, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import React, { useCallback, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { getExam } from '../domain/registry';
 import { listWorkspaces, type Workspace } from '../data/repo';
-import { Body, Button, Card, colors, H1, H2, Pill, Row, Screen } from '../ui/kit';
+import { Body, Button, Card, EmptyState, H1, IconButton, ListRow, RowGroup, Screen } from '../ui/kit';
 
 type Item = Workspace & { questions: number; sessions: number };
 
@@ -20,38 +20,34 @@ export default function WorkspaceList() {
 
   return (
     <Screen>
-      <View style={{ gap: 4 }}>
-        <H1>Your exams</H1>
-        <Body muted>One workspace per exam. Pick one to continue, or create a new one.</Body>
-      </View>
-
-      {items?.length === 0 && (
+      <Stack.Screen options={{ headerRight: () => <IconButton name="settings-outline" label="Settings" onPress={() => router.push('/settings')} /> }} />
+      {items?.length === 0 ? (
         <Card>
-          <H2>No workspaces yet</H2>
-          <Body muted>
-            Create a workspace for the exam you are preparing for. The app sets up that exam's pattern so every quiz and mock test
-            follows the real rules.
-          </Body>
+          <EmptyState icon="school-outline" title="Which exam are you preparing for?" text="Create a workspace for it. The app sets up the exam’s real pattern, so every quiz and mock follows the actual rules.">
+            <Button title="Create a workspace" icon="add" onPress={() => router.push('/workspace/new')} />
+          </EmptyState>
         </Card>
+      ) : null}
+      {items && items.length > 0 && (
+        <>
+          <View style={{ gap: 4 }}>
+            <H1>Your exams</H1>
+            <Body muted>Pick one to continue.</Body>
+          </View>
+          <RowGroup>
+            {items.map((w) => (
+              <ListRow
+                key={w.id}
+                icon="school-outline"
+                title={w.name}
+                detail={`${getExam(w.exam_id)?.name ?? w.exam_id}\n${w.questions} questions · ${w.sessions} ${w.sessions === 1 ? 'test' : 'tests'} taken`}
+                onPress={() => router.push(`/workspace/${w.id}`)}
+              />
+            ))}
+          </RowGroup>
+          <Button title="Add another exam" icon="add" kind="secondary" onPress={() => router.push('/workspace/new')} />
+        </>
       )}
-
-      {items?.map((w) => {
-        const exam = getExam(w.exam_id);
-        return (
-          <Card key={w.id} onPress={() => router.push(`/workspace/${w.id}`)}>
-            <H2>{w.name}</H2>
-            {w.description ? <Body muted>{w.description}</Body> : null}
-            <Row>
-              <Pill text={exam?.name ?? w.exam_id} tone="primary" />
-              <Text style={{ color: colors.muted, fontSize: 13 }}>
-                {w.questions} questions · {w.sessions} tests taken
-              </Text>
-            </Row>
-          </Card>
-        );
-      })}
-
-      <Button title="Create workspace" onPress={() => router.push('/workspace/new')} />
     </Screen>
   );
 }

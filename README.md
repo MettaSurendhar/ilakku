@@ -1,110 +1,106 @@
-# Exam Prep: build step 1
+# Exam Prep
 
-This is the first build step from *Exam Prep App: Original Brief, Understanding and Plan*. It covers workspaces, exam profiles, and the pattern-driven test engine. To prove the engine before ingestion exists, it runs on a hand-built demo question set.
+A study app for UPSC and TNPSC exams. Import previous-year papers, answer keys and books, then practise by the exam's real rules, by touch or by voice.
 
-Stack: Expo SDK 58, Expo Router, expo-sqlite, TypeScript.
+Stack: Expo SDK 58, Expo Router, expo-sqlite, TypeScript. A small Node server on your computer reads files and calls Groq.
 
 ## Run it
 
 ```bash
 npm install
-npx expo start          # then press a (Android) or i (iOS), or scan the QR code with Expo Go
-npm test                # unit tests for the profiles, matcher, paper builder, scoring, clock and 2025 paper
+cp .env.example .env.local   # then put your Groq key in .env.local
+npm run dev                  # starts the import server and Expo; scan the QR code with Expo Go
+```
+
+The phone and the computer must be on the same Wi-Fi. Expo SDK 58 asks for Node 22.13 or newer.
+
+```bash
+npm test                # app logic
+npm run test:server     # import server
 npm run typecheck
 ```
 
-## Try this flow
+`npm start` runs the app alone. Everything except importing, AI and voice answers works without the server.
 
-1. **Create workspace.** Give it a name and a description, for example "TNPSC Group 4 with GS, aptitude and General English". The app suggests the exam and you confirm it. For exams with prelims and mains, it asks which stage. Then you pick the language paper (General English or General Tamil), review the pattern and create the workspace.
-2. On the workspace home of a Group 4 workspace, tap **Load 2025 Group 4 paper** to add the real 200-question paper with TNPSC's final key. **Load demo questions** adds 39 TNPSC-style questions in Demo Set A and Demo Set B.
-3. Tap **Start practice** and pick a mode:
-   - Topic quiz, with a subject and a level
-   - Mixed quiz
-   - Paper-wise (the 2025 paper, or the demo sets)
-   - Full mock
-4. During the test you get:
-   - a timer that auto-submits when time runs out, and pauses while the app is closed or in the background
-   - the marking shown for each section
-   - an "Answer not known" option on TNPSC papers
-   - mark for review, and a grid of all questions
-   - answers saved as you go, so a test resumes from the workspace if the app closes
-5. The result screen shows:
-   - score, accuracy and time
-   - the qualifying check
-   - a breakdown by section
-   - a review of each question with the correct answer, an explanation, the source, a trust badge and the time spent
-6. **Exam pattern:** open a paper to edit the duration, question counts, marks, negative marking or the not-known option, or reset it to the default.
+## What it does
+
+| Area | Features |
+| --- | --- |
+| **Practise** | Quick quiz, mixed quiz, previous-year papers, full mock, past mistakes, saved questions |
+| **During a test** | Pausing timer, mark for review, save, list of all, marked or unanswered questions, answers saved as you go |
+| **Voice** | Reads questions aloud, accepts spoken answers and commands, hands-free mode, dictation for written answers |
+| **Library** | Import papers, keys and books (PDF, scans, Word, PowerPoint, text, photos), read, search, listen |
+| **Answers** | Match a key to a paper; edit any question or set its answer yourself |
+| **AI** | Explanations with links to pages in your own books, quizzes made from chosen pages, marking of written answers |
+| **Progress** | Accuracy by subject, weak subjects, last 7 days, all tests |
+| **Backup** | One file with everything, to restore on another phone |
+
+Voice commands: "option B", or the option's own words, "next", "previous", "not known", "mark for review", "repeat", "go to question 12", "submit" (asks you to confirm by touch), "stop".
+
+## How importing works
+
+1. The phone sends the file to the server.
+2. The server takes the text of each page. Scanned pages are read on your computer with Tesseract, in English and Tamil, at no cost.
+3. For papers, AI finds the questions, options, subject and difficulty. English scans are read from the page picture; Tamil from the recognised text, because the picture model garbles Tamil.
+4. The phone copies results as they arrive and keeps **only text**, with the file name, title, year and page numbers. The server then deletes the file.
+
+Safeguards:
+
+- An imported question has no answer until you add a key or set one, and is never scored before that.
+- Questions that look misread (a missing option, repeated options, words not on the page) are held back from the key and listed under **Questions → To check**. A misread option would otherwise shift the letters and make a wrong answer look official.
+- A quiz question made from a book is kept only if the sentence it quotes is really on that page.
+
+Known limits:
+
+- Handwritten ticks and match tables can still cause a wrong digit or word that nothing flags. Look through a new paper once.
+- Tamil scans have more slips than English ones.
+- Pictures and diagrams are not kept.
+
+## Groq limits
+
+On the free plan each model allows 100 requests and 200,000 tokens a day, and the picture model writes 1,000 tokens a minute. In practice:
+
+- a scanned paper takes about 1 minute for every 3 pages
+- voice allows about 100 spoken answers a day
+- when a day's limit runs out, the import pauses and continues by itself later
+
+On a paid plan, set `GROQ_VISION_TOKENS=6000` in `.env.local`. Other settings: `GROQ_MODEL`, `GROQ_FAST_MODEL`, `GROQ_VISION_MODEL`, `GROQ_VOICE_MODEL`, `SERVER_PORT`.
+
+The server makes a random access token in `.env.development.local`, so other devices on the Wi-Fi cannot use your quota. Never name the Groq key `EXPO_PUBLIC_...`: anyone who installs the app could read it.
 
 ## Layout
 
 ```
 src/
-  domain/              pure TypeScript, no React or SQLite (unit-tested)
-    types.ts           ExamProfile, Question, Paper, Response, results
-    registry.ts        UPSC + TNPSC Groups 1–4, stages → profile keys, exam matcher
-    profile.ts         validation, totals, question → section mapping
-    paperBuilder.ts    topic / mixed / paper-wise / full mock, seeded shuffles, shortfalls
-    clock.ts           test clock that pauses while the app is closed
-    scoring.ts         single + multi-answer MCQ, fill-in-the-blank, negative marking,
-                       not-known option, blank penalty, trust levels, qualifying checks
-  data/
-    db.ts              SQLite schema + versioned migrations
-    repo.ts            workspaces, profiles, questions (deduplicated by content hash), sessions, attempts
-    seed/profiles.ts   seed exam profiles
-    seed/sampleQuestions.ts  demo questions
-    seed/tnpscG4_2025.*      real TNPSC Group 4 paper, 12 July 2025
-  app/                 Expo Router screens
-  ui/kit.tsx           shared components and theme
+  domain/      pure TypeScript, unit-tested: exam rules, papers, scoring, clock, progress, search, voice commands
+  data/        SQLite schema and queries, library, import sync, server client, AI features, backup
+  state/       app-wide React state: imports, settings, workspace data
+  voice/       speech and recording
+  ui/          shared components
+  app/         screens (Expo Router)
+server/
+  index.js     HTTP API
+  lib/         file reading, question and key finding, Groq client, background jobs, AI prompts
 ```
 
-## Plan principles this step puts in code
+An exam's pattern is data: tests read `ExamProfile` JSON. Adding an objective exam means adding an entry in `domain/registry.ts` and a profile in `data/seed/profiles.ts`.
 
-- **The pattern is data.** Tests read `ExamProfile` JSON. Adding an exam means adding a registry entry and a profile, with no changes to the engine.
-- **No live AI during a test.** Papers are built only from questions already in the bank.
-- **Trust levels:**
-  - Questions with an answer key are scored.
-  - Questions marked "derived from your books" are scored and carry a badge.
-  - Unverified questions appear in tests but never count toward the score.
-- **Sources cited.** Every review shows its source. The demo set cites general references; imported questions will cite your own file and page.
-- **Partial banks behave honestly.** When the bank is short of the real pattern, the app says so, scales the time, and labels the pass-mark check as indicative.
+## Exam patterns: check before release
 
-## Seed exam patterns: check before release
+Every built-in pattern has `source.verified: false` until a person compares it with the latest notification. Group 4 follows TNPSC's [revised scheme of 27 January 2022](https://tnpsc.gov.in/static_pdf/syllabus/G4_Scheme_Revised_27012022.pdf), including the 60-mark minimum in Part A. The others are unchecked.
 
-Every seed profile has `source.verified: false` and shows a warning in the app until a person has checked it against the latest official Scheme of Examination.
+## The built-in 2025 Group 4 paper
 
-| Paper | Values seeded |
-| --- | --- |
-| TNPSC Group 4 / Group 3 | 100 language (Part A) + 75 GS + 25 aptitude; 1.5 marks each; 300 marks, 3 h; no negative marking; qualifying 90 |
-| TNPSC Group 2 / 2A prelims | Same structure, with GS at degree standard |
-| TNPSC Group 1 prelims | 175 GS + 25 aptitude; 300 marks, 3 h |
-| UPSC GS Paper I | 100 questions, 200 marks, 2 h; one-third of the marks deducted per wrong answer |
-| UPSC CSAT | 80 questions, 200 marks, 2 h; one-third negative; qualifying 33% |
+Transcribed from TNPSC's scanned PDF, with its **final** key, which differs from the answers ticked on the question paper for ten questions. In the final key, five questions accept any option.
 
-Points to confirm:
-- the "Answer not known" option and any penalty for leaving a question blank on TNPSC papers
-- whether Part A of TNPSC papers has its own minimum mark
-- the Group 3 pattern
-- mains stages, which are listed in the registry but not seeded, because descriptive grading arrives in step 7
+- Subjects and difficulty levels are our own labels.
+- Only the English text of General Studies and aptitude is included.
+- Underlined words are in [square brackets]; the figures in Q151 and Q189 are described in words.
 
-## The 2025 Group 4 paper
+Sources: [question paper](https://tnpsc.gov.in/Tentative/Document/07_2025_GENEARAL_ENGLISH_GS.pdf), [final key](https://www.tnpsc.gov.in/Document/Answerkeyfinalresult/07_2025_CCSE_IV_FINAL_ANSWER_KEY.pdf). Check TNPSC's terms before publishing an app that includes its papers.
 
-The paper was transcribed from TNPSC's scanned PDF and uses its **final** answer key, which differs from the answers ticked on the question paper for ten questions. In the final key, five questions accept any option.
+## Before a store release
 
-- Subjects and difficulty levels are our own labels, not TNPSC's.
-- Only the English text of the General Studies and aptitude questions is included.
-- Underlined words are shown in [square brackets]. The figures in Q151 and Q189 are described in words.
-- TNPSC does not publish explanations, so the review shows the answer and source only.
-
-Sources: [question paper](https://tnpsc.gov.in/Tentative/Document/07_2025_GENEARAL_ENGLISH_GS.pdf), [final key](https://www.tnpsc.gov.in/Document/Answerkeyfinalresult/07_2025_CCSE_IV_FINAL_ANSWER_KEY.pdf). Check TNPSC's terms before you publish an app that includes its papers.
-
-## Groq API key
-
-Nothing in the app calls an AI model yet. For the import server in step 2, copy `.env.example` to `.env.local` and set `GROQ_API_KEY` and `GROQ_MODEL`. Keep the key on the server: anything named `EXPO_PUBLIC_...` is readable inside the installed app.
-
-## What comes next (plan §3.12)
-
-- **Step 2:** document import (PDF, PPT/PPTX, Word) through the system file picker, and an ingestion worker on the server that runs extract, OCR, clean, chunk and embed, with a review screen. The `documents` table already exists.
-- **Step 3:** parsing papers into questions, matching answer keys, and filling `trust` and `source.year`. Paper-wise mode then lists real years automatically.
-- **Step 4:** explanations with citations from your own books using RAG, and a gold set of 100 hand-checked questions.
-
-Decisions recorded for this build: a server is used for ingestion, English comes first with Tamil later, and answers derived from your books count toward the score with a badge.
+- Host the server behind HTTPS with real user accounts. The development token is inside the app, so it does not protect a public server.
+- Choose the Android package name and iOS bundle identifier in `app.json`, then build with EAS.
+- Have a person verify the exam patterns.

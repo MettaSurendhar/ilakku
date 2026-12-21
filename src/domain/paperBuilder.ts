@@ -11,6 +11,10 @@ export interface BuildOptions {
   count?: number;
   /** year_paper: which paper label to load. */
   paperLabel?: string;
+  /** custom: the questions to use (past mistakes, saved questions, a quiz made from a book). */
+  ids?: string[];
+  /** custom: name shown for the test. */
+  title?: string;
   /** Seed for repeatable shuffles (tests). */
   seed?: number;
 }
@@ -110,6 +114,12 @@ export function buildPaper(profile: ExamProfile, pool: Question[], opts: BuildOp
       const shortfalls: Shortfall[] =
         items.length < questions ? [{ section_id: '*', section_name: 'Whole paper', needed: questions, available: items.length }] : [];
       return paper(label, items, shortfalls, shortfalls.length === 0);
+    }
+
+    case 'custom': {
+      const wanted = new Set(opts.ids);
+      const picked = shuffle(eligible.filter((x) => wanted.has(x.q.id)), rand).slice(0, opts.count);
+      return paper(opts.title ?? 'Practice', picked.map((x) => ({ question_id: x.q.id, section_id: x.section.id })), []);
     }
 
     case 'topic_quiz':

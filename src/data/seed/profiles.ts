@@ -48,6 +48,8 @@ function tnpscLanguageGsAptitude(opts: {
   stage: ExamProfile['stage'];
   paper: string;
   standard: string;
+  partAMin?: number;
+  scheme?: { url: string; note: string };
 }): ExamProfile {
   return {
     key: opts.key,
@@ -67,6 +69,7 @@ function tnpscLanguageGsAptitude(opts: {
         options: 4,
         subjects: [LANGUAGE_SUBJECTS[0]],
         subject_choice: LANGUAGE_SUBJECTS,
+        min_qualifying_marks: opts.partAMin,
         note: 'Tamil Eligibility-cum-Scoring Test (Type 2 paper) or General English (Type 1 paper). Check whether a separate minimum applies to Part A in the current notification.',
       },
       {
@@ -96,8 +99,8 @@ function tnpscLanguageGsAptitude(opts: {
     languages: ['en', 'ta'],
     syllabus: [...languageSyllabus, ...tnpscGsSyllabus, aptitudeSyllabus],
     source: {
-      url: TNPSC_SCHEME_URL,
-      note: '200 questions, 300 marks, 3 hours, no negative marking; minimum qualifying 90 marks. "Answer not known" option and any blank-answer penalty must be confirmed from the latest notification.',
+      url: opts.scheme?.url ?? TNPSC_SCHEME_URL,
+      note: opts.scheme?.note ?? '200 questions, 300 marks, 3 hours, no negative marking; minimum qualifying 90 marks. "Answer not known" option and any blank-answer penalty must be confirmed from the latest notification.',
       verified: false,
     },
   };
@@ -111,6 +114,11 @@ export const SEED_PROFILES: ExamProfile[] = [
     stage: 'written',
     paper: 'Single paper',
     standard: 'SSLC',
+    partAMin: 60,
+    scheme: {
+      url: 'https://tnpsc.gov.in/static_pdf/syllabus/G4_Scheme_Revised_27012022.pdf',
+      note: 'From TNPSC’s revised scheme of 27 January 2022: 200 questions, 300 marks, 3 hours, 90 marks to qualify. Part B is not marked unless Part A earns 40% (60 marks). Check the latest notification for changes, and for any penalty on blank answers.',
+    },
   }),
   tnpscLanguageGsAptitude({
     key: 'tnpsc_g3_written',

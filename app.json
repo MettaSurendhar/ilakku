@@ -23,7 +23,17 @@
     },
     "plugins": [
       "expo-router",
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Allow $(PRODUCT_NAME) to use the microphone, so you can answer questions by voice."
+        }
+      ],
+      "expo-sharing",
+      "expo-font",
+      "@react-native-vector-icons/ionicons",
+      "expo-asset"
     ],
     "scheme": "examprep"
   }

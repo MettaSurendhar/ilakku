@@ -7,14 +7,21 @@ import {
   Text,
   TextInput,
   View,
+  type ColorValue,
   type TextInputProps,
   type ViewStyle,
 } from 'react-native';
+import Ionicons from '@react-native-vector-icons/ionicons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { TrustLevel } from '../domain/types';
 
 export const colors = {
   bg: '#F6F7F9',
   card: '#FFFFFF',
+  subtle: '#EEF0F3',
+  onPrimary: '#FFFFFF',
+  highlight: '#FFE9A8',
+  scrim: 'rgba(16, 20, 28, 0.45)',
   text: '#16181D',
   muted: '#5F6673',
   border: '#E2E5EA',
@@ -66,17 +73,23 @@ export function Button({
   title,
   onPress,
   kind = 'primary',
-  disabled,
+  disabled: off,
+  loading,
+  icon,
   style,
 }: {
   title: string;
+  icon?: IconName;
+  /** Shows a spinner and blocks further taps. */
+  loading?: boolean;
   onPress: () => void;
   kind?: ButtonKind;
   disabled?: boolean;
   style?: ViewStyle;
 }) {
+  const disabled = off || loading;
   const palette: Record<ButtonKind, { bg: string; fg: string; border: string }> = {
-    primary: { bg: colors.primary, fg: '#fff', border: colors.primary },
+    primary: { bg: colors.primary, fg: colors.onPrimary, border: colors.primary },
     secondary: { bg: colors.card, fg: colors.text, border: colors.border },
     danger: { bg: colors.card, fg: colors.danger, border: colors.dangerSoft },
     ghost: { bg: 'transparent', fg: colors.primary, border: 'transparent' },
@@ -87,7 +100,7 @@ export function Button({
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityState={{ disabled }}
+      accessibilityState={{ disabled: !!disabled, busy: !!loading }}
       style={({ pressed }) => [
         styles.button,
         { backgroundColor: p.bg, borderColor: p.border },
@@ -95,6 +108,7 @@ export function Button({
         style,
       ]}
     >
+      {loading ? <ActivityIndicator size="small" color={p.fg} /> : icon ? <Icon name={icon} size={20} color={p.fg} /> : null}
       <Text style={[styles.buttonText, { color: p.fg }]}>{title}</Text>
     </Pressable>
   );
@@ -105,7 +119,8 @@ export function Chip({ label, selected, onPress }: { label: string; selected?: b
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityState={{ selected }}
+      accessibilityState={{ selected: !!selected }}
+      hitSlop={4}
       style={[styles.chip, selected && { backgroundColor: colors.primarySoft, borderColor: colors.primary }]}
     >
       <Text style={[styles.chipText, selected && { color: colors.primary, fontWeight: '600' }]}>{label}</Text>
@@ -120,7 +135,7 @@ export function Row({ children, style }: { children: React.ReactNode; style?: Vi
 export function Field({ label, hint, ...props }: TextInputProps & { label: string; hint?: string }) {
   return (
     <View style={{ gap: space(1) }}>
-      <Text style={styles.label}>{label}</Text>
+      {label ? <Text style={styles.label}>{label}</Text> : null}
       <TextInput placeholderTextColor="#9AA1AD" style={[styles.input, props.multiline && { minHeight: 88, textAlignVertical: 'top' }]} {...props} />
       {hint ? <Text style={styles.hint}>{hint}</Text> : null}
     </View>
@@ -129,7 +144,7 @@ export function Field({ label, hint, ...props }: TextInputProps & { label: strin
 
 export function Pill({ text, tone = 'neutral' }: { text: string; tone?: 'neutral' | 'success' | 'danger' | 'warn' | 'primary' }) {
   const map = {
-    neutral: { bg: '#EEF0F3', fg: colors.muted },
+    neutral: { bg: colors.subtle, fg: colors.muted },
     success: { bg: colors.successSoft, fg: colors.success },
     danger: { bg: colors.dangerSoft, fg: colors.danger },
     warn: { bg: colors.warnSoft, fg: colors.warn },
@@ -183,7 +198,133 @@ export function formatDuration(sec: number): string {
   return `${h ? h + ':' : ''}${mm}:${String(r).padStart(2, '0')}`;
 }
 
+// ---------- Icons and list parts ----------
+
+export type IconName = React.ComponentProps<typeof Ionicons>['name'];
+
+/** Decorative by default; give `label` when the icon is the only sign of its meaning. */
+export function Icon({ name, size = 22, color = colors.muted, label }: { name: IconName; size?: number; color?: ColorValue; label?: string }) {
+  return <Ionicons name={name} size={size} color={color} accessible={!!label} accessibilityLabel={label} importantForAccessibility={label ? 'yes' : 'no'} />;
+}
+
+export function IconButton({ name, label, onPress, color = colors.text, disabled, selected, size = 22 }: { name: IconName; label: string; onPress: () => void; color?: string; disabled?: boolean; selected?: boolean; size?: number }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled, selected: !!selected }}
+      style={({ pressed }) => [styles.iconButton, selected && { backgroundColor: colors.primarySoft }, (pressed || disabled) && { opacity: disabled ? 0.35 : 0.6 }]}
+    >
+      <Icon name={name} size={size} color={selected ? colors.primary : color} />
+    </Pressable>
+  );
+}
+
+/** One tappable line: icon, title, detail, and something at the end. */
+export function ListRow({ icon, title, detail, right, onPress, lines = 2, tone = 'neutral' }: { icon?: IconName; title: string; detail?: React.ReactNode; right?: React.ReactNode; onPress?: () => void; lines?: number; tone?: 'neutral' | 'primary' | 'danger' }) {
+  const fg = tone === 'danger' ? colors.danger : tone === 'primary' ? colors.primary : colors.text;
+  return (
+    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} style={({ pressed }) => [styles.listRow, pressed && { backgroundColor: colors.subtle }]}>
+      {icon && (
+        <View style={[styles.rowIcon, tone === 'danger' && { backgroundColor: colors.dangerSoft }]}>
+          <Icon name={icon} size={20} color={tone === 'danger' ? colors.danger : colors.primary} />
+        </View>
+      )}
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={[styles.rowTitle, { color: fg }]} numberOfLines={lines}>
+          {title}
+        </Text>
+        {typeof detail === 'string' ? <Text style={styles.rowDetail}>{detail}</Text> : detail}
+      </View>
+      {right ?? (onPress ? <Icon name="chevron-forward" size={18} /> : null)}
+    </Pressable>
+  );
+}
+
+/** Rows grouped in one card with thin lines between them. */
+export function RowGroup({ children }: { children: React.ReactNode }) {
+  const rows = React.Children.toArray(children);
+  return (
+    <View style={styles.group}>
+      {rows.map((r, i) => (
+        <View key={i} style={i > 0 && styles.divider}>
+          {r}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+export function SectionTitle({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
+  return (
+    <View style={styles.sectionTitle}>
+      <Text style={styles.h2} accessibilityRole="header">
+        {title}
+      </Text>
+      {action && onAction && (
+        <Pressable onPress={onAction} hitSlop={12} accessibilityRole="button">
+          <Text style={styles.action}>{action}</Text>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+export function ProgressBar({ value, tone = 'primary', label }: { value: number; tone?: 'primary' | 'success' | 'warn' | 'danger'; label?: string }) {
+  const v = Math.min(1, Math.max(0, value));
+  return (
+    <View style={styles.track} accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max: 100, now: Math.round(v * 100) }}>
+      <View style={{ width: `${v * 100}%`, height: '100%', borderRadius: 4, backgroundColor: colors[tone] }} />
+    </View>
+  );
+}
+
+export function EmptyState({ icon, title, text, children }: { icon: IconName; title: string; text: string; children?: React.ReactNode }) {
+  return (
+    <View style={styles.empty}>
+      <View style={styles.emptyIcon}>
+        <Icon name={icon} size={30} color={colors.primary} />
+      </View>
+      <Text style={[styles.h2, { textAlign: 'center' }]}>{title}</Text>
+      <Text style={[styles.body, { color: colors.muted, textAlign: 'center' }]}>{text}</Text>
+      {children && <View style={{ alignSelf: 'stretch', gap: space(2), marginTop: space(2) }}>{children}</View>}
+    </View>
+  );
+}
+
+export function Notice({ tone = 'neutral', icon, children }: { tone?: 'neutral' | 'warn' | 'danger' | 'success' | 'primary'; icon?: IconName; children: React.ReactNode }) {
+  const t = { neutral: [colors.subtle, colors.muted], warn: [colors.warnSoft, colors.warn], danger: [colors.dangerSoft, colors.danger], success: [colors.successSoft, colors.success], primary: [colors.primarySoft, colors.primary] }[tone];
+  return (
+    <View style={[styles.notice, { backgroundColor: t[0] }]} accessibilityLiveRegion="polite">
+      <Icon name={icon ?? (tone === 'success' ? 'checkmark-circle' : 'information-circle')} size={20} color={t[1]} />
+      <View style={{ flex: 1, gap: space(2) }}>{typeof children === 'string' ? <Text style={styles.body}>{children}</Text> : children}</View>
+    </View>
+  );
+}
+
+/** Buttons fixed to the bottom, clear of the phone's gesture area. */
+export function BottomBar({ children }: { children: React.ReactNode }) {
+  const { bottom } = useSafeAreaInsets();
+  return <View style={[styles.bottomBar, { paddingBottom: Math.max(bottom, space(3)) }]}>{children}</View>;
+}
+
 const styles = StyleSheet.create({
+  iconButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  listRow: { flexDirection: 'row', alignItems: 'center', gap: space(3), paddingHorizontal: space(4), paddingVertical: space(3), minHeight: 60 },
+  rowIcon: { width: 38, height: 38, borderRadius: 10, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  rowTitle: { fontSize: 16, lineHeight: 22, fontWeight: '500' },
+  rowDetail: { fontSize: 13, lineHeight: 18, color: colors.muted },
+  group: { backgroundColor: colors.card, borderRadius: 14, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
+  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  sectionTitle: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: space(2), marginBottom: -space(1) },
+  action: { color: colors.primary, fontSize: 15, fontWeight: '600' },
+  track: { height: 6, borderRadius: 4, backgroundColor: colors.border, overflow: 'hidden' },
+  empty: { alignItems: 'center', gap: space(2), paddingVertical: space(8), paddingHorizontal: space(4) },
+  emptyIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginBottom: space(1) },
+  notice: { flexDirection: 'row', gap: space(3), padding: space(3), borderRadius: 12 },
+  bottomBar: { flexDirection: 'row', gap: space(3), paddingHorizontal: space(4), paddingTop: space(3), borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, backgroundColor: colors.card },
   screenScroll: { flex: 1, backgroundColor: colors.bg },
   screen: { padding: space(4), gap: space(4), backgroundColor: colors.bg, flexGrow: 1 },
   card: {
@@ -211,14 +352,19 @@ const styles = StyleSheet.create({
   },
   button: {
     minHeight: 48,
+    flexDirection: 'row',
+    gap: space(2),
     borderRadius: 12,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: space(4),
   },
-  buttonText: { fontSize: 16, fontWeight: '600' },
+  buttonText: { fontSize: 16, fontWeight: '600', textAlign: 'center', flexShrink: 1 },
   chip: {
+    maxWidth: '100%',
+    minHeight: 40,
+    justifyContent: 'center',
     paddingHorizontal: space(3),
     paddingVertical: space(2),
     borderRadius: 999,

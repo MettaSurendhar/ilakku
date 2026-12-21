@@ -1,7 +1,9 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { chooseSubject, chosenSubject } from '../domain/profile';
 import type { ExamProfile, Paper, PaperAppearance, Question, Response, SessionSummary, Stage } from '../domain/types';
+import type { Attempt } from '../domain/progress';
 import { getSeedProfile } from './seed/profiles';
+import { inTransaction } from './tx';
 
 export function newId(prefix = ''): string {
   return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
@@ -56,7 +58,7 @@ export async function createWorkspace(
   input: { name: string; description: string; exam_id: string; stages: Stage[]; profileKeys: string[]; subjectChoice?: string },
 ): Promise<string> {
   const id = newId('ws_');
-  await db.withTransactionAsync(async () => {
+  await inTransaction(db, async () => {
     await db.runAsync(
       'INSERT INTO workspaces (id, name, description, exam_id, stages_json, created_at) VALUES (?, ?, ?, ?, ?, ?)',
       id, input.name, input.description, input.exam_id, JSON.stringify(input.stages), Date.now(),
@@ -106,10 +108,19 @@ function withSubjectChoice(p: ExamProfile): ExamProfile {
   };
 }
 
+/** A pattern the user has not edited follows the built-in one, so corrections reach existing workspaces. */
+function currentProfile(stored: ExamProfile, edited: boolean): ExamProfile {
+  const p = withSubjectChoice(stored);
+  const seed = edited ? undefined : getSeedProfile(p.key);
+  if (!seed) return p;
+  const language = chosenSubject(p);
+  return language ? chooseSubject(seed, language) : seed;
+}
+
 const toProfile = (r: ProfileRow): StoredProfile => ({
   id: r.id,
   workspace_id: r.workspace_id,
-  profile: withSubjectChoice(JSON.parse(r.profile_json)),
+  profile: currentProfile(JSON.parse(r.profile_json), !!r.edited),
   edited: !!r.edited,
 });
 
@@ -147,32 +158,41 @@ export async function resetProfile(db: SQLiteDatabase, id: string): Promise<void
  */
 export async function addQuestions(db: SQLiteDatabase, workspaceId: string, questions: Question[]): Promise<number> {
   let added = 0;
-  await db.withTransactionAsync(async () => {
-    for (const q of questions) {
-      const id = `${workspaceId}:${q.id}`;
-      const hash = contentHash(q);
-      const res = await db.runAsync(
-        `INSERT OR IGNORE INTO questions (id, workspace_id, type, subject, difficulty, trust, paper_label, content_hash, question_json)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        id, workspaceId, q.type, q.subject, q.difficulty, q.trust, q.source.paper_label ?? null, hash,
-        JSON.stringify({ ...q, id }),
-      );
-      added += res.changes;
-      const { paper_label, year, q_no } = q.source;
-      if (!paper_label) continue;
-      await db.runAsync(
-        `INSERT OR IGNORE INTO question_appearances (question_id, workspace_id, paper_label, year, q_no)
-         SELECT id, workspace_id, ?, ?, ? FROM questions WHERE workspace_id = ? AND content_hash = ?`,
-        paper_label, year ?? null, q_no ?? null, workspaceId, hash,
-      );
-    }
+  await inTransaction(db, async () => {
+    added = await insertQuestions(db, workspaceId, questions);
   });
+  return added;
+}
+
+/** addQuestions without its own transaction, for callers that already have one. */
+export async function insertQuestions(db: SQLiteDatabase, workspaceId: string, questions: Question[]): Promise<number> {
+  let added = 0;
+  for (const q of questions) {
+    const id = `${workspaceId}:${q.id}`;
+    const hash = contentHash(q);
+    const res = await db.runAsync(
+      `INSERT OR IGNORE INTO questions (id, workspace_id, type, subject, difficulty, trust, paper_label, content_hash, question_json, document_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      id, workspaceId, q.type, q.subject, q.difficulty, q.trust, q.source.paper_label ?? null, hash,
+      JSON.stringify({ ...q, id }), q.source.document_id ?? null,
+    );
+    added += res.changes;
+    const { paper_label, year, q_no } = q.source;
+    if (!paper_label) continue;
+    await db.runAsync(
+      `INSERT OR IGNORE INTO question_appearances (question_id, workspace_id, paper_label, year, q_no)
+       SELECT id, workspace_id, ?, ?, ? FROM questions WHERE workspace_id = ? AND content_hash = ?`,
+      paper_label, year ?? null, q_no ?? null, workspaceId, hash,
+    );
+  }
   return added;
 }
 
 export async function listQuestions(db: SQLiteDatabase, workspaceId: string): Promise<Question[]> {
   const [rows, seen] = await Promise.all([
-    db.getAllAsync<{ question_json: string }>('SELECT question_json FROM questions WHERE workspace_id = ?', workspaceId),
+    db.getAllAsync<{ question_json: string; saved_at: number | null }>(
+      'SELECT question_json, saved_at FROM questions WHERE workspace_id = ? ORDER BY rowid', workspaceId,
+    ),
     db.getAllAsync<{ question_id: string; paper_label: string; year: number | null; q_no: number | null }>(
       'SELECT question_id, paper_label, year, q_no FROM question_appearances WHERE workspace_id = ?', workspaceId,
     ),
@@ -185,21 +205,52 @@ export async function listQuestions(db: SQLiteDatabase, workspaceId: string): Pr
   }
   return rows.map((r) => {
     const q: Question = JSON.parse(r.question_json);
-    return { ...q, appearances: byQuestion.get(q.id) ?? [] };
+    return { ...q, saved_at: r.saved_at ?? undefined, appearances: byQuestion.get(q.id) ?? [] };
   });
 }
 
 export async function getQuestionsByIds(db: SQLiteDatabase, ids: string[]): Promise<Map<string, Question>> {
   const map = new Map<string, Question>();
   if (!ids.length) return map;
-  const rows = await db.getAllAsync<{ question_json: string }>(
-    `SELECT question_json FROM questions WHERE id IN (${ids.map(() => '?').join(',')})`, ids,
+  const rows = await db.getAllAsync<{ question_json: string; saved_at: number | null }>(
+    `SELECT question_json, saved_at FROM questions WHERE id IN (${ids.map(() => '?').join(',')})`, ids,
   );
   for (const r of rows) {
-    const q: Question = JSON.parse(r.question_json);
+    const q: Question = { ...JSON.parse(r.question_json), saved_at: r.saved_at ?? undefined };
     map.set(q.id, q);
   }
   return map;
+}
+
+/** Replaces a question's content, keeping the indexed columns in step. */
+export async function updateQuestion(db: SQLiteDatabase, q: Question): Promise<void> {
+  const { appearances: _a, saved_at: _s, ...stored } = q;
+  // Editing one question into the exact text of another would break the one-copy rule; keep the old hash then.
+  await db.runAsync(
+    'UPDATE OR IGNORE questions SET content_hash = ? WHERE id = ?', contentHash(q), q.id,
+  );
+  await db.runAsync(
+    'UPDATE questions SET type = ?, subject = ?, difficulty = ?, trust = ?, question_json = ? WHERE id = ?',
+    q.type, q.subject, q.difficulty, q.trust, JSON.stringify(stored), q.id,
+  );
+}
+
+export async function setSaved(db: SQLiteDatabase, id: string, saved: boolean): Promise<void> {
+  await db.runAsync('UPDATE questions SET saved_at = ? WHERE id = ?', saved ? Date.now() : null, id);
+}
+
+export async function deleteQuestion(db: SQLiteDatabase, id: string): Promise<void> {
+  await db.runAsync('DELETE FROM questions WHERE id = ?', id);
+}
+
+/** Every answer given in finished tests, oldest first. */
+export async function listAttempts(db: SQLiteDatabase, workspaceId: string): Promise<Attempt[]> {
+  return db.getAllAsync<Attempt>(
+    `SELECT a.question_id, a.status, a.answered_at, q.subject, q.trust
+     FROM attempts a JOIN questions q ON q.id = a.question_id
+     WHERE a.workspace_id = ? ORDER BY a.answered_at, a.rowid`,
+    workspaceId,
+  );
 }
 
 // ---------- Sessions ----------
@@ -282,7 +333,7 @@ export async function finishSession(
   elapsedMs: number,
 ): Promise<void> {
   const now = Date.now();
-  await db.withTransactionAsync(async () => {
+  await inTransaction(db, async () => {
     await db.runAsync(
       'UPDATE sessions SET responses_json = ?, summary_json = ?, score = ?, max_score = ?, elapsed_ms = ?, finished_at = ? WHERE id = ?',
       JSON.stringify(responses), JSON.stringify(summary), summary.total_marks, summary.max_marks, Math.round(elapsedMs), now, session.id,

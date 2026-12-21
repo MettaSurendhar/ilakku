@@ -1,0 +1,143 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Alert } from 'react-native';
+import { pickAndRestore, shareBackup } from '../data/backup';
+import { deleteWorkspace, getWorkspace, listProfiles, type StoredProfile, type Workspace } from '../data/repo';
+import { checkServer, serverUrl } from '../data/server';
+import { profileTotals } from '../domain/profile';
+import { useSettings } from '../state/settings';
+import { Body, Button, Card, Chip, Field, H2, ListRow, Notice, Row, RowGroup, Screen, SectionTitle } from '../ui/kit';
+import { speak } from '../voice/speech';
+
+const RATES = [
+  { v: 0.8, label: 'Slow' },
+  { v: 1, label: 'Normal' },
+  { v: 1.2, label: 'Fast' },
+  { v: 1.4, label: 'Faster' },
+];
+
+export default function SettingsScreen() {
+  const { workspace } = useLocalSearchParams<{ workspace?: string }>();
+  const db = useSQLiteContext();
+  const { settings, update } = useSettings();
+  const [ws, setWs] = useState<Workspace | null>(null);
+  const [profiles, setProfiles] = useState<StoredProfile[]>([]);
+  const [server, setServerState] = useState<{ ok: boolean; text: string } | null>(null);
+  const [advanced, setAdvanced] = useState(false);
+  const [url, setUrl] = useState(settings.serverUrl ?? '');
+  const [token, setToken] = useState(settings.serverToken ?? '');
+  const [busy, setBusy] = useState<'save' | 'restore' | null>(null);
+
+  useEffect(() => {
+    if (!workspace) return;
+    getWorkspace(db, workspace).then(setWs);
+    listProfiles(db, workspace).then(setProfiles);
+  }, [db, workspace]);
+
+  const test = useCallback(() => {
+    setServerState(null);
+    checkServer().then(
+      (h) => setServerState({ ok: true, text: h.ai ? 'Connected. Imports, AI and voice answers are ready.' : 'Connected, but it has no Groq key. Only books can be imported.' }),
+      (e) => setServerState({ ok: false, text: e.message }),
+    );
+  }, []);
+  useEffect(test, [test, settings.serverUrl, settings.serverToken]);
+
+  const run = async (what: 'save' | 'restore') => {
+    setBusy(what);
+    try {
+      if (what === 'save') await shareBackup(db);
+      else {
+        const n = await pickAndRestore(db);
+        if (n !== null) Alert.alert(n ? 'Backup restored' : 'Nothing new to restore', n ? `${n} workspace${n === 1 ? '' : 's'} added.` : 'Every workspace in this backup is already on this phone.');
+      }
+    } catch (e) {
+      Alert.alert(what === 'save' ? 'The backup could not be made' : 'The backup could not be restored', e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const confirmDelete = () =>
+    ws &&
+    Alert.alert(`Delete “${ws.name}”?`, 'Its questions, files, tests and progress will be removed from this phone. This can’t be undone.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          await deleteWorkspace(db, ws.id);
+          router.dismissTo('/');
+        },
+      },
+    ]);
+
+  return (
+    <Screen>
+      {profiles.length > 0 && (
+        <>
+          <SectionTitle title="Exam pattern" />
+          <RowGroup>
+            {profiles.map((p) => {
+              const t = profileTotals(p.profile);
+              return (
+                <ListRow
+                  key={p.id}
+                  icon="options-outline"
+                  title={p.profile.paper}
+                  detail={`${t.questions} questions, ${t.marks} marks, ${p.profile.duration_min} min${p.edited ? ' · edited' : ''}`}
+                  onPress={() => router.push(`/workspace/${p.workspace_id}/profile/${p.id}`)}
+                />
+              );
+            })}
+          </RowGroup>
+        </>
+      )}
+
+      <Card>
+        <H2>Reading voice</H2>
+        <Row>
+          {RATES.map((r) => (
+            <Chip
+              key={r.v}
+              label={r.label}
+              selected={settings.voiceRate === r.v}
+              onPress={() => {
+                update({ voiceRate: r.v });
+                speak('This is how questions will sound.', { rate: r.v });
+              }}
+            />
+          ))}
+        </Row>
+        <Body muted>Tamil needs a Tamil voice on your phone. If you hear nothing, install one in the phone’s text-to-speech settings.</Body>
+      </Card>
+
+      <Card>
+        <H2>Import and AI server</H2>
+        <Notice tone={server ? (server.ok ? 'success' : 'warn') : 'neutral'}>{server?.text ?? 'Checking the connection…'}</Notice>
+        <Body muted>Studying, reading, search and listening work without it.</Body>
+        <Row>
+          <Button title="Check again" kind="secondary" onPress={test} />
+          <Button title={advanced ? 'Hide address' : 'Change address'} kind="ghost" onPress={() => setAdvanced(!advanced)} />
+        </Row>
+        {advanced && (
+          <>
+            <Field label="Server address" value={url} onChangeText={setUrl} autoCapitalize="none" autoCorrect={false} keyboardType="url" placeholder={serverUrl() ?? 'https://'} hint="Leave empty to use the computer running Expo." />
+            <Field label="Access token" value={token} onChangeText={setToken} autoCapitalize="none" autoCorrect={false} secureTextEntry />
+            <Button title="Save address" onPress={() => update({ serverUrl: url.trim() || null, serverToken: token.trim() || null })} />
+          </>
+        )}
+      </Card>
+
+      <Card>
+        <H2>Backup</H2>
+        <Body muted>Everything is stored only on this phone. Save a copy to Drive, email or your computer before you change phones.</Body>
+        <Button title="Save a backup" icon="share-outline" kind="secondary" loading={busy === 'save'} disabled={!!busy} onPress={() => run('save')} />
+        <Button title="Restore from a backup" icon="download-outline" kind="ghost" loading={busy === 'restore'} disabled={!!busy} onPress={() => run('restore')} />
+      </Card>
+
+      {ws && <Button title="Delete this workspace" kind="danger" onPress={confirmDelete} />}
+    </Screen>
+  );
+}

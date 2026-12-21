@@ -78,6 +78,18 @@ export interface Citation {
   excerpt?: string;
   url?: string;
   date?: string;
+  /** Imported file this comes from; the locator page opens in the reader. */
+  document_id?: string;
+  page?: number;
+}
+
+/** An AI explanation kept with the question. */
+export interface AiExplanation {
+  text: string;
+  /** Pages of the user's own books it relied on. Empty when it came from general knowledge. */
+  citations: { document_id: string; title: string; page: number }[];
+  /** The AI doubts the official answer. */
+  key_doubt?: boolean;
 }
 
 export interface QuestionSource {
@@ -86,6 +98,9 @@ export interface QuestionSource {
   paper_label?: string;
   year?: number;
   q_no?: number;
+  /** Imported file and page the question was read from. */
+  document_id?: string;
+  page?: number;
 }
 
 /** One appearance of a question in a paper; repeated questions have several. */
@@ -115,6 +130,13 @@ export interface Question {
   difficulty: Difficulty;
   explanation?: string;
   citation?: Citation;
+  ai_explanation?: AiExplanation;
+  /** Marks printed for a written-answer question. */
+  marks?: number;
+  /** The import may have misread it, so a key is not applied until a person has checked it. */
+  doubtful?: boolean;
+  /** When the user saved it for later; filled from the bank. */
+  saved_at?: number;
 }
 
 export interface Response {
@@ -145,7 +167,7 @@ export interface QuestionResult {
   counted: boolean;
 }
 
-export type PaperMode = 'topic_quiz' | 'mixed_quiz' | 'full_mock' | 'year_paper';
+export type PaperMode = 'topic_quiz' | 'mixed_quiz' | 'full_mock' | 'year_paper' | 'custom';
 
 export interface PaperItem {
   question_id: string;

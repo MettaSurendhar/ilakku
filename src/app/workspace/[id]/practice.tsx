@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert } from 'react-native';
@@ -6,28 +6,29 @@ import { buildPaper, listPaperLabels, listSubjects } from '../../../domain/paper
 import { profileTotals, sectionFor } from '../../../domain/profile';
 import type { Difficulty, PaperMode, Question } from '../../../domain/types';
 import { createSession, listProfiles, listQuestions, type StoredProfile } from '../../../data/repo';
-import { Body, Button, Card, Chip, H1, H2, Loading, Row, Screen } from '../../../ui/kit';
+import { Body, Button, Card, Chip, colors, H2, Loading, Row, Screen } from '../../../ui/kit';
 
 const MODES: { mode: PaperMode; label: string; hint: string }[] = [
-  { mode: 'topic_quiz', label: 'Topic quiz', hint: 'One subject, your choice of level.' },
+  { mode: 'topic_quiz', label: 'Quick quiz', hint: 'One subject, your choice of level and length.' },
   { mode: 'mixed_quiz', label: 'Mixed quiz', hint: 'Questions across every subject in the pattern.' },
-  { mode: 'year_paper', label: 'Paper-wise', hint: 'Attempt one previous-year paper in its original order.' },
+  { mode: 'year_paper', label: 'Previous-year papers', hint: 'One previous-year paper, in its original order.' },
   { mode: 'full_mock', label: 'Full mock', hint: 'The full pattern: sections, counts, time and marking.' },
 ];
 const LEVELS: (Difficulty | 'any')[] = ['any', 'easy', 'medium', 'hard'];
 const COUNTS = [5, 10, 20, 50];
 
 export default function Practice() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, paper: wanted, subject: wantedSubject, mode: wantedMode } = useLocalSearchParams<{ id: string; paper?: string; subject?: string; mode?: PaperMode }>();
   const db = useSQLiteContext();
+  const preset = !!(wanted || wantedMode);
   const [profiles, setProfiles] = useState<StoredProfile[] | null>(null);
   const [pool, setPool] = useState<Question[]>([]);
   const [profileId, setProfileId] = useState<string | null>(null);
-  const [mode, setMode] = useState<PaperMode>('topic_quiz');
-  const [subject, setSubject] = useState<string | null>(null);
+  const [mode, setMode] = useState<PaperMode>(wanted ? 'year_paper' : (wantedMode ?? 'topic_quiz'));
+  const [subject, setSubject] = useState<string | null>(wantedSubject ?? null);
   const [level, setLevel] = useState<Difficulty | 'any'>('any');
   const [count, setCount] = useState(10);
-  const [paperLabel, setPaperLabel] = useState<string | null>(null);
+  const [paperLabel, setPaperLabel] = useState<string | null>(wanted ?? null);
   const [starting, setStarting] = useState(false);
 
   useEffect(() => {
@@ -45,9 +46,10 @@ export default function Practice() {
   const labels = useMemo(() => listPaperLabels(fitting), [fitting]);
 
   useEffect(() => {
+    if (!profiles) return;
     if (subject && !subjects.includes(subject)) setSubject(null);
     if (!subject && subjects.length) setSubject(subjects[0]);
-  }, [subjects, subject]);
+  }, [profiles, subjects, subject]);
   useEffect(() => {
     if (!paperLabel && labels.length) setPaperLabel(labels[0]);
   }, [labels, paperLabel]);
@@ -98,8 +100,6 @@ export default function Practice() {
 
   return (
     <Screen>
-      <H1>Start practice</H1>
-
       {profiles.length > 1 && (
         <Card>
           <H2>Paper</H2>
@@ -111,19 +111,20 @@ export default function Practice() {
         </Card>
       )}
 
-      <Card>
+      <Stack.Screen options={{ title: MODES.find((m) => m.mode === mode)?.label ?? 'Practice' }} />
+      {preset ? <Body muted>{MODES.find((m) => m.mode === mode)?.hint}</Body> : <Card>
         <H2>Mode</H2>
         {MODES.map((m) => (
           <Card
             key={m.mode}
             onPress={() => setMode(m.mode)}
-            style={m.mode === mode ? { borderWidth: 2, borderColor: '#1F5EFF' } : undefined}
+            style={m.mode === mode ? { borderWidth: 2, borderColor: colors.primary } : undefined}
           >
             <Body style={{ fontWeight: '600' }}>{m.label}</Body>
             <Body muted>{m.hint}</Body>
           </Card>
         ))}
-      </Card>
+      </Card>}
 
       {mode === 'topic_quiz' && (
         <Card>
