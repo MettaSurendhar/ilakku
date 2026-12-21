@@ -247,6 +247,50 @@ export const SEED_PROFILES: ExamProfile[] = [
   },
 ];
 
+// Bank prelims share one structure. Each section also has its own 20-minute limit in the
+// real exam; the app times the paper as a whole.
+export const BANK_SUBJECTS = ['English Language', 'Quantitative Aptitude', 'Reasoning Ability'];
+
+function bankPrelims(key: string, exam_id: string, exam_name: string): ExamProfile {
+  const section = (id: string, subject: string, count: number) => ({
+    id, name: subject, type: 'mcq_single' as const, count, marks_per_q: 1, negative_fraction: 0.25, options: 5, subjects: [subject],
+    note: 'Has its own 20-minute limit in the real exam.',
+  });
+  return {
+    key, exam_id, exam_name, stage: 'prelims', paper: 'Preliminary exam', duration_min: 60,
+    sections: [section('english', BANK_SUBJECTS[0], 30), section('quant', BANK_SUBJECTS[1], 35), section('reasoning', BANK_SUBJECTS[2], 35)],
+    languages: ['en', 'hi'],
+    syllabus: [
+      { subject: BANK_SUBJECTS[0], units: ['Reading comprehension', 'Cloze test', 'Error spotting', 'Para jumbles', 'Fillers'] },
+      { subject: BANK_SUBJECTS[1], units: ['Simplification', 'Number series', 'Data interpretation', 'Arithmetic', 'Quadratic equations'] },
+      { subject: BANK_SUBJECTS[2], units: ['Puzzles and seating', 'Syllogism', 'Inequality', 'Coding-decoding', 'Blood relations', 'Direction sense'] },
+    ],
+    source: {
+      note: 'Usual pattern: 100 questions, 100 marks, 60 minutes (20 per section), a quarter mark off per wrong answer. Check the current notification; patterns and cut-offs change each year.',
+      verified: false,
+    },
+  };
+}
+
+SEED_PROFILES.push(
+  bankPrelims('ibps_po_prelims', 'ibps_po', 'IBPS PO'),
+  bankPrelims('ibps_clerk_prelims', 'ibps_clerk', 'IBPS Clerk'),
+  bankPrelims('sbi_po_prelims', 'sbi_po', 'SBI PO'),
+  bankPrelims('sbi_clerk_prelims', 'sbi_clerk', 'SBI Clerk'),
+  {
+    key: 'custom_blank',
+    exam_id: 'custom',
+    exam_name: 'My exam',
+    stage: 'written',
+    paper: 'Main paper',
+    duration_min: 60,
+    sections: [{ id: 'section_1', name: 'Section 1', type: 'mcq_single', count: 50, marks_per_q: 1, negative_fraction: 0, options: 4, subjects: ['General'] }],
+    languages: ['en'],
+    syllabus: [],
+    source: { note: 'Your own pattern. Edit it to match the exam.', verified: false },
+  },
+);
+
 export function getSeedProfile(key: string): ExamProfile | undefined {
   return SEED_PROFILES.find((p) => p.key === key);
 }

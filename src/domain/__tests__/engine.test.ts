@@ -285,3 +285,22 @@ describe('TNPSC Group 4 2025 paper', () => {
     expect(summarise(paper, byId, answers, g4)).toMatchObject({ total_marks: 300, max_marks: 300, qualifying: { passed: true, exact: true } });
   });
 });
+
+describe('bank and custom exams', () => {
+  test('bank prelims: 100 questions, 100 marks, a quarter off, five options', () => {
+    const p = getSeedProfile('ibps_po_prelims')!;
+    expect(validateProfile(p)).toEqual([]);
+    expect(profileTotals(p)).toEqual({ questions: 100, marks: 100 });
+    expect(p.sections.map((s) => [s.count, s.options, s.negative_fraction])).toEqual([[30, 5, 0.25], [35, 5, 0.25], [35, 5, 0.25]]);
+    const wrong = scoreQuestion(q({ subject: 'Quantitative Aptitude', options: ['a', 'b', 'c', 'd', 'e'], correct_options: [4] }), { selected: [0] }, p.sections[1], p);
+    expect(wrong.marks).toBe(-0.25);
+  });
+  test('words in a description find the exam', () => {
+    expect(matchExam('IBPS PO 2027 prelims')[0]?.examId).toBe('ibps_po');
+    expect(matchExam('SBI clerk junior associate')[0]?.examId).toBe('sbi_clerk');
+    expect(matchExam('SSC CGL')[0]?.examId).toBe('custom');
+  });
+  test('every registry exam has its profiles', () => {
+    for (const e of EXAM_REGISTRY) for (const st of e.stages) for (const k of st.profileKeys) expect(validateProfile(getSeedProfile(k)!)).toEqual([]);
+  });
+});

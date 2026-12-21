@@ -15,7 +15,7 @@ export interface RegistryStage {
 export interface RegistryExam {
   id: string;
   name: string;
-  body: 'UPSC' | 'TNPSC';
+  body: 'UPSC' | 'TNPSC' | 'Banking' | 'Other';
   aliases: string[];
   stages: RegistryStage[];
 }
@@ -69,6 +69,31 @@ export const EXAM_REGISTRY: RegistryExam[] = [
     stages: [{ stage: 'written', label: 'Written exam', profileKeys: ['tnpsc_g4_written'] }],
   },
 ];
+
+const bank = (id: string, name: string, aliases: string[]): RegistryExam => ({
+  id,
+  name,
+  body: 'Banking',
+  aliases,
+  stages: [
+    { stage: 'prelims', label: 'Prelims', profileKeys: [`${id}_prelims`] },
+    { stage: 'mains', label: 'Mains', profileKeys: [], pendingNote: 'Mains is not set up yet. Practise prelims now, or build the mains pattern in an “Other exam” workspace.' },
+  ],
+});
+
+EXAM_REGISTRY.push(
+  bank('ibps_po', 'IBPS PO', ['ibps po', 'ibps probationary officer', 'probationary officer', 'bank po']),
+  bank('ibps_clerk', 'IBPS Clerk', ['ibps clerk', 'bank clerk', 'clerk']),
+  bank('sbi_po', 'SBI PO', ['sbi po', 'sbi probationary officer']),
+  bank('sbi_clerk', 'SBI Clerk', ['sbi clerk', 'junior associate', 'sbi ja']),
+  {
+    id: 'custom',
+    name: 'Other exam',
+    body: 'Other',
+    aliases: ['custom', 'other exam', 'ssc', 'rrb', 'railway', 'state psc'],
+    stages: [{ stage: 'written', label: 'Exam', profileKeys: ['custom_blank'] }],
+  },
+);
 
 export function getExam(id: string): RegistryExam | undefined {
   return EXAM_REGISTRY.find((e) => e.id === id);

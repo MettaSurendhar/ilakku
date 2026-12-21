@@ -6,8 +6,8 @@ import { chooseSubject, profileTotals, subjectChoices } from '../../domain/profi
 import { EXAM_REGISTRY, getExam, matchExam } from '../../domain/registry';
 import type { Stage } from '../../domain/types';
 import { getSeedProfile } from '../../data/seed/profiles';
-import { createWorkspace } from '../../data/repo';
-import { Body, Button, Card, Chip, Field, H1, H2, Pill, Row, Screen, useColors } from '../../ui/kit';
+import { createWorkspace, listProfiles } from '../../data/repo';
+import { Body, Button, Card, Chip, Field, H1, H2, Icon, ListRow, Pill, Row, RowGroup, Screen, SectionTitle, useColors } from '../../ui/kit';
 
 type Step = 'details' | 'exam' | 'stage' | 'review';
 
@@ -21,6 +21,7 @@ export default function NewWorkspace() {
   const [stages, setStages] = useState<Stage[]>([]);
   const [language, setLanguage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [filter, setFilter] = useState('');
 
   const suggestions = useMemo(() => matchExam(`${name} ${description}`), [name, description]);
   const exam = examId ? getExam(examId) : undefined;
@@ -69,6 +70,11 @@ export default function NewWorkspace() {
       });
       router.dismiss();
       router.push(`/workspace/${id}`);
+      // An exam of one's own starts with its pattern, since it has no built-in one.
+      if (exam.id === 'custom') {
+        const [p] = await listProfiles(db, id);
+        if (p) router.push(`/workspace/${id}/profile/${p.id}`);
+      }
     } catch (e) {
       setSaving(false);
       Alert.alert('Could not create the workspace', String(e));
@@ -94,29 +100,36 @@ export default function NewWorkspace() {
   }
 
   if (step === 'exam') {
-    const suggested = new Set(suggestions.slice(0, 1).map((s) => s.examId));
+    const suggested = suggestions[0]?.examId;
+    const q = filter.trim().toLowerCase();
+    const shown = EXAM_REGISTRY.filter((e) => !q || `${e.name} ${e.body} ${e.aliases.join(' ')}`.toLowerCase().includes(q));
     return (
       <Screen>
         <H1>Which exam?</H1>
-        <Body muted>
-          {suggestions.length
-            ? 'Suggested from your description.'
-            : 'Pick one.'}
-        </Body>
-        {EXAM_REGISTRY.map((e) => (
-          <Card
-            key={e.id}
-            onPress={() => setExamId(e.id)}
-            style={examId === e.id ? { borderColor: colors.primary, borderWidth: 2 } : undefined}
-          >
-            <Row>
-              <H2>{e.name}</H2>
-              {suggested.has(e.id) && <Pill text="Suggested" tone="primary" />}
-            </Row>
-            <Body muted>{e.stages.map((s) => s.label).join(' · ')}</Body>
-          </Card>
-        ))}
-        
+        <Field label="" value={filter} onChangeText={setFilter} placeholder="Search exams" accessibilityLabel="Search exams" autoCorrect={false} />
+        {(['UPSC', 'TNPSC', 'Banking', 'Other'] as const).map((body) => {
+          const list = shown.filter((e) => e.body === body);
+          if (!list.length) return null;
+          return (
+            <React.Fragment key={body}>
+              <SectionTitle title={body === 'Other' ? 'Not listed?' : body} />
+              <RowGroup>
+                {list.map((e) => (
+                  <ListRow
+                    key={e.id}
+                    icon={body === 'Banking' ? 'business-outline' : body === 'Other' ? 'create-outline' : 'school-outline'}
+                    title={e.name}
+                    tone={examId === e.id ? 'primary' : 'neutral'}
+                    detail={e.id === suggested ? 'Suggested' : body === 'Other' ? 'Set your own pattern' : e.stages.map((st) => st.label).join(' · ')}
+                    onPress={() => setExamId(e.id)}
+                    right={<Icon name={examId === e.id ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={examId === e.id ? colors.primary : colors.border} />}
+                  />
+                ))}
+              </RowGroup>
+            </React.Fragment>
+          );
+        })}
+        {!shown.length && <Body muted>No match. Choose “Other exam” to set your own.</Body>}
         <Row>
           <Button title="Back" kind="secondary" onPress={() => setStep('details')} style={{ flex: 1 }} />
           <Button title="Next" onPress={goToStage} disabled={!exam} style={{ flex: 1 }} />

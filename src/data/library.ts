@@ -186,7 +186,7 @@ export async function applyKey(db: SQLiteDatabase, doc: LibraryDoc, key: AnswerK
   await inTransaction(db, async () => {
     for (const { q, n } of paper) {
       const letters = key.answers[n];
-      const correct = letters?.split('').map((c) => 'ABCD'.indexOf(c)).filter((i) => i >= 0 && i < (q.options?.length ?? 0));
+      const correct = letters?.split('').map((c) => 'ABCDE'.indexOf(c)).filter((i) => i >= 0 && i < (q.options?.length ?? 0));
       if (!correct?.length || q.type !== 'mcq_single' || q.doubtful) continue;
       await updateQuestion(db, {
         ...q,

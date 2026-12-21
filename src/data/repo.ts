@@ -66,10 +66,12 @@ export async function createWorkspace(
     for (const key of input.profileKeys) {
       const seed = getSeedProfile(key);
       if (!seed) continue;
-      const profile = input.subjectChoice ? chooseSubject(seed, input.subjectChoice) : seed;
+      const chosen = input.subjectChoice ? chooseSubject(seed, input.subjectChoice) : seed;
+      const custom = seed.exam_id === 'custom';
+      const profile = custom ? { ...chosen, exam_name: input.name } : chosen;
       await db.runAsync(
-        'INSERT INTO exam_profiles (id, workspace_id, profile_key, stage, profile_json) VALUES (?, ?, ?, ?, ?)',
-        newId('pf_'), id, key, profile.stage, JSON.stringify(profile),
+        'INSERT INTO exam_profiles (id, workspace_id, profile_key, stage, profile_json, edited) VALUES (?, ?, ?, ?, ?, ?)',
+        newId('pf_'), id, key, profile.stage, JSON.stringify(profile), custom ? 1 : 0,
       );
     }
   });

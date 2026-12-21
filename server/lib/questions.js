@@ -13,7 +13,7 @@ const QUESTIONS = obj({
 const rules = (lang, where) => `Transcribe every exam question exactly as printed. Rules:
 - If a question is printed in both English and Tamil, give only the ${lang} version.
 - page: ${where}
-- options: the choices (A), (B), (C), (D) in order, without their letters. Leave out "Answer not known". Use [] when the question has no choices and needs a written answer.
+- options: the choices (A), (B), (C), (D) and (E) if printed, in order, without their letters. Leave out "Answer not known". Use [] when the question has no choices and needs a written answer.
 - For match tables, put both columns in stem on separate lines and write each option as "(a)-1, (b)-2, (c)-3, (d)-4".
 - If questions share a passage, repeat the passage at the start of each one's stem.
 - Write every blank as exactly ____ (four underscores), however long it is printed.
@@ -161,15 +161,15 @@ export async function labelQuestions(questions, subjects, { signal } = {}) {
 /** "B" → "B", "b/c" → "BC", "ALL" → "ABCD"; undefined when the key gives no answer. */
 export function normaliseKey(raw) {
   const s = raw.toUpperCase().replace(/\s/g, '');
-  if (/^(ALL|\*|BONUS)$/.test(s)) return 'ABCD';
-  const found = [...new Set(s.match(/[A-D]/g) ?? [])].sort().join('');
-  return /^[A-D]([/,&]?[A-D])*$/.test(s) ? found : undefined;
+  if (/^(ALL|\*|BONUS)$/.test(s)) return 'ABCDE';
+  const found = [...new Set(s.match(/[A-E]/g) ?? [])].sort().join('');
+  return /^[A-E]([/,&]?[A-E])*$/.test(s) ? found : undefined;
 }
 
 /** Picks "12 B" pairs out of a key's text. */
 export function parseKey(text) {
   const answers = {};
-  for (const [, n, a] of text.matchAll(/(?<![\d.])(\d{1,3})\s*[.):\-–]?\s*\(?((?:[A-D](?:\s*[/,&]\s*[A-D])*|ALL|BONUS|\*))\)?(?![A-Za-z])/g)) {
+  for (const [, n, a] of text.matchAll(/(?<![\d.])(\d{1,3})\s*[.):\-–]?\s*\(?((?:[A-E](?:\s*[/,&]\s*[A-E])*|ALL|BONUS|\*))\)?(?![A-Za-z])/g)) {
     const key = normaliseKey(a);
     if (key && !(n in answers)) answers[n] = key;
   }

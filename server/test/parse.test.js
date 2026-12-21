@@ -8,9 +8,10 @@ import { cleanQuestion, findPage, flagDoubtful, looksGarbled, share, looksComple
 test('answer keys', () => {
   assert.equal(normaliseKey('B'), 'B');
   assert.equal(normaliseKey('C/B'), 'BC');
-  assert.equal(normaliseKey('ALL'), 'ABCD');
+  assert.equal(normaliseKey('ALL'), 'ABCDE');
+  assert.equal(normaliseKey('E'), 'E');
   assert.equal(normaliseKey('X'), undefined);
-  assert.deepEqual(parseKey('1 D 41 B 81 B\n2 D 42 A/C\n3. (C)\n107 ALL'), { 1: 'D', 2: 'D', 3: 'C', 41: 'B', 42: 'AC', 81: 'B', 107: 'ABCD' });
+  assert.deepEqual(parseKey('1 D 41 B 81 B\n2 D 42 A/C\n3. (C)\n107 ALL'), { 1: 'D', 2: 'D', 3: 'C', 41: 'B', 42: 'AC', 81: 'B', 107: 'ABCDE' });
   assert.deepEqual(parseKey('DOE: 12.07.2025 Marks: 300 Subject Code: 004 Answer'), {});
   const run = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [i + 1, 'A']));
   assert.equal(looksComplete(run), true);
