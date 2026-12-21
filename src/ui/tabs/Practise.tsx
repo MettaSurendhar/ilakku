@@ -27,6 +27,8 @@ export default function Practise() {
   const labels = useMemo(() => listPaperLabels(questions), [questions]);
   const unfinished = sessions.find((s) => !s.finished_at);
   const importing = docs.filter((d) => d.status === 'importing' || d.status === 'paused');
+  // The sample set uses TNPSC subjects, so it only fits TNPSC and UPSC patterns.
+  const samplesFit = /^(tnpsc|upsc)_/.test(ws.exam_id);
   const canLoadPaper = ws.exam_id === 'tnpsc_g4' && !labels.includes(G4_2025_LABEL);
   const hasMains = !!getExam(ws.exam_id)?.stages.some((s) => s.stage === 'mains');
   const go = (params: Record<string, string>) => router.push({ pathname: '/workspace/[id]/practice', params: { id: ws.id, ...params } });
@@ -60,7 +62,7 @@ export default function Practise() {
           <EmptyState icon="albums-outline" title="Add your first questions" text="Import a paper, or start with a ready set.">
             {canLoadPaper && <Button title="Use the 2025 Group 4 paper" icon="document-text-outline" loading={loading} onPress={() => load(G4_2025_QUESTIONS)} />}
             <Button title="Import my own paper" icon="add" kind={canLoadPaper ? 'secondary' : 'primary'} onPress={() => router.push(`/workspace/${ws.id}/import`)} />
-            <Button title="Try 39 sample questions" kind="ghost" disabled={loading} onPress={() => load(SAMPLE_QUESTIONS)} />
+            {samplesFit && <Button title="Try 39 sample questions" kind="ghost" disabled={loading} onPress={() => load(SAMPLE_QUESTIONS)} />}
           </EmptyState>
         </Card>
       </Screen>

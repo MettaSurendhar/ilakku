@@ -190,7 +190,7 @@ export default function Practice() {
             <H2>Take it by voice</H2>
             <Body muted>Hear each question, answer aloud</Body>
           </View>
-          <Switch value={byVoice} onValueChange={setByVoice} accessibilityLabel="Take it by voice" />
+          <Switch trackColor={{ true: colors.primary, false: colors.border }} thumbColor={colors.card} value={byVoice} onValueChange={setByVoice} accessibilityLabel="Take it by voice" />
         </Row>
       </Card>
       <Button

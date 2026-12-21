@@ -6,7 +6,7 @@ import { getProfile, resetProfile, saveProfile } from '../../../../data/repo';
 import { getSeedProfile } from '../../../../data/seed/profiles';
 import { chooseSubject, chosenSubject, profileTotals, validateProfile } from '../../../../domain/profile';
 import type { ExamProfile, SectionRule } from '../../../../domain/types';
-import { Body, Button, Card, Chip, Field, H1, H2, IconButton, Loading, Notice, Pill, Row, Screen, space } from '../../../../ui/kit';
+import { Body, Button, Card, Chip, Field, H1, H2, IconButton, Loading, Notice, Pill, Row, Screen, space, useColors } from '../../../../ui/kit';
 
 // Numbers are edited as text so that partial input such as "1." does not jump.
 interface SectionDraft {
@@ -89,6 +89,7 @@ function applyDraft(profile: ExamProfile, d: Draft): ExamProfile {
 }
 
 export default function ProfileScreen() {
+  const colors = useColors();
   const { profileId } = useLocalSearchParams<{ id: string; profileId: string }>();
   const db = useSQLiteContext();
   const [profile, setProfile] = useState<ExamProfile | null>(null);
@@ -178,7 +179,7 @@ export default function ProfileScreen() {
         <Field label="Time (minutes)" keyboardType="number-pad" value={draft.duration} onChangeText={(v) => set({ duration: v })} />
         <Row style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
           <Body style={{ flex: 1 }}>“Answer not known” option</Body>
-          <Switch value={draft.notKnown} onValueChange={(v) => set({ notKnown: v })} accessibilityLabel="Answer not known option" />
+          <Switch trackColor={{ true: colors.primary, false: colors.border }} thumbColor={colors.card} value={draft.notKnown} onValueChange={(v) => set({ notKnown: v })} accessibilityLabel="Answer not known option" />
         </Row>
         <Body>Pass mark</Body>
         <Row>
