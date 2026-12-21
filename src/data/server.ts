@@ -1,5 +1,4 @@
 import Constants from 'expo-constants';
-import { File } from 'expo-file-system';
 import type { Difficulty } from '../domain/types';
 import type { AnswerKey, DocKind } from './library';
 
@@ -92,6 +91,27 @@ export interface ServerJob {
   keys: AnswerKey[];
 }
 
+/**
+ * Sends a file as a form, with progress. This works in every React Native
+ * version, unlike File.upload, which older Expo Go apps do not have.
+ */
+function sendFile(url: string, uri: string, name: string, onProgress?: (share: number) => void): Promise<{ status: number; body: string }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', url);
+    xhr.setRequestHeader('Authorization', headers().Authorization);
+    xhr.timeout = 10 * 60_000;
+    if (onProgress) xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
+    xhr.onload = () => resolve({ status: xhr.status, body: xhr.responseText });
+    xhr.onerror = () => reject(new ServerError('The upload stopped. Check that the phone and computer are on the same Wi-Fi, then try again.'));
+    xhr.ontimeout = () => reject(new ServerError('The upload took too long. Try a smaller file or a stronger Wi-Fi signal.'));
+    const form = new FormData();
+    // React Native reads the file from `uri` itself.
+    form.append('file', { uri, name, type: 'application/octet-stream' } as unknown as Blob);
+    xhr.send(form);
+  });
+}
+
 export async function uploadFile(
   file: { uri: string; name: string },
   opts: { kind: DocKind; lang: string; questionLang: 'eng' | 'tam'; subjects: string[] },
@@ -105,15 +125,7 @@ export async function uploadFile(
     ['kind', opts.kind], ['name', file.name], ['lang', opts.lang], ['questionLang', opts.questionLang],
     ...opts.subjects.map((s) => ['subject', s]),
   ].map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
-  let result;
-  try {
-    result = await new File(file.uri).upload(`${base}/jobs?${query}`, {
-      headers: headers(),
-      onProgress: ({ bytesSent, totalBytes }) => onProgress(totalBytes > 0 ? bytesSent / totalBytes : 0),
-    });
-  } catch {
-    throw new ServerError('The upload stopped. Check the Wi-Fi and try again.');
-  }
+  const result = await sendFile(`${base}/jobs?${query}`, file.uri, file.name, onProgress);
   return parse<ServerJob>(result.status, result.body);
 }
 
@@ -162,11 +174,6 @@ export async function transcribe(uri: string, opts: { lang?: Lang; hint?: string
   const base = serverUrl();
   if (!base) throw new ServerError(OFFLINE);
   const query = [opts.lang && `lang=${opts.lang}`, opts.hint && `hint=${encodeURIComponent(opts.hint)}`].filter(Boolean).join('&');
-  let result;
-  try {
-    result = await new File(uri).upload(`${base}/voice?${query}`, { headers: headers() });
-  } catch {
-    throw new ServerError(OFFLINE);
-  }
+  const result = await sendFile(`${base}/voice?${query}`, uri, 'speech.m4a');
   return parse<{ text: string }>(result.status, result.body).text;
 }

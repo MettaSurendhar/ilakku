@@ -1,11 +1,13 @@
 // Import and AI server for Exam Prep. Runs on your computer during development.
 
+import busboy from 'busboy';
 import { createWriteStream } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { timingSafeEqual } from 'node:crypto';
+import fs from 'node:fs/promises';
 import { explain, generate, grade } from './lib/ai.js';
 import { FileError, SUPPORTED } from './lib/extract.js';
 import { AiError, hasKey, transcribe } from './lib/groq.js';
@@ -32,6 +34,26 @@ const limit = (max) => {
     },
   });
 };
+/**
+ * The file in a request: either the whole body, or the "file" part of a form.
+ * Phones send forms, because React Native has always supported them.
+ */
+async function saveUpload(req, to, max) {
+  if (!/^multipart\/form-data/i.test(req.headers['content-type'] ?? '')) return pipeline(req, limit(max), createWriteStream(to));
+  await new Promise((resolve, reject) => {
+    let found = false;
+    const form = busboy({ headers: req.headers, limits: { files: 1, fileSize: max } });
+    form.on('file', (_name, stream) => {
+      found = true;
+      stream.on('limit', () => reject(new HttpError(413, `This file is larger than ${Math.round(max / MB)} MB.`)));
+      pipeline(stream, createWriteStream(to)).catch(reject);
+    });
+    form.on('error', reject);
+    form.on('close', () => (found ? resolve() : reject(new HttpError(400, 'No file was sent.'))));
+    req.pipe(form);
+  });
+}
+
 async function body(req, max) {
   const chunks = [];
   await pipeline(req, limit(max), async (src) => {
@@ -70,7 +92,7 @@ async function route(req, url) {
     if (kind === 'paper' && !hasKey()) throw new HttpError(503, 'Question papers need a Groq key. Add GROQ_API_KEY to .env.local and restart the server.');
     const up = await newUpload();
     try {
-      await pipeline(req, limit(200 * MB), createWriteStream(up.file));
+      await saveUpload(req, up.file, 200 * MB);
     } catch (e) {
       await deleteJob(up.id);
       throw e;
@@ -96,7 +118,14 @@ async function route(req, url) {
     if (run) return run(await json(req));
   }
   if (at === 'POST /voice') {
-    const audio = await body(req, 20 * MB);
+    const up = await newUpload();
+    let audio;
+    try {
+      await saveUpload(req, up.file, 20 * MB);
+      audio = await fs.readFile(up.file);
+    } finally {
+      await deleteJob(up.id);
+    }
     if (!audio.length) throw new HttpError(400, 'Nothing was recorded.');
     const language = { eng: 'en', tam: 'ta' }[q.get('lang')];
     return { text: await transcribe(audio, { filename: 'speech.m4a', language, prompt: q.get('hint') ?? undefined }) };
