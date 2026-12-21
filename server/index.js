@@ -40,18 +40,21 @@ const limit = (max) => {
  */
 async function saveUpload(req, to, max) {
   if (!/^multipart\/form-data/i.test(req.headers['content-type'] ?? '')) return pipeline(req, limit(max), createWriteStream(to));
+  let written;
   await new Promise((resolve, reject) => {
-    let found = false;
     const form = busboy({ headers: req.headers, limits: { files: 1, fileSize: max } });
     form.on('file', (_name, stream) => {
-      found = true;
       stream.on('limit', () => reject(new HttpError(413, `This file is larger than ${Math.round(max / MB)} MB.`)));
-      pipeline(stream, createWriteStream(to)).catch(reject);
+      written = pipeline(stream, createWriteStream(to));
+      written.catch(reject);
     });
     form.on('error', reject);
-    form.on('close', () => (found ? resolve() : reject(new HttpError(400, 'No file was sent.'))));
+    form.on('close', resolve);
     req.pipe(form);
   });
+  if (!written) throw new HttpError(400, 'No file was sent.');
+  // The form can end before the file has reached the disk.
+  await written;
 }
 
 async function body(req, max) {
