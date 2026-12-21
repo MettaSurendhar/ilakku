@@ -12,7 +12,7 @@ cp .env.example .env.local   # then put your Groq key in .env.local
 npm run dev                  # starts the import server and Expo; scan the QR code with Expo Go
 ```
 
-The phone and the computer must be on the same Wi-Fi. Expo SDK 58 asks for Node 22.13 or newer.
+The phone and the computer must be on the same Wi-Fi. Use Node 22.13 or newer (`.nvmrc` pins 26).
 
 ```bash
 npm test                # app logic
