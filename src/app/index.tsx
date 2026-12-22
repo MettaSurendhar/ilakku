@@ -59,7 +59,7 @@ export default function WorkspaceList() {
             {(shown ?? []).map((w) => (
               <ListRow
                 key={w.id}
-                icon="school-outline"
+                icon={{ Banking: 'business-outline', Other: 'create-outline' }[getExam(w.exam_id)?.body ?? ''] as 'business-outline' | undefined ?? 'school-outline'}
                 title={w.name}
                 detail={`${getExam(w.exam_id)?.name ?? w.exam_id}\n${w.questions} questions · ${w.sessions} ${w.sessions === 1 ? 'test' : 'tests'} taken`}
                 onPress={() => router.push(`/workspace/${w.id}`)}
