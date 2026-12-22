@@ -20,12 +20,16 @@ export function setServer(url: string | null, token: string | null): void {
 
 export function serverUrl(): string | null {
   if (override.url) return override.url;
+  // Installed builds have the hosted server's address built in.
+  if (process.env.EXPO_PUBLIC_SERVER_URL) return process.env.EXPO_PUBLIC_SERVER_URL.replace(/\/+$/, '');
   const host = Constants.expoConfig?.hostUri?.split(':')[0];
   return host ? `http://${host}:${PORT}` : null;
 }
 const headers = () => ({ Authorization: `Bearer ${override.token ?? process.env.EXPO_PUBLIC_SERVER_TOKEN ?? ''}` });
 
-const OFFLINE = 'Can’t reach the import server. Start it on your computer with "npm run dev", and keep the phone on the same Wi-Fi.';
+const OFFLINE = process.env.EXPO_PUBLIC_SERVER_URL
+  ? 'Can’t reach the Ilakku server. Check your internet. If it was idle, it can take a minute to wake up.'
+  : 'Can’t reach the import server. Start it on your computer with "npm run dev", and keep the phone on the same Wi-Fi.';
 
 async function call<T>(path: string, init: RequestInit = {}, timeoutMs = 90_000): Promise<T> {
   const base = serverUrl();
@@ -60,7 +64,8 @@ function parse<T>(status: number, text: string): T {
 const post = <T>(path: string, value: unknown) =>
   call<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) });
 
-export const checkServer = () => call<{ ok: boolean; ai: boolean }>('/health', {}, 5000);
+// A free host that has gone to sleep needs time to wake, so the first check waits longer.
+export const checkServer = () => call<{ ok: boolean; ai: boolean }>('/health', {}, process.env.EXPO_PUBLIC_SERVER_URL ? 60_000 : 5000);
 
 export interface ServerQuestion {
   n: number;

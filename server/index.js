@@ -165,4 +165,4 @@ server.on('error', (e) => {
   console.error(e.code === 'EADDRINUSE' ? `Port ${PORT} is already in use. Is the server already running?` : e);
   process.exit(1);
 });
-server.listen(PORT, '0.0.0.0', () => console.log(`Import server ready on port ${PORT}${hasKey() ? '' : ' (no GROQ_API_KEY: only books can be imported)'}`));
+server.listen(PORT, '0.0.0.0', () => console.log(`Import server ready on port ${PORT}${hasKey() ? '' : ' (no Groq key: only books can be imported)'}`));

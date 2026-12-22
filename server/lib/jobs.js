@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { FileError, openFile } from './extract.js';
 import { AiError } from './groq.js';
 import { labelQuestions, readKeyPage, readQuestions } from './questions.js';
+import { loadFile, loadJobs, removeJob, saveFile, saveJob, usesDatabase } from './store.js';
 
 const DIR = path.resolve(import.meta.dirname, '../.data/jobs');
 const jobs = new Map();
@@ -14,6 +15,7 @@ const running = new Map();
 const BATCH = 3;
 
 const save = async (job) => {
+  await saveJob(job).catch((e) => console.warn('Could not save the job to the database:', e.message));
   const tmp = path.join(DIR, job.id, `job.${randomUUID()}.tmp`);
   try {
     await fs.writeFile(tmp, JSON.stringify(job));
@@ -38,6 +40,8 @@ export async function createJob(id, { kind, name, lang, questionLang, subjects }
   };
   jobs.set(id, job);
   await save(job);
+  // Keep the file too, so the job can continue after the host restarts.
+  if (usesDatabase()) await saveFile(id, await fs.readFile(path.join(DIR, id, 'source'))).catch((e) => console.warn('Could not save the file to the database:', e.message));
   start(job);
   return job;
 }
@@ -47,6 +51,7 @@ export const getJob = (id) => jobs.get(id);
 export async function deleteJob(id) {
   running.get(id)?.abort();
   jobs.delete(id);
+  await removeJob(id).catch((e) => console.warn('Could not remove the job from the database:', e.message));
   await fs.rm(path.join(DIR, id), { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 }
 
@@ -60,6 +65,20 @@ export function retryJob(job) {
 
 export async function resumeJobs() {
   await fs.mkdir(DIR, { recursive: true });
+  for (const job of await loadJobs().catch((e) => (console.warn('Could not read jobs from the database:', e.message), []))) {
+    const file = path.join(DIR, job.id, 'source');
+    const onDisk = await fs.stat(file).then(() => true, () => false);
+    if (!onDisk) {
+      const bytes = await loadFile(job.id);
+      if (!bytes) {
+        await removeJob(job.id);
+        continue;
+      }
+      await fs.mkdir(path.dirname(file), { recursive: true });
+      await fs.writeFile(file, bytes);
+      await fs.writeFile(path.join(DIR, job.id, 'job.json'), JSON.stringify(job));
+    }
+  }
   for (const id of await fs.readdir(DIR)) {
     try {
       const job = JSON.parse(await fs.readFile(path.join(DIR, id, 'job.json'), 'utf8'));
