@@ -1,6 +1,8 @@
 import { Stack } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
+import { AtkinsonHyperlegible_700Bold } from '@expo-google-fonts/atkinson-hyperlegible/700Bold';
+import { useFonts } from 'expo-font';
 import * as SystemUI from 'expo-system-ui';
 import React, { Suspense, useEffect } from 'react';
 import { useColorScheme } from 'react-native';
@@ -27,6 +29,8 @@ export default function RootLayout() {
 
 /** Follows the phone's light or dark mode, unless a theme is chosen in Settings. */
 function Themed({ children }: { children: React.ReactNode }) {
+  // The name's font, chosen so I and l look different. Text falls back to the system font while it loads.
+  useFonts({ AtkinsonHyperlegible_700Bold });
   const system = useColorScheme();
   const { settings } = useSettings();
   const scheme = settings.theme === 'system' ? (system === 'dark' ? 'dark' : 'light') : settings.theme;

@@ -41,6 +41,7 @@ export default function WorkspaceList() {
         <View style={styles.welcome}>
           <Image source={LOGO} style={styles.hero} accessibilityIgnoresInvertColors />
           <Text style={styles.title}>இலக்கு</Text>
+          <Text style={styles.latin}>Ilakku</Text>
           <Body muted style={{ textAlign: 'center' }}>Your exam. Your target.</Body>
           <Card style={{ alignSelf: 'stretch', marginTop: 16 }}>
             <Body style={{ fontWeight: '600' }}>Which exam are you preparing for?</Body>
@@ -77,8 +78,9 @@ export default function WorkspaceList() {
 const useStyles = makeStyles((colors) => ({
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   logo: { width: 30, height: 30 },
-  name: { fontSize: 20, fontWeight: '800', color: colors.primary, letterSpacing: 0.3 },
+  name: { fontSize: 22, fontFamily: 'AtkinsonHyperlegible_700Bold', color: colors.primary, letterSpacing: 0.5 },
   welcome: { alignItems: 'center', gap: 6, paddingTop: 32 },
   hero: { width: 132, height: 132, marginBottom: 8 },
   title: { fontSize: 32, fontWeight: '800', color: colors.primary },
+  latin: { fontSize: 18, fontFamily: 'AtkinsonHyperlegible_700Bold', color: colors.muted, letterSpacing: 1, marginTop: -4 },
 }));
