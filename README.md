@@ -99,8 +99,29 @@ Transcribed from TNPSC's scanned PDF, with its **final** key, which differs from
 
 Sources: [question paper](https://tnpsc.gov.in/Tentative/Document/07_2025_GENEARAL_ENGLISH_GS.pdf), [final key](https://www.tnpsc.gov.in/Document/Answerkeyfinalresult/07_2025_CCSE_IV_FINAL_ANSWER_KEY.pdf). Check TNPSC's terms before publishing an app that includes its papers.
 
+## Hosting and the APK
+
+The app keeps its data on the phone. The server is hosted so that imports, AI and voice work anywhere.
+
+| Part | Where | Free plan |
+| --- | --- | --- |
+| Server | Hugging Face Spaces (Docker) | 2 CPUs, 16 GB memory; sleeps after 48 hours idle |
+| Import jobs | Neon Postgres (`DATABASE_URL`) | 0.5 GB; jobs survive the server restarting |
+| APK | Expo EAS (`preview` profile) | Builds in the cloud and gives a download link |
+
+1. In `.env.local`, set `HF_TOKEN`, `GROQ_API_KEYS`, `DATABASE_URL`, and `SERVER_TOKEN` (long random text).
+2. Run `pip install huggingface_hub`, then `python scripts/deploy_server.py`. It prints the server address.
+3. Give the build that address and token, then build:
+
+   ```bash
+   npx eas-cli env:create --environment preview --name EXPO_PUBLIC_SERVER_URL --value https://<user>-ilakku-server.hf.space --visibility plaintext
+   npx eas-cli env:create --environment preview --name EXPO_PUBLIC_SERVER_TOKEN --value <SERVER_TOKEN> --visibility sensitive
+   npx eas-cli build -p android --profile preview
+   ```
+
+The token is inside the APK, so anyone who has the APK could use the server. That's fine for a few friends; a public release needs real sign-in.
+
 ## Before a store release
 
-- Host the server behind HTTPS with real user accounts. The development token is inside the app, so it does not protect a public server.
-- Choose the Android package name and iOS bundle identifier in `app.json`, then build with EAS.
+- Add real user accounts to the server. The shared token is inside the app, so it does not protect a public server.
 - Have a person verify the exam patterns.
