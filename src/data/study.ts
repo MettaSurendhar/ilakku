@@ -4,6 +4,7 @@ import { isTamil } from '../domain/voiceCommand';
 import { type GradeResult, type LibraryDoc, type PageHit, searchPages } from './library';
 import { addQuestions, newId, updateQuestion } from './repo';
 import { aiExplain, aiGenerate, aiGrade, type Passage } from './server';
+import { track } from './usage';
 
 // AI features that lean on the user's own books. The phone finds the pages, so
 // the server never needs to keep them.
@@ -14,6 +15,7 @@ const cite = (hits: PageHit[], used: number[]) => used.map((i) => ({ document_id
 export async function explainQuestion(db: SQLiteDatabase, workspaceId: string, q: Question): Promise<Question> {
   const answer = (q.correct_options ?? []).map((i) => q.options?.[i]).join(' ');
   const hits = await searchPages(db, workspaceId, `${answer} ${q.stem} ${(q.options ?? []).join(' ')}`, { kind: 'book', limit: 3 });
+  track('ai_used', { kind: 'explain' });
   const r = await aiExplain({
     question: { stem: q.stem, options: q.options, correct: q.correct_options, answer: q.accepted_answers?.join(' or ') ?? q.model_answer },
     passages: hits.map(toPassage),
@@ -36,6 +38,7 @@ export async function quizFromPages(
   const usable = pages.filter((p) => p.text.length > 150);
   const step = Math.max(1, usable.length / 3);
   const picked = Array.from({ length: Math.min(3, usable.length) }, (_, i) => usable[Math.floor(i * step)]);
+  track('ai_used', { kind: 'quiz_from_book' });
   const { questions } = await aiGenerate({
     passages: picked.map((p) => ({ title: doc.title, page: p.page, text: p.text })),
     count: opts.count,
@@ -63,6 +66,7 @@ export async function quizFromPages(
 
 export async function gradeAnswer(db: SQLiteDatabase, workspaceId: string, question: string, maxMarks: number, answer: string): Promise<GradeResult> {
   const hits = await searchPages(db, workspaceId, question, { kind: 'book', limit: 2 });
+  track('ai_used', { kind: 'grade_answer' });
   const { used, ...r } = await aiGrade({ question, maxMarks, answer, passages: hits.map(toPassage), lang: isTamil(answer) ? 'tam' : 'eng' });
   return { ...r, citations: cite(hits, used) };
 }

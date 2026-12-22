@@ -10,6 +10,7 @@ import { chosenSubject } from '../../../domain/profile';
 import { getExam } from '../../../domain/registry';
 import { useImports } from '../../../state/imports';
 import { Body, Button, Card, Chip, Field, H2, Icon, ListRow, Notice, ProgressBar, Row, RowGroup, Screen, useColors } from '../../../ui/kit';
+import { track } from '../../../data/usage';
 
 const KINDS: { id: DocKind; title: string; detail: string; icon: 'document-text-outline' | 'key-outline' | 'book-outline' }[] = [
   { id: 'paper', title: 'Question paper', detail: 'Becomes tests', icon: 'document-text-outline' },
@@ -86,6 +87,7 @@ export default function ImportFile() {
       if (clash) throw new Error('You already have a file with this name. Give this one a different name.');
       // A paper in Tamil still has English words and numbers, so both are read.
       const lang = tamil || questionLang === 'tam' ? 'tam+eng' : 'eng';
+      track('import_started', { kind });
       const job = await uploadFile(file, { kind, lang, questionLang, subjects }, setProgress);
       const doc = await createDoc(db, { workspace_id: id, kind, file_name: file.name, title: name, lang, year: Number(year) || null, job_id: job.id });
       try {

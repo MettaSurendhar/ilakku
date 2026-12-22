@@ -6,6 +6,8 @@ import { buildPaper, listPaperLabels, listSubjects } from '../../../domain/paper
 import { profileTotals, sectionFor } from '../../../domain/profile';
 import type { Difficulty, PaperMode, Question } from '../../../domain/types';
 import { createSession, listProfiles, listQuestions, type StoredProfile } from '../../../data/repo';
+import { markByVoice } from '../../../data/achievements';
+import { track } from '../../../data/usage';
 import { Body, Button, Card, Chip, H2, Loading, Row, Screen, useColors } from '../../../ui/kit';
 
 const MODES: { mode: PaperMode; label: string; hint: string }[] = [
@@ -81,6 +83,8 @@ export default function Practice() {
     }
     const go = async () => {
       const sid = await createSession(db, id, stored.id, profile, paper);
+      if (byVoice) await markByVoice(db, sid);
+      track('test_started', { mode, questions: paper.items.length, by_voice: byVoice });
       router.replace(byVoice ? `/session/${sid}?voice=1` : `/session/${sid}`);
     };
     if (paper.shortfalls.length) {

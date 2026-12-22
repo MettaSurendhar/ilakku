@@ -4,8 +4,8 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
+  Text as RNText,
+  TextInput as RNTextInput,
   View,
   type ColorValue,
   type TextInputProps,
@@ -14,48 +14,21 @@ import {
 import Ionicons from '@react-native-vector-icons/ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { TrustLevel } from '../domain/types';
+import { type Palette, paletteFor } from './themes';
 
-// Pink accents on calm neutrals. Text and controls meet WCAG AA contrast in both themes.
-const light = {
-  bg: '#FCF7F9',
-  card: '#FFFFFF',
-  subtle: '#F6ECF0',
-  text: '#21161C',
-  muted: '#6B5C65',
-  border: '#EEDFE6',
-  primary: '#C2185B',
-  onPrimary: '#FFFFFF',
-  primarySoft: '#FCE4EC',
-  highlight: '#FFE08A',
-  scrim: 'rgba(33, 22, 28, 0.45)',
-  success: '#18794E',
-  successSoft: '#E3F5EA',
-  danger: '#B3261E',
-  dangerSoft: '#FDECEA',
-  warn: '#8F5300',
-  warnSoft: '#FFF3D6',
-};
-export type Palette = typeof light;
-const dark: Palette = {
-  bg: '#151013',
-  card: '#1F181C',
-  subtle: '#2B2227',
-  text: '#F5EEF2',
-  muted: '#B9A9B2',
-  border: '#3A2E35',
-  primary: '#F48FB1',
-  onPrimary: '#2A0A17',
-  primarySoft: '#43202F',
-  highlight: '#7A5A00',
-  scrim: 'rgba(0, 0, 0, 0.6)',
-  success: '#6FCF97',
-  successSoft: '#173326',
-  danger: '#FF8A80',
-  dangerSoft: '#3D1A1A',
-  warn: '#F2C25B',
-  warnSoft: '#3A2C10',
-};
-export const palettes = { light, dark };
+export type { Palette, ThemeId } from './themes';
+export { paletteFor, subjectTint, THEMES } from './themes';
+const light = paletteFor('iyal', false);
+
+/** Text in the theme's typeface, so the phone's own font theme does not replace it. */
+export function Text({ style, ...props }: React.ComponentProps<typeof RNText>) {
+  const c = useColors();
+  return <RNText {...props} style={[{ fontFamily: c.font }, style]} />;
+}
+export function TextInput({ style, ...props }: React.ComponentProps<typeof RNTextInput>) {
+  const c = useColors();
+  return <RNTextInput {...props} style={[{ fontFamily: c.font }, style]} />;
+}
 
 const ThemeContext = createContext<Palette>(light);
 export const ThemeProvider = ThemeContext.Provider;
@@ -136,8 +109,8 @@ export function Button({
   const colors = useColors();
   const disabled = off || loading;
   const palette: Record<ButtonKind, { bg: string; fg: string; border: string }> = {
-    primary: { bg: colors.primary, fg: colors.onPrimary, border: colors.primary },
-    secondary: { bg: colors.card, fg: colors.text, border: colors.border },
+    primary: { bg: colors.cta, fg: colors.onCta, border: colors.line > 1 ? colors.lineColor : colors.cta },
+    secondary: { bg: colors.card, fg: colors.text, border: colors.line > 1 ? colors.lineColor : colors.border },
     danger: { bg: colors.card, fg: colors.danger, border: colors.dangerSoft },
     ghost: { bg: 'transparent', fg: colors.primary, border: 'transparent' },
   };
@@ -151,7 +124,10 @@ export function Button({
       style={({ pressed }) => [
         styles.button,
         { backgroundColor: p.bg, borderColor: p.border },
+        // Themes with depth stand the main buttons up on a darker edge, which presses down on tap.
+        colors.depth > 0 && (kind === 'primary' || kind === 'secondary') && { borderBottomWidth: colors.depth + Math.max(1, colors.line), borderBottomColor: kind === 'primary' ? colors.ctaEdge : colors.lineColor },
         (pressed || disabled) && { opacity: disabled ? 0.45 : 0.8 },
+        pressed && colors.depth > 0 && { borderBottomWidth: Math.max(1, colors.line), transform: [{ translateY: colors.depth }] },
         style,
       ]}
     >
@@ -385,7 +361,7 @@ const useStyles = makeStyles((colors) => ({
   rowIcon: { width: 38, height: 38, borderRadius: 10, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
   rowTitle: { fontSize: 16, lineHeight: 22, fontWeight: '500' },
   rowDetail: { fontSize: 12, lineHeight: 17, color: colors.muted },
-  group: { backgroundColor: colors.card, borderRadius: 14, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
+  group: { backgroundColor: colors.card, borderRadius: colors.radius, overflow: 'hidden', borderWidth: colors.line || StyleSheet.hairlineWidth, borderColor: colors.lineColor },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   sectionTitle: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: space(2), marginBottom: -space(1) },
   action: { color: colors.primary, fontSize: 15, fontWeight: '600' },
@@ -398,14 +374,14 @@ const useStyles = makeStyles((colors) => ({
   screen: { padding: space(4), gap: space(4), backgroundColor: colors.bg, flexGrow: 1 },
   card: {
     backgroundColor: colors.card,
-    borderRadius: 14,
+    borderRadius: colors.radius,
     padding: space(4),
     gap: space(2),
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    borderWidth: colors.line || StyleSheet.hairlineWidth,
+    borderColor: colors.lineColor,
   },
-  h1: { fontSize: 24, fontWeight: '700', color: colors.text },
-  h2: { fontSize: 17, fontWeight: '600', color: colors.text },
+  h1: { fontSize: 24, fontWeight: '700', color: colors.text, fontFamily: colors.fontDisplay },
+  h2: { fontSize: 17, fontWeight: '700', color: colors.text, fontFamily: colors.fontDisplay },
   body: { fontSize: 15, lineHeight: 22, color: colors.text },
   muted: { fontSize: 13, lineHeight: 18, color: colors.muted },
   label: { fontSize: 12, fontWeight: '600', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.4 },
@@ -424,8 +400,8 @@ const useStyles = makeStyles((colors) => ({
     minHeight: 48,
     flexDirection: 'row',
     gap: space(2),
-    borderRadius: 12,
-    borderWidth: 1,
+    borderRadius: Math.round(colors.radius * 0.7),
+    borderWidth: Math.max(1, colors.line),
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: space(4),
@@ -445,7 +421,7 @@ const useStyles = makeStyles((colors) => ({
   chipText: { fontSize: 14, color: colors.text },
   pill: { alignSelf: 'flex-start', paddingHorizontal: space(2), paddingVertical: 2, borderRadius: 6 },
   pillText: { fontSize: 12, fontWeight: '600' },
-  stat: { flexGrow: 1, flexBasis: 90, backgroundColor: colors.card, borderRadius: 12, padding: space(3), borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
-  statValue: { fontSize: 22, fontWeight: '700', color: colors.text },
+  stat: { flexGrow: 1, flexBasis: 90, backgroundColor: colors.card, borderRadius: Math.round(colors.radius * 0.8), padding: space(3), borderWidth: colors.line || StyleSheet.hairlineWidth, borderColor: colors.lineColor },
+  statValue: { fontSize: 22, fontWeight: '700', color: colors.text, fontFamily: colors.fontDisplay },
   statLabel: { fontSize: 11, color: colors.muted, marginTop: 2 },
 }));

@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import React, { useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { setSaved } from '../data/repo';
 import { ServerError } from '../data/server';
 import { explainQuestion } from '../data/study';
@@ -9,7 +9,7 @@ import type { Question, QuestionResult, Response, ResultStatus } from '../domain
 import { questionToSpeech } from '../domain/voiceCommand';
 import { useSettings } from '../state/settings';
 import { speak, stopSpeaking } from '../voice/speech';
-import { Body, Button, Card, formatMarks, Icon, IconButton, makeStyles, Notice, Pill, Row, space, TrustBadge, useColors } from './kit';
+import { Body, Button, Card, formatMarks, Icon, IconButton, makeStyles, Notice, Pill, Row, space, Text, TrustBadge, useColors } from './kit';
 
 export const LETTERS = 'ABCDEFGH';
 

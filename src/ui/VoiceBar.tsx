@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Text, View } from 'react-native';
+import { AppState, View } from 'react-native';
 import { askQuestion, type QuizEffect, voiceTurn } from '../domain/voiceQuiz';
 import { speak, stopSpeaking } from '../voice/speech';
 import { useVoiceInput } from '../voice/useVoiceInput';
-import { Button, IconButton, makeStyles, useColors } from './kit';
+import { Button, IconButton, makeStyles, Text, useColors } from './kit';
 
 const HINT = 'A, B, C, D. Yes. No. Next. Previous. Not known. Repeat. Submit.';
 

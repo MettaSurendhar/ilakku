@@ -1,105 +1,218 @@
-// Makes the Ilakku logo and app icons: the letter இ (Noto Sans Tamil Bold, OFL),
-// with a bullseye in the opening of its curl, since இலக்கு means "target".
+// Makes the Ilakku logo: the letter இ drawn by hand with a broad pen, its top curl wound
+// into the rings of a target that closes in a full circle at its centre. இலக்கு means "target".
 //
-//   node scripts/make-logo.mjs <path to a Noto Sans Tamil Bold .svg glyph file>
+//   node scripts/make-logo.mjs
 //
-// The glyph SVG comes from scripts/glyph.py. Needs `sharp` (npm i -g sharp, or run
-// from the server folder, which has it).
+// Writes src/ui/logoPath.ts (drawn in the app, in the theme's colours) and the app
+// icons and splash image under assets/. Needs `sharp`, which the server folder has.
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 
-const require = createRequire(path.resolve('server/package.json'));
+const require = createRequire(path.resolve(import.meta.dirname, '../server/package.json'));
 const sharp = require('sharp');
 
 const root = path.resolve(import.meta.dirname, '..');
 const out = path.join(root, 'assets');
-const glyph = JSON.parse(fs.readFileSync(path.join(out, 'logo', 'glyph.json'), 'utf8'));
-const SIZE = 1024;
-const PINK = ['#EC407A', '#AD1457'];
+const r1 = (n) => Math.round(n * 10) / 10;
 
-const defs = `<defs>
-  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${PINK[0]}"/><stop offset="1" stop-color="${PINK[1]}"/></linearGradient>
-</defs>`;
+// ---------- Geometry, in a 1000-unit box ----------
 
-/** The letter fitted into a centred box of `box` pixels. */
-function letter(box, fill) {
-  const [x0, y0, x1, y1] = glyph.bounds;
-  const s = box / Math.max(x1 - x0, y1 - y0);
-  const tx = SIZE / 2 - (x0 + (x1 - x0) / 2) * s;
-  const ty = SIZE / 2 + (y0 + (y1 - y0) / 2) * s;
-  return `<path transform="translate(${tx.toFixed(2)} ${ty.toFixed(2)}) scale(${s.toFixed(5)} ${(-s).toFixed(5)})" d="${glyph.d}" fill="${fill}"/>`;
+const PEN = 52; // the broad pen's width
+const centre = { x: 420, y: 370 };
+
+// Fixed noise, so the hand-drawn wobble is the same on every run.
+let seed = 7;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
+
+/**
+ * The curl: a slightly uneven spiral from the bullseye out, ending at its right side heading down.
+ * It is centred under the arch and stretched wide, so its outer turn fills the letter up to the top.
+ */
+function curl() {
+  const [rIn, rOut, turns, wobble, n] = [56, 200, 2.0, 12, 200];
+  const [cx, sx] = [507, 1.42];
+  const start = -turns * 2 * Math.PI;
+  const pts = [];
+  // The inner end closes into a full circle: the bullseye.
+  for (let i = 0; i < 48; i++) {
+    const t = start - 2 * Math.PI + (2 * Math.PI * i) / 48;
+    pts.push([cx + rIn * Math.cos(t) * sx, centre.y + rIn * Math.sin(t)]);
+  }
+  for (let i = 0; i <= n; i++) {
+    const f = i / n;
+    const t = start * (1 - f);
+    let r = rIn + (rOut - rIn) * f;
+    // Steadier near the bullseye, looser further out, and exact where the curl joins the letter.
+    if (i < n) r += wobble * (0.35 + 0.65 * f) * (Math.sin(t * 2.3 + 1) * 0.6 + Math.sin(t * 5.1) * 0.4);
+    pts.push([cx + r * Math.cos(t) * sx, centre.y + r * Math.sin(t)]);
+  }
+  return pts;
 }
 
-const svg = (body, bg) => `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}" viewBox="0 0 ${SIZE} ${SIZE}">${defs}${bg ?? ''}${body}</svg>`;
+function letterPath() {
+  const p = curl();
+  const [x0] = p[p.length - 1];
+  const j = (v) => Math.round(v + rnd() * 14);
+  return [
+    `M${r1(p[0][0])} ${r1(p[0][1])}`,
+    ...p.slice(1).map(([x, y]) => `L${r1(x)} ${r1(y)}`),
+    // Down to the crossing, round the two loops at the foot, back up the left side,
+    // over the arch and down the stem, as in the written letter.
+    `C${r1(x0)} ${j(520)} ${j(560)} ${j(700)} 430 815`,
+    `C${j(340)} ${j(900)} ${j(105)} ${j(905)} 92 800`,
+    `C${j(82)} ${j(700)} ${j(205)} ${j(645)} 430 642`,
+    `C${j(655)} ${j(645)} ${j(790)} ${j(700)} 778 800`,
+    `C${j(765)} ${j(905)} ${j(520)} ${j(900)} 430 815`,
+    `C${j(340)} ${j(735)} ${j(145)} ${j(575)} 145 400`,
+    `C${j(145)} ${j(210)} ${j(300)} ${j(95)} 507 95`,
+    `C${j(720)} ${j(95)} ${j(870)} ${j(210)} 870 420`,
+    `L${j(870)} 720`,
+  ].join(' ');
+}
 
-/** Finds the opening of the curl: the enclosed hole nearest the upper middle of the letter. */
-async function findCurl(box) {
-  const { data, info } = await sharp(Buffer.from(svg(letter(box, 'white'), `<rect width="${SIZE}" height="${SIZE}" fill="black"/>`))).raw().toBuffer({ resolveWithObject: true });
-  const W = info.width;
-  const H = info.height;
-  const ink = (x, y) => data[(y * W + x) * info.channels] > 128;
-  const seen = new Uint8Array(W * H);
-  const holes = [];
-  for (let y = 0; y < H; y++)
-    for (let x = 0; x < W; x++) {
-      if (seen[y * W + x] || ink(x, y)) continue;
-      const stack = [[x, y]];
-      seen[y * W + x] = 1;
-      let n = 0, sx = 0, sy = 0, minX = W, maxX = 0, minY = H, maxY = 0, edge = false;
-      while (stack.length) {
-        const [a, b] = stack.pop();
-        n++; sx += a; sy += b;
-        minX = Math.min(minX, a); maxX = Math.max(maxX, a); minY = Math.min(minY, b); maxY = Math.max(maxY, b);
-        if (a === 0 || b === 0 || a === W - 1 || b === H - 1) edge = true;
-        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-          const u = a + dx, v = b + dy;
-          if (u < 0 || v < 0 || u >= W || v >= H || seen[v * W + u] || ink(u, v)) continue;
-          seen[v * W + u] = 1;
-          stack.push([u, v]);
-        }
+/** A broad pen held at 45°: the letter is drawn as thin strokes spread along the nib. */
+const NIB = Array.from({ length: 17 }, (_, i) => {
+  const k = (i / 16 - 0.5) * PEN;
+  return [r1(-k * 0.7), r1(k * 0.7)];
+});
+const NIB_LINE = r1(PEN * 0.16);
+
+const letter = letterPath();
+
+/** The length of a path made of M, L and C commands, so the app can draw it on stroke by stroke. */
+function pathLength(d) {
+  const tokens = d.match(/[MLC]|-?[0-9.]+/g);
+  let i = 0;
+  let x = 0;
+  let y = 0;
+  let total = 0;
+  const num = () => Number(tokens[i++]);
+  while (i < tokens.length) {
+    const cmd = tokens[i++];
+    if (cmd === 'M') [x, y] = [num(), num()];
+    else if (cmd === 'L') {
+      const [nx, ny] = [num(), num()];
+      total += Math.hypot(nx - x, ny - y);
+      [x, y] = [nx, ny];
+    } else if (cmd === 'C') {
+      const [x1, y1, x2, y2, x3, y3] = [num(), num(), num(), num(), num(), num()];
+      let [px, py] = [x, y];
+      for (let k = 1; k <= 40; k++) {
+        const t = k / 40;
+        const u = 1 - t;
+        const qx = u * u * u * x + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3;
+        const qy = u * u * u * y + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3;
+        total += Math.hypot(qx - px, qy - py);
+        [px, py] = [qx, qy];
       }
-      if (!edge) holes.push({ x: sx / n, y: sy / n, r: Math.min(maxX - minX, maxY - minY) / 2, top: minY });
+      [x, y] = [x3, y3];
     }
-  // The curl's opening is the highest hole.
-  return holes.sort((a, b) => a.top - b.top)[0];
+  }
+  return Math.ceil(total);
+}
+const letterLength = pathLength(letter);
+
+// ---------- SVG ----------
+
+/** The mark's shapes on a transparent ground. */
+function mark({ ink }) {
+  return NIB.map(([dx, dy]) => `<path d="${letter}" transform="translate(${dx} ${dy})" stroke="${ink}" stroke-width="${NIB_LINE}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`).join('');
 }
 
-async function main() {
-  const box = 600;
-  const curl = await findCurl(box);
-  const eye = (r = 0.42, fill = 'white') => `<circle cx="${curl.x.toFixed(1)}" cy="${curl.y.toFixed(1)}" r="${(curl.r * r).toFixed(1)}" fill="${fill}"/>`;
-  const rounded = `<rect width="${SIZE}" height="${SIZE}" rx="230" fill="url(#bg)"/>`;
-  const square = `<rect width="${SIZE}" height="${SIZE}" fill="url(#bg)"/>`;
-  const files = {
-    // The full logo, and the app icon (stores round its corners themselves).
-    'logo/logo.svg': svg(letter(box, 'white') + eye(), rounded),
-    'logo/icon.svg': svg(letter(box, 'white') + eye(), square),
-    // On light or dark backgrounds inside the app: pink letter, its curl a pink target.
-    'logo/mark.svg': svg(letter(box, 'url(#bg)') + eye(0.42, PINK[1])),
-    // Android adaptive icon: art kept in the central safe zone.
-    'logo/foreground.svg': svg(letter(box * 0.78, 'white')),
-    'logo/monochrome.svg': svg(letter(box * 0.78, 'black')),
-    'logo/background.svg': svg('', square),
+// Finds the mark's extent by drawing it once, so it can be centred in a square.
+const probe = `<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1400" viewBox="-200 -300 1400 1400">${mark({ ink: '#000' })}</svg>`;
+const { info } = await sharp(Buffer.from(probe)).trim({ threshold: 1 }).toBuffer({ resolveWithObject: true });
+const box = { x: -200 - info.trimOffsetLeft, y: -300 - info.trimOffsetTop, w: info.width, h: info.height };
+const side = Math.max(box.w, box.h) + 20;
+const VIEW = { x: Math.round(box.x + box.w / 2 - side / 2), y: Math.round(box.y + box.h / 2 - side / 2), size: Math.round(side) };
+const viewBox = `${VIEW.x} ${VIEW.y} ${VIEW.size} ${VIEW.size}`;
+
+const MAGENTA = '#B0164F';
+const GOLD = '#FFC93C';
+const SIZE = 1024;
+
+/** A square image with the mark scaled to `scale` of its width, centred. */
+function image({ bg, rounded, scale, ink = MAGENTA }) {
+  const s = (SIZE * scale) / VIEW.size;
+  const offset = (SIZE - SIZE * scale) / 2;
+  const back = bg ? `<rect width="${SIZE}" height="${SIZE}" ${rounded ? 'rx="230"' : ''} fill="${bg}"/>` : '';
+  const art = ink === 'none' ? '' : mark({ ink });
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}" viewBox="0 0 ${SIZE} ${SIZE}">${back}<g transform="translate(${r1(offset - VIEW.x * s)} ${r1(offset - VIEW.y * s)}) scale(${s.toFixed(5)})">${art}</g></svg>`;
+}
+
+const files = {
+  'logo/logo.svg': image({ bg: GOLD, rounded: true, scale: 0.7 }),
+  // Stores round the corners of the app icon themselves.
+  'logo/icon.svg': image({ bg: GOLD, scale: 0.7 }),
+  // Android adaptive icon: the art stays inside the central safe zone.
+  'logo/foreground.svg': image({ scale: 0.56 }),
+  'logo/monochrome.svg': image({ scale: 0.56, ink: '#000000' }),
+  'logo/background.svg': image({ bg: GOLD, scale: 0.56, ink: 'none' }),
+  // The splash shows on gold, like the icon.
+  'logo/splash.svg': image({ scale: 0.9 }),
+};
+for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(out, name), text);
+
+const png = (src, file, size = SIZE) => sharp(path.join(out, src)).resize(size, size).png().toFile(path.join(out, file));
+await png('logo/icon.svg', 'icon.png');
+await png('logo/foreground.svg', 'android-icon-foreground.png');
+await png('logo/monochrome.svg', 'android-icon-monochrome.png');
+await png('logo/background.svg', 'android-icon-background.png');
+await png('logo/splash.svg', 'splash-icon.png');
+await png('logo/logo.svg', 'favicon.png', 48);
+
+// ---------- The logo writing itself, as a GIF to share ----------
+
+{
+  const word = fs.readFileSync(path.join(root, 'src/ui/wordmarkPath.ts'), 'utf8');
+  const W = JSON.parse(word.match(/WORDMARK = (\{.*?\});/)[1].replace(/(\w+):/g, '"$1":').replace(/'/g, '"'));
+  const DOT = JSON.parse(word.match(/WORDMARK_DOT = (\{.*?\});/)[1].replace(/(\w+):/g, '"$1":'));
+  const [GW, GH] = [720, 540];
+  const markSize = 330;
+  const nameH = 92;
+  const nameW = (nameH * W.width) / W.height;
+  const markX = (GW - markSize) / 2;
+  const markY = 40;
+  const nameX = (GW - nameW) / 2;
+  const nameY = markY + markSize + 34;
+  const s = markSize / VIEW.size;
+  const frame = (drawn, revealed) => {
+    const dash = `stroke-dasharray="${letterLength} ${letterLength}" stroke-dashoffset="${(1 - drawn) * letterLength}"`;
+    const strokes = NIB.map(([dx, dy]) => `<path d="${letter}" transform="translate(${dx} ${dy})" stroke="${MAGENTA}" stroke-width="${NIB_LINE}" stroke-linecap="round" stroke-linejoin="round" fill="none" ${dash}/>`).join('');
+    const ws = nameH / W.height;
+    const name =
+      `<clipPath id="reveal"><rect x="0" y="0" width="${(revealed * W.width).toFixed(1)}" height="${W.height}"/></clipPath>` +
+      `<g transform="translate(${nameX} ${nameY}) scale(${ws.toFixed(5)})" clip-path="url(#reveal)"><path d="${W.d}" fill="#2A1020"/>` +
+      `<circle cx="${DOT.x}" cy="${DOT.y}" r="${DOT.r * 1.3}" stroke="${MAGENTA}" stroke-width="${DOT.r * 0.42}" fill="none"/><circle cx="${DOT.x}" cy="${DOT.y}" r="${DOT.r * 0.5}" fill="${MAGENTA}"/></g>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${GW}" height="${GH}"><rect width="${GW}" height="${GH}" fill="${GOLD}"/><g transform="translate(${(markX - VIEW.x * s).toFixed(1)} ${(markY - VIEW.y * s).toFixed(1)}) scale(${s.toFixed(5)})">${strokes}</g>${name}</svg>`;
   };
-  for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(out, name), text);
-
-  // The adaptive icon is smaller, so its curl is found again at that size.
-  const small = await findCurl(box * 0.78);
-  const smallEye = (fill) => `<circle cx="${small.x.toFixed(1)}" cy="${small.y.toFixed(1)}" r="${(small.r * 0.42).toFixed(1)}" fill="${fill}"/>`;
-  fs.writeFileSync(path.join(out, 'logo/foreground.svg'), svg(letter(box * 0.78, 'white') + smallEye('white')));
-  fs.writeFileSync(path.join(out, 'logo/monochrome.svg'), svg(letter(box * 0.78, 'black') + smallEye('black')));
-
-  const png = (src, file, size = SIZE) => sharp(path.join(out, src)).resize(size, size).png().toFile(path.join(out, file));
-  await png('logo/icon.svg', 'icon.png');
-  await png('logo/foreground.svg', 'android-icon-foreground.png');
-  await png('logo/monochrome.svg', 'android-icon-monochrome.png');
-  await png('logo/background.svg', 'android-icon-background.png');
-  await png('logo/mark.svg', 'splash-icon.png');
-  await png('logo/mark.svg', 'logo-mark.png', 512);
-  await png('logo/logo.svg', 'favicon.png', 48);
-  console.log('Made the logo; curl opening at', Math.round(curl.x), Math.round(curl.y), 'radius', Math.round(curl.r));
+  // Ease in and out, like a hand that speeds up mid-stroke.
+  const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+  const frames = [];
+  const delays = [];
+  const push = async (svg, ms) => {
+    frames.push(await sharp(Buffer.from(svg)).png().toBuffer());
+    delays.push(ms);
+  };
+  await push(frame(0, 0), 300);
+  for (let i = 1; i <= 36; i++) await push(frame(ease(i / 36), 0), 50);
+  for (let i = 1; i <= 14; i++) await push(frame(1, ease(i / 14)), 50);
+  await push(frame(1, 1), 2500);
+  await sharp(frames, { join: { animated: true } }).gif({ delay: delays, loop: 0, effort: 10 }).toFile(path.join(out, 'logo/ilakku-writing.gif'));
 }
 
-main();
+// ---------- For the app ----------
+
+fs.writeFileSync(
+  path.join(root, 'src/ui/logoPath.ts'),
+  `// Made by scripts/make-logo.mjs. Run it again rather than editing this file.
+
+/** The square box the mark is drawn in. */
+export const LOGO_VIEWBOX = '${viewBox}';
+/** The letter இ as one line; its curl is the target. Drawn once per nib offset, each \`width\` wide, it looks written with a broad pen. */
+export const LOGO_LETTER = { d: '${letter}', width: ${NIB_LINE}, length: ${letterLength}, nib: ${JSON.stringify(NIB)} as [number, number][] };
+`,
+);
+console.log('Made the logo, the icons and src/ui/logoPath.ts; view box', viewBox);

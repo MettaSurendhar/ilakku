@@ -130,6 +130,18 @@ const MIGRATIONS: string[] = [
   );
   CREATE TABLE settings (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);
   `,
+  // 4: achievements, kept once earned; each exam's goals; and whether a test was taken by voice.
+  `
+  CREATE TABLE achievements (
+    workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+    key TEXT NOT NULL,
+    earned_at INTEGER NOT NULL,
+    PRIMARY KEY (workspace_id, key)
+  );
+  ALTER TABLE sessions ADD COLUMN by_voice INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE workspaces ADD COLUMN goal_daily INTEGER NOT NULL DEFAULT 20;
+  ALTER TABLE workspaces ADD COLUMN goal_days INTEGER NOT NULL DEFAULT 5;
+  `,
 ];
 
 /**

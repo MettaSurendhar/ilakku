@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import React, { useMemo, useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import { addQuestions } from '../../data/repo';
 import { SAMPLE_QUESTIONS } from '../../data/seed/sampleQuestions';
 import { G4_2025_LABEL, G4_2025_QUESTIONS } from '../../data/seed/tnpscG4_2025';
@@ -11,10 +11,13 @@ import { getExam } from '../../domain/registry';
 import { useGoToTab } from '../../state/tabs';
 import { useStartTest } from '../../state/useStartTest';
 import { useWorkspace } from '../../state/workspace';
-import { Body, Button, Card, EmptyState, H2, ListRow, Notice, RowGroup, Screen, SectionTitle } from '../../ui/kit';
+import { Body, Button, Card, EmptyState, Icon, type IconName, ListRow, makeStyles, Notice, RowGroup, Screen, SectionTitle, space, Text, useColors } from '../../ui/kit';
+import { AchievementsLink, ThemeExtras } from '../../ui/Personality';
 import { SessionRow } from '../../ui/SessionRow';
 
 export default function Practise() {
+  const styles = useStyles();
+  const colors = useColors();
   const { ws, questions, profiles, sessions, attempts, docs, reload } = useWorkspace();
   const db = useSQLiteContext();
   const { start, starting } = useStartTest(ws.id);
@@ -73,26 +76,30 @@ export default function Practise() {
     <Screen>
       {importNotice}
 
-      {unfinished && (
-        <Card>
-          <H2>Continue where you stopped</H2>
-          <Body muted>{unfinished.title}</Body>
-          <Button title="Continue test" icon="play" onPress={() => router.push(`/session/${unfinished.id}`)} />
-        </Card>
-      )}
+      {unfinished && <ContinueCard s={unfinished} />}
+
+      <ThemeExtras go={go} />
+      <AchievementsLink workspaceId={ws.id} />
 
       {profiles.length === 0 ? (
         <Notice>No objective pattern yet, so no tests.</Notice>
       ) : (
         <>
           <SectionTitle title="Practise" />
-          <RowGroup>
-            <ListRow icon="flash-outline" title="Quick quiz" detail="One subject, 5 to 50 questions" onPress={() => go({ mode: 'topic_quiz' })} />
-            <ListRow icon="shuffle-outline" title="Mixed quiz" detail="Questions from every subject" onPress={() => go({ mode: 'mixed_quiz' })} />
-            <ListRow icon="document-text-outline" title="Previous-year papers" detail={labels.length ? `${labels.length} ${labels.length === 1 ? 'paper' : 'papers'} ready` : 'Import a paper to use this'} onPress={() => go({ mode: 'year_paper' })} />
-            <ListRow icon="headset-outline" title="Voice quiz" detail="Hear questions, answer aloud" onPress={() => go({ mode: 'mixed_quiz', voice: '1' })} />
-            <ListRow icon="timer-outline" title="Full mock test" detail="Real pattern, time and marking" onPress={() => go({ mode: 'full_mock' })} />
-          </RowGroup>
+          <View style={styles.grid}>
+            <Tile n={0} icon="flash-outline" title="Quick quiz" detail="One subject, 5 to 50" onPress={() => go({ mode: 'topic_quiz' })} />
+            <Tile n={1} icon="shuffle-outline" title="Mixed quiz" detail="Every subject" onPress={() => go({ mode: 'mixed_quiz' })} />
+            <Tile n={2} icon="document-text-outline" title="Past papers" detail={labels.length ? `${labels.length} ${labels.length === 1 ? 'paper' : 'papers'} ready` : 'Import one first'} onPress={() => go({ mode: 'year_paper' })} />
+            <Tile n={3} icon="headset-outline" title="Voice quiz" detail="Listen, answer aloud" onPress={() => go({ mode: 'mixed_quiz', voice: '1' })} />
+          </View>
+          <Pressable onPress={() => go({ mode: 'full_mock' })} accessibilityRole="button" style={({ pressed }) => [styles.mock, pressed && { opacity: 0.8 }]}>
+            <Icon name="timer-outline" size={26} color={colors.warn} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={styles.tileTitle}>Full mock test</Text>
+              <Text style={[styles.tileDetail, { color: colors.warn }]}>Real pattern, time and marking</Text>
+            </View>
+            <Icon name="chevron-forward" size={18} color={colors.warn} />
+          </Pressable>
         </>
       )}
 
@@ -136,3 +143,62 @@ export default function Practise() {
     </Screen>
   );
 }
+
+/** The newest open test, to pick up where it stopped. */
+function ContinueCard({ s }: { s: { id: string; title: string; answered: number; total: number } }) {
+  const styles = useStyles();
+  const colors = useColors();
+  const left = s.total - s.answered;
+  return (
+    <View style={styles.continue}>
+      <View style={styles.spread}>
+        <Text style={[styles.tileTitle, { color: colors.onPrimary, flex: 1 }]} numberOfLines={2}>
+          {s.title}
+        </Text>
+        {s.total > 0 && <Text style={[styles.tileDetail, { color: colors.onPrimary }]}>{s.answered} of {s.total}</Text>}
+      </View>
+      {s.total > 0 && (
+        <View style={styles.continueTrack} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: s.total, now: s.answered }}>
+          <View style={{ width: `${(s.answered / s.total) * 100}%`, height: '100%', borderRadius: 3, backgroundColor: colors.onPrimary }} />
+        </View>
+      )}
+      <Pressable onPress={() => router.push(`/session/${s.id}`)} accessibilityRole="button" style={({ pressed }) => [styles.continueButton, pressed && { opacity: 0.8 }]}>
+        <Icon name="play" size={18} color={colors.primary} />
+        <Text style={styles.continueText}>{s.total > 0 && left > 0 ? `Continue · ${left} left` : 'Continue'}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+/** A practice mode. Seyal and Magil colour each one; Magil also tilts them a little, like stickers. */
+function Tile({ n, icon, title, detail, onPress }: { n: number; icon: IconName; title: string; detail: string; onPress: () => void }) {
+  const styles = useStyles();
+  const colors = useColors();
+  const tint = colors.theme === 'seyal' || colors.theme === 'magil' ? colors.subjects[n % colors.subjects.length] : null;
+  const tilt = colors.theme === 'magil' ? [-2, 2, 1.5, -1.5][n % 4] : 0;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${title}. ${detail}`}
+      style={({ pressed }) => [styles.tile, tint && { backgroundColor: tint.bg }, tilt !== 0 && { transform: [{ rotate: `${tilt}deg` }] }, pressed && { opacity: 0.8 }]}
+    >
+      <Icon name={icon} size={24} color={tint ? tint.fg : colors.primary} />
+      <Text style={[styles.tileTitle, tint && { color: tint.fg }]}>{title}</Text>
+      <Text style={[styles.tileDetail, tint && { color: colors.dark ? tint.fg : colors.text }]}>{detail}</Text>
+    </Pressable>
+  );
+}
+
+const useStyles = makeStyles((colors) => ({
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2.5) },
+  tile: { flexGrow: 1, flexBasis: '45%', backgroundColor: colors.card, borderRadius: colors.radius, borderWidth: Math.max(1, colors.line), borderColor: colors.lineColor, padding: space(3.5), gap: space(1.5) },
+  tileTitle: { fontSize: 16, fontWeight: '700', color: colors.text, fontFamily: colors.fontDisplay },
+  tileDetail: { fontSize: 13, color: colors.muted },
+  mock: { flexDirection: 'row', alignItems: 'center', gap: space(3), backgroundColor: colors.warnSoft, borderRadius: colors.radius, paddingVertical: space(3.5), paddingHorizontal: space(4) },
+  continue: { backgroundColor: colors.primary, borderRadius: colors.radius, padding: space(4), gap: space(3) },
+  continueTrack: { height: 6, borderRadius: 3, backgroundColor: `${colors.onPrimary}40`, overflow: 'hidden' },
+  continueButton: { minHeight: 48, borderRadius: 12, backgroundColor: colors.card, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space(2) },
+  continueText: { fontSize: 16, fontWeight: '700', color: colors.primary },
+  spread: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space(2) },
+}));

@@ -1,15 +1,16 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import PagerView from 'react-native-pager-view';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TabContext, type TabName } from '../../../state/tabs';
 import { useWorkspace, WorkspaceProvider } from '../../../state/workspace';
-import { Icon, IconButton, type IconName, Loading, makeStyles, useColors } from '../../../ui/kit';
+import { Icon, IconButton, type IconName, Loading, makeStyles, Text, useColors } from '../../../ui/kit';
 import Library from '../../../ui/tabs/Library';
 import Practise from '../../../ui/tabs/Practise';
 import Progress from '../../../ui/tabs/Progress';
 import Questions from '../../../ui/tabs/Questions';
+import { track } from '../../../data/usage';
 
 const TABS: { name: TabName; title: string; icon: IconName; active: IconName; Page: () => React.ReactElement }[] = [
   { name: 'practise', title: 'Practise', icon: 'pencil-outline', active: 'pencil', Page: Practise },
@@ -40,6 +41,7 @@ function Pages({ initial }: { initial: number }) {
 
   const show = useCallback((i: number) => {
     setPage(i);
+    track('tab_opened', { tab: TABS[i].name });
     setSeen((s) => (s.has(i) ? s : new Set(s).add(i)));
   }, []);
   const go = useCallback(

@@ -1,17 +1,18 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, Pressable, Switch, View } from 'react-native';
 import { pickAndRestore, shareBackup } from '../data/backup';
 import { deleteWorkspace, getWorkspace, listProfiles, type StoredProfile, type Workspace } from '../data/repo';
-import { checkServer, serverUrl } from '../data/server';
+import { checkServer, getUsageTotals, serverUrl, type UsageTotals } from '../data/server';
 import { profileTotals } from '../domain/profile';
 import { listActiveDocs, type LibraryDoc } from '../data/library';
 import { useImports } from '../state/imports';
 import { useSettings } from '../state/settings';
-import { View } from 'react-native';
-import { Body, Button, Card, Chip, Field, H2, ListRow, Notice, ProgressBar, Row, RowGroup, Screen, SectionTitle } from '../ui/kit';
+import { Body, Button, Card, Chip, Field, H2, Icon, ListRow, Notice, ProgressBar, Row, RowGroup, Screen, SectionTitle, Text, useColors } from '../ui/kit';
+import { THEMES } from '../ui/themes';
 import { speak } from '../voice/speech';
+import { track } from '../data/usage';
 
 const RATES = [
   { v: 0.8, label: 'Slow' },
@@ -24,6 +25,11 @@ export default function SettingsScreen() {
   const { workspace } = useLocalSearchParams<{ workspace?: string }>();
   const db = useSQLiteContext();
   const { settings, update } = useSettings();
+  const colors = useColors();
+  const [totals, setTotals] = useState<UsageTotals | null>(null);
+  useEffect(() => {
+    getUsageTotals().then(setTotals, () => setTotals(null));
+  }, []);
   const [ws, setWs] = useState<Workspace | null>(null);
   const [profiles, setProfiles] = useState<StoredProfile[]>([]);
   const [server, setServerState] = useState<{ ok: boolean; text: string } | null>(null);
@@ -55,9 +61,12 @@ export default function SettingsScreen() {
   const run = async (what: 'save' | 'restore') => {
     setBusy(what);
     try {
-      if (what === 'save') await shareBackup(db);
-      else {
+      if (what === 'save') {
+        await shareBackup(db);
+        track('backup_saved');
+      } else {
         const n = await pickAndRestore(db);
+        if (n) track('backup_restored', { workspaces: n });
         if (n !== null) Alert.alert(n ? 'Backup restored' : 'Nothing new to restore', n ? `${n} workspace${n === 1 ? '' : 's'} added.` : 'Every workspace in this backup is already on this phone.');
       }
     } catch (e) {
@@ -126,6 +135,8 @@ export default function SettingsScreen() {
 
       <Card>
         <H2>Theme</H2>
+        <ThemePicker />
+        <H2>Light or dark</H2>
         <Row>
           {(['system', 'light', 'dark'] as const).map((t) => (
             <Chip key={t} label={{ system: 'Phone setting', light: 'Light', dark: 'Dark' }[t]} selected={settings.theme === t} onPress={() => update({ theme: t })} />
@@ -169,6 +180,18 @@ export default function SettingsScreen() {
       </Card>
 
       <Card>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ flex: 1, gap: 4 }}>
+            <H2>Share anonymous usage</H2>
+            <Body muted>Which features are used, and the phone’s make, model and Android version, with a random id. Never your name, answers or questions.</Body>
+          </View>
+          <Switch value={settings.shareUsage} onValueChange={(on) => update({ shareUsage: on })} accessibilityLabel="Share anonymous usage" trackColor={{ true: colors.primary, false: colors.border }} thumbColor={colors.card} />
+        </View>
+        {totals?.ready && <Body>Used by {totals.installs?.toLocaleString('en-IN')} learners · {totals.activeWeek?.toLocaleString('en-IN')} this week</Body>}
+        <ListRow icon="analytics-outline" title="Usage" detail="Who uses the app, and how" onPress={() => router.push('/usage')} />
+      </Card>
+
+      <Card>
         <H2>Backup</H2>
         <Body muted>Your data lives only on this phone.</Body>
         <Button title="Save a backup" icon="share-outline" kind="secondary" loading={busy === 'save'} disabled={!!busy} onPress={() => run('save')} />
@@ -177,5 +200,54 @@ export default function SettingsScreen() {
 
       {ws && <Button title="Delete this workspace" kind="danger" onPress={confirmDelete} />}
     </Screen>
+  );
+}
+
+/** One card per theme, each drawn in that theme's own colours and font. */
+function ThemePicker() {
+  const { settings, update } = useSettings();
+  const colors = useColors();
+  return (
+    <View style={{ gap: 10 }} accessibilityRole="radiogroup">
+      {THEMES.map((t) => {
+        const p = colors.dark ? t.dark : t.light;
+        const on = settings.look === t.id;
+        return (
+          <Pressable
+            key={t.id}
+            onPress={() => update({ look: t.id })}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: on }}
+            accessibilityLabel={`${t.name}. ${t.about}`}
+            style={({ pressed }) => [
+              {
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 12,
+                padding: 14,
+                borderRadius: p.radius,
+                backgroundColor: p.bg,
+                borderWidth: on ? 2 : Math.max(1, p.line),
+                borderColor: on ? colors.primary : p.lineColor,
+              },
+              pressed && { opacity: 0.8 },
+            ]}
+          >
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', width: 40, gap: 4 }}>
+              {p.subjects.slice(0, 4).map((s, i) => (
+                <View key={i} style={{ width: 18, height: 18, borderRadius: 6, backgroundColor: s.bar }} />
+              ))}
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={{ fontFamily: p.fontDisplay, fontWeight: '700', fontSize: 18, color: p.text }}>
+                {t.name}
+              </Text>
+              <Text style={{ fontFamily: p.font, fontSize: 13, color: p.muted }}>{t.about}</Text>
+            </View>
+            {on && <Icon name="checkmark-circle" size={24} color={colors.primary} label="Chosen" />}
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
