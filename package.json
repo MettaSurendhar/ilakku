@@ -1,5 +1,5 @@
 {
-  "name": "exam-prep-app",
+  "name": "ilakku",
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
@@ -17,6 +17,7 @@
     "expo-router": "~58.1.1",
     "expo-sharing": "~58.0.24",
     "expo-speech": "~58.0.4",
+    "expo-splash-screen": "~58.0.15",
     "expo-sqlite": "~58.0.19",
     "expo-status-bar": "~58.0.6",
     "expo-system-ui": "~58.0.7",

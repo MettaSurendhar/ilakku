@@ -1,14 +1,17 @@
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import React, { useCallback, useState } from 'react';
-import { View } from 'react-native';
+import { Image, Text, View } from 'react-native';
 import { getExam } from '../domain/registry';
 import { listWorkspaces, type Workspace } from '../data/repo';
-import { Body, Button, Card, EmptyState, Field, H1, IconButton, ListRow, RowGroup, Screen } from '../ui/kit';
+import { Body, Button, Card, Field, H1, IconButton, ListRow, makeStyles, RowGroup, Screen } from '../ui/kit';
+
+const LOGO = require('../../assets/logo-mark.png');
 
 type Item = Workspace & { questions: number; sessions: number };
 
 export default function WorkspaceList() {
+  const styles = useStyles();
   const db = useSQLiteContext();
   const [items, setItems] = useState<Item[] | null>(null);
   const [find, setFind] = useState('');
@@ -22,13 +25,28 @@ export default function WorkspaceList() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ headerRight: () => <IconButton name="settings-outline" label="Settings" onPress={() => router.push('/settings')} /> }} />
+      <Stack.Screen
+        options={{
+          headerTitle: () => (
+            <View style={styles.brand} accessible accessibilityRole="header" accessibilityLabel="Ilakku">
+              <Image source={LOGO} style={styles.logo} />
+              <Text style={styles.name}>Ilakku</Text>
+            </View>
+          ),
+          headerRight: () => <IconButton name="settings-outline" label="Settings" onPress={() => router.push('/settings')} />,
+        }}
+      />
       {items?.length === 0 ? (
-        <Card>
-          <EmptyState icon="school-outline" title="Which exam are you preparing for?" text="Tests follow its real pattern and marking.">
+        <View style={styles.welcome}>
+          <Image source={LOGO} style={styles.hero} accessibilityIgnoresInvertColors />
+          <Text style={styles.title}>இலக்கு</Text>
+          <Body muted style={{ textAlign: 'center' }}>Your exam. Your target.</Body>
+          <Card style={{ alignSelf: 'stretch', marginTop: 16 }}>
+            <Body style={{ fontWeight: '600' }}>Which exam are you preparing for?</Body>
+            <Body muted>Tests follow its real pattern and marking.</Body>
             <Button title="Create a workspace" icon="add" onPress={() => router.push('/workspace/new')} />
-          </EmptyState>
-        </Card>
+          </Card>
+        </View>
       ) : null}
       {items && items.length > 0 && (
         <>
@@ -54,3 +72,12 @@ export default function WorkspaceList() {
     </Screen>
   );
 }
+
+const useStyles = makeStyles((colors) => ({
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  logo: { width: 30, height: 30 },
+  name: { fontSize: 20, fontWeight: '800', color: colors.primary, letterSpacing: 0.3 },
+  welcome: { alignItems: 'center', gap: 6, paddingTop: 32 },
+  hero: { width: 132, height: 132, marginBottom: 8 },
+  title: { fontSize: 32, fontWeight: '800', color: colors.primary },
+}));

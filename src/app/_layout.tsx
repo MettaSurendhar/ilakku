@@ -54,7 +54,7 @@ function AppStack() {
             contentStyle: { backgroundColor: colors.bg },
           }}
         >
-          <Stack.Screen name="index" options={{ title: 'Exam Prep' }} />
+          <Stack.Screen name="index" options={{ title: 'Ilakku' }} />
           <Stack.Screen name="workspace/new" options={{ title: 'New workspace', presentation: 'modal' }} />
           <Stack.Screen name="workspace/[id]/index" options={{ title: '' }} />
           <Stack.Screen name="workspace/[id]/import" options={{ title: 'Add a file', presentation: 'modal' }} />

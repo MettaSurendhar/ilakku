@@ -1,6 +1,6 @@
-# Exam Prep
+# Ilakku (இலக்கு)
 
-A study app for UPSC and TNPSC exams. Import previous-year papers, answer keys and books, then practise by the exam's real rules, by touch or by voice.
+A study app for UPSC, TNPSC and bank exams. Import previous-year papers, answer keys and books, then practise by the exam's real rules, by touch or by voice.
 
 Stack: Expo SDK 58, Expo Router, expo-sqlite, TypeScript. A small Node server on your computer reads files and calls Groq.
 

@@ -1,22 +1,24 @@
 {
   "expo": {
-    "name": "Exam Prep",
-    "slug": "exam-prep",
+    "name": "Ilakku",
+    "slug": "ilakku",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.ilakku.app"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#C2185B",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.ilakku.app"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -33,8 +35,21 @@
       "expo-sharing",
       "expo-font",
       "@react-native-vector-icons/ionicons",
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180,
+          "backgroundColor": "#FCF7F9",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#151013"
+          }
+        }
+      ]
     ],
-    "scheme": "examprep"
+    "scheme": "ilakku",
+    "description": "Exam preparation in Tamil and English: past papers, mock tests, voice quizzes."
   }
 }
