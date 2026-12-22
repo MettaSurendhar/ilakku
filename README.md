@@ -8,7 +8,7 @@ Stack: Expo SDK 58, Expo Router, expo-sqlite, TypeScript. A small Node server on
 
 ```bash
 npm install
-cp .env.example .env.local   # then put your Groq key in .env.local
+cp .env.example .env.local   # then put your Groq keys in .env.local
 npm run dev                  # starts the import server and Expo; scan the QR code with Expo Go
 ```
 

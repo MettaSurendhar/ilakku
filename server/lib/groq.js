@@ -24,7 +24,24 @@ export class AiError extends Error {
   }
 }
 
-export const hasKey = () => !!process.env.GROQ_API_KEY;
+/**
+ * API keys, from GROQ_API_KEYS (separated by commas, spaces or new lines) and GROQ_API_KEY.
+ * When one key reaches a limit, the next is used.
+ */
+export const keys = () =>
+  [...new Set(`${process.env.GROQ_API_KEYS ?? ''} ${process.env.GROQ_API_KEY ?? ''}`.split(/[\s,;]+/).filter((k) => k.length > 10))];
+export const hasKey = () => keys().length > 0;
+
+/** When each key may be used again for each model; a key Groq rejected is not used again. */
+const blocked = new Map();
+const rejected = new Set();
+const slot = (key, model) => `${key}|${model}`;
+/** For tests. */
+export const resetKeys = () => {
+  blocked.clear();
+  rejected.clear();
+};
+const NO_KEY = 'No Groq key is set. Add GROQ_API_KEYS to .env.local and restart the server.';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** "2m59.56s", "14m24s", "997ms" → milliseconds. */
@@ -63,14 +80,28 @@ async function pump(q) {
   pump(q);
 }
 
-async function request(path, makeInit, { urgent, signal }) {
+async function request(path, makeInit, { model, urgent, signal }) {
   // Someone waiting on a screen should hear quickly that the limit is reached.
   const maxWait = urgent ? 20e3 : 5 * 60e3;
+  let daily = false;
   for (let attempt = 0; ; attempt++) {
     signal?.throwIfAborted();
+    const usable = keys().filter((k) => !rejected.has(k));
+    if (!usable.length) throw new AiError(hasKey() ? 'Groq rejected every API key. Check GROQ_API_KEYS in .env.local.' : NO_KEY, { status: hasKey() ? 401 : 503 });
+    const now = Date.now();
+    const key = usable.find((k) => (blocked.get(slot(k, model)) ?? 0) <= now);
+    if (!key) {
+      // Every key is resting: wait for the first one to be free, unless that takes too long.
+      const soonest = Math.min(...usable.map((k) => blocked.get(slot(k, model)) ?? now));
+      if (daily || soonest - now > maxWait || attempt >= 24) {
+        throw new AiError(daily ? 'Today’s free Groq limit is used up on every key.' : 'Groq is busy with your other requests. Try again in a minute.', { status: 429, retryAt: soonest + 1000 });
+      }
+      await sleep(soonest - now + 300);
+      continue;
+    }
     let res;
     try {
-      res = await fetch(URL + path, { ...makeInit(), signal: AbortSignal.timeout(120e3) });
+      res = await fetch(URL + path, { ...makeInit(key), signal: AbortSignal.timeout(120e3) });
     } catch (e) {
       if (attempt >= 3) throw new AiError('Could not reach Groq. Check the computer’s internet connection.');
       await sleep(2000 * (attempt + 1));
@@ -84,18 +115,16 @@ async function request(path, makeInit, { urgent, signal }) {
       const [, max, asked] = /Limit (\d+),.*Requested (\d+)/.exec(message) ?? [];
       if (Number(asked) > Number(max)) throw new AiError('This part is too long for the free Groq limit.', { status: 413, tooLarge: true });
       const wait = parseWait(/try again in ([\d.hms]+)/.exec(message)?.[1]) ?? Number(res.headers.get('retry-after') ?? 20) * 1000;
-      const daily = /per day|RPD|TPD|ASD/.test(message);
-      if (daily || wait > maxWait || attempt >= 12) {
-        const retryAt = Date.now() + wait + 1000;
-        throw new AiError(
-          daily ? 'Today’s free Groq limit is used up.' : 'Groq is busy with your other requests. Try again in a minute.',
-          { status: 429, retryAt },
-        );
-      }
-      await sleep(wait + 500);
+      daily ||= /per day|RPD|TPD|ASD/.test(message);
+      // Rest this key for this model and try the next one at once.
+      blocked.set(slot(key, model), Date.now() + wait + 300);
       continue;
     }
-    if (res.status === 401) throw new AiError('Groq rejected the API key. Check GROQ_API_KEY in .env.local.', { status: 401 });
+    if (res.status === 401) {
+      rejected.add(key);
+      console.warn(`Groq rejected the key ending ${key.slice(-4)}. Using the others.`);
+      continue;
+    }
     // Structured output occasionally fails validation; the same request usually works again.
     if ((res.status >= 500 || body.error?.code === 'json_validate_failed') && attempt < 3) {
       await sleep(1500 * (attempt + 1));
@@ -107,13 +136,13 @@ async function request(path, makeInit, { urgent, signal }) {
 
 /** Runs a chat request. With `schema`, returns the parsed object; otherwise the text. */
 export function chat({ model, messages, schema, maxTokens = 2500, effort, temperature = 0.1, urgent = false, signal }) {
-  if (!hasKey()) throw new AiError('No Groq key is set. Add GROQ_API_KEY to .env.local and restart the server.', { status: 503 });
+  if (!hasKey()) throw new AiError(NO_KEY, { status: 503 });
   return enqueue(model, urgent, async () => {
     const json = await request(
       '/chat/completions',
-      () => ({
+      (key) => ({
         method: 'POST',
-        headers: { Authorization: `Bearer ${process.env.GROQ_API_KEY}`, 'Content-Type': 'application/json' },
+        headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           model,
           messages,
@@ -123,7 +152,7 @@ export function chat({ model, messages, schema, maxTokens = 2500, effort, temper
           ...(schema && { response_format: { type: 'json_schema', json_schema: { name: 'result', strict: true, schema } } }),
         }),
       }),
-      { urgent, signal },
+      { model, urgent, signal },
     );
     const choice = json.choices[0];
     if (choice.finish_reason === 'length') throw new AiError('The AI answer was cut off.', { status: 502, tooLarge: true });
@@ -145,20 +174,20 @@ export async function transcribe(audio, opts) {
 }
 
 function transcribeOnce(audio, { filename, language, prompt }) {
-  if (!hasKey()) throw new AiError('No Groq key is set. Add GROQ_API_KEY to .env.local and restart the server.', { status: 503 });
+  if (!hasKey()) throw new AiError(NO_KEY, { status: 503 });
   return enqueue(MODELS.voice, true, async () => {
     const json = await request(
       '/audio/transcriptions',
-      () => {
+      (key) => {
         const form = new FormData();
         form.append('file', new Blob([audio]), filename);
         form.append('model', MODELS.voice);
         form.append('temperature', '0');
         if (language) form.append('language', language);
         if (prompt) form.append('prompt', prompt);
-        return { method: 'POST', headers: { Authorization: `Bearer ${process.env.GROQ_API_KEY}` }, body: form };
+        return { method: 'POST', headers: { Authorization: `Bearer ${key}` }, body: form };
       },
-      { urgent: true },
+      { model: MODELS.voice, urgent: true },
     );
     return json.text.trim();
   });

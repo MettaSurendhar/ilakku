@@ -48,22 +48,57 @@ test('garbled Tamil options are noticed', () => {
   for (const good of ['இங்கு பேசாதே', 'கூற்று - சரி; காரணம் - தவறு', 'கூட்டம், பொன்', '1.44 × 10⁵', 'Sir C.V. Raman']) assert.equal(looksGarbled(good), false, good);
 });
 
-test('Groq limits: short waits are retried, a used-up day pauses, an oversized request is split', async () => {
-  const { chat } = await import('../lib/groq.js');
+test('Groq keys: a limited key hands over to the next, a rejected key is dropped, all used up pauses', async () => {
+  const { chat, resetKeys } = await import('../lib/groq.js');
   const real = globalThis.fetch;
-  process.env.GROQ_API_KEY ??= 'test';
+  const saved = { one: process.env.GROQ_API_KEY, many: process.env.GROQ_API_KEYS };
+  process.env.GROQ_API_KEY = '';
+  process.env.GROQ_API_KEYS = 'gsk_first_key_123, gsk_second_key_456\ngsk_third_key_789';
   const limited = (message) => new Response(JSON.stringify({ error: { message } }), { status: 429 });
   const ok = () => new Response(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content: 'hi' } }] }));
-  const ask = (replies) => {
-    globalThis.fetch = async () => replies.shift()();
-    return chat({ model: 'm', messages: [] });
+  const day = 'on tokens per day (TPD): Limit 200000, Used 199000, Requested 3000. Please try again in 14m24s.';
+  const run = (by) => {
+    const used = [];
+    globalThis.fetch = async (_url, init) => {
+      const key = init.headers.Authorization.slice(7);
+      used.push(key.split('_')[1]);
+      return by(key);
+    };
+    return { used, ask: () => chat({ model: 'm', messages: [] }) };
   };
   try {
-    assert.equal(await ask([() => limited('on tokens per minute (TPM): Limit 8000, Used 7900, Requested 500. Please try again in 5ms.'), ok]), 'hi');
-    await assert.rejects(ask([() => limited('on tokens per day (TPD): Limit 200000, Used 199000, Requested 3000. Please try again in 14m24s.')]), (e) => e.retryAt > Date.now() + 800e3);
-    await assert.rejects(ask([() => limited('on output tokens per minute (OTPM): Limit 1000, Requested 1219.')]), (e) => e.tooLarge === true);
+    resetKeys();
+    let t = run((k) => (k.includes('first') ? limited(day) : ok()));
+    assert.equal(await t.ask(), 'hi');
+    assert.deepEqual(t.used, ['first', 'second']);
+    t = run(() => ok());
+    await t.ask();
+    assert.deepEqual(t.used, ['second'], 'a key resting for the day is skipped');
+
+    resetKeys();
+    t = run((k) => (k.includes('first') ? new Response('{}', { status: 401 }) : ok()));
+    await t.ask();
+    await t.ask();
+    assert.deepEqual(t.used, ['first', 'second', 'second'], 'a rejected key is not tried again');
+
+    resetKeys();
+    t = run(() => limited(day));
+    await assert.rejects(t.ask(), (e) => e.status === 429 && e.retryAt > Date.now() + 800e3);
+    assert.deepEqual(t.used, ['first', 'second', 'third']);
+
+    resetKeys();
+    t = run((k) => (k.includes('first') ? limited('on tokens per minute (TPM): Limit 8000, Used 7900, Requested 500. Please try again in 5ms.') : ok()));
+    await t.ask();
+    assert.deepEqual(t.used, ['first', 'second'], 'a short wait also moves to the next key');
+
+    resetKeys();
+    t = run(() => limited('on output tokens per minute (OTPM): Limit 1000, Requested 1219.'));
+    await assert.rejects(t.ask(), (e) => e.tooLarge === true);
   } finally {
     globalThis.fetch = real;
+    process.env.GROQ_API_KEY = saved.one ?? '';
+    process.env.GROQ_API_KEYS = saved.many ?? '';
+    resetKeys();
   }
 });
 

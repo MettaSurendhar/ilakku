@@ -10,7 +10,7 @@ import { timingSafeEqual } from 'node:crypto';
 import fs from 'node:fs/promises';
 import { explain, generate, grade } from './lib/ai.js';
 import { FileError, SUPPORTED } from './lib/extract.js';
-import { AiError, hasKey, transcribe } from './lib/groq.js';
+import { AiError, hasKey, keys, transcribe } from './lib/groq.js';
 import { createJob, deleteJob, getJob, newUpload, resumeJobs, retryJob, view } from './lib/jobs.js';
 import { accessToken } from './lib/token.js';
 
@@ -82,7 +82,7 @@ async function route(req, url) {
   const q = url.searchParams;
   const at = `${req.method} /${parts[0] ?? ''}`;
 
-  if (at === 'GET /health') return { ok: true, ai: hasKey(), types: SUPPORTED };
+  if (at === 'GET /health') return { ok: true, ai: hasKey(), keys: keys().length, types: SUPPORTED };
 
   if (at === 'POST /jobs' && parts.length === 1) {
     const kind = q.get('kind');
