@@ -4,9 +4,10 @@ import React, { useCallback, useState } from 'react';
 import { Image, Text, View } from 'react-native';
 import { getExam } from '../domain/registry';
 import { listWorkspaces, type Workspace } from '../data/repo';
-import { Body, Button, Card, Field, H1, IconButton, ListRow, makeStyles, RowGroup, Screen } from '../ui/kit';
+import { Body, Button, Card, Field, H1, IconButton, type IconName, ListRow, makeStyles, RowGroup, Screen } from '../ui/kit';
 
 const LOGO = require('../../assets/logo-mark.png');
+const EXAM_ICON: Record<string, IconName> = { Banking: 'business-outline', Other: 'create-outline' };
 
 type Item = Workspace & { questions: number; sessions: number };
 
@@ -59,7 +60,7 @@ export default function WorkspaceList() {
             {(shown ?? []).map((w) => (
               <ListRow
                 key={w.id}
-                icon={{ Banking: 'business-outline', Other: 'create-outline' }[getExam(w.exam_id)?.body ?? ''] as 'business-outline' | undefined ?? 'school-outline'}
+                icon={EXAM_ICON[getExam(w.exam_id)?.body ?? ''] ?? 'school-outline'}
                 title={w.name}
                 detail={`${getExam(w.exam_id)?.name ?? w.exam_id}\n${w.questions} questions · ${w.sessions} ${w.sessions === 1 ? 'test' : 'tests'} taken`}
                 onPress={() => router.push(`/workspace/${w.id}`)}
