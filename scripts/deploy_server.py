@@ -1,30 +1,52 @@
 """Deploys the import server to a Hugging Face Space.
 
 Needs in .env.local: HF_TOKEN (a write token), GROQ_API_KEYS, DATABASE_URL (Neon),
-SERVER_TOKEN (any long random text; the app sends it). Optional: HF_SPACE (default
+SERVER_TOKEN (made for you when empty). Optional: HF_SPACE (default
 <your user>/ilakku-server).
 
     pip install huggingface_hub
     python scripts/deploy_server.py
 """
-import os, pathlib, sys, tempfile, shutil
+import pathlib, re, secrets, shutil, sys, tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
+ENV = ROOT / '.env.local'
+
 def env():
     values = {}
-    for line in (ROOT / '.env.local').read_text(encoding='utf8').splitlines():
+    for line in ENV.read_text(encoding='utf8').splitlines():
         if '=' in line and not line.lstrip().startswith('#'):
             k, v = line.split('=', 1)
-            values[k.strip()] = v.strip()
+            # A comment after the value starts at a # with a space before it.
+            v = re.split(r'\s#', v, maxsplit=1)[0].strip().strip('"').strip("'")
+            values[k.strip()] = v
     return values
+
+def ensure_server_token(values):
+    """Makes SERVER_TOKEN when it is empty, and saves it in .env.local."""
+    if values.get('SERVER_TOKEN'):
+        return values
+    token = secrets.token_hex(24)
+    lines = ENV.read_text(encoding='utf8').splitlines()
+    done = False
+    for i, line in enumerate(lines):
+        if re.match(r'\s*SERVER_TOKEN\s*=', line):
+            lines[i] = f'SERVER_TOKEN={token}'
+            done = True
+    if not done:
+        lines.append(f'SERVER_TOKEN={token}')
+    ENV.write_text('\n'.join(lines) + '\n', encoding='utf8')
+    print('Made SERVER_TOKEN and saved it in .env.local')
+    return {**values, 'SERVER_TOKEN': token}
 
 def main():
     from huggingface_hub import HfApi
     e = env()
-    missing = [k for k in ('HF_TOKEN', 'GROQ_API_KEYS', 'DATABASE_URL', 'SERVER_TOKEN') if not e.get(k)]
+    missing = [k for k in ('HF_TOKEN', 'GROQ_API_KEYS', 'DATABASE_URL') if not e.get(k)]
     if missing:
         sys.exit('Missing in .env.local: ' + ', '.join(missing))
+    e = ensure_server_token(e)
     api = HfApi(token=e['HF_TOKEN'])
     user = api.whoami()['name']
     space = e.get('HF_SPACE') or f'{user}/ilakku-server'

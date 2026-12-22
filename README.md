@@ -109,7 +109,7 @@ The app keeps its data on the phone. The server is hosted so that imports, AI an
 | Import jobs | Neon Postgres (`DATABASE_URL`) | 0.5 GB; jobs survive the server restarting |
 | APK | Expo EAS (`preview` profile) | Builds in the cloud and gives a download link |
 
-1. In `.env.local`, set `HF_TOKEN`, `GROQ_API_KEYS`, `DATABASE_URL`, and `SERVER_TOKEN` (long random text).
+1. Copy `.env.example` to `.env.local` and fill it in. Each line says what goes there and where to get it. `SERVER_TOKEN` is made for you if you leave it empty.
 2. Run `pip install huggingface_hub`, then `python scripts/deploy_server.py`. It prints the server address.
 3. Give the build that address and token, then build:
 
