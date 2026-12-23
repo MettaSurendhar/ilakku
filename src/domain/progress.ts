@@ -73,3 +73,47 @@ export function dailyActivity(attempts: Attempt[], now: number, days = 7): { day
     return { day, count: counts.get(day) ?? 0 };
   });
 }
+
+// ---------- Rewards for the Seyal theme, and today's numbers for every theme ----------
+
+/** XP for one answer: effort counts, a right answer counts most. */
+const XP: Partial<Record<ResultStatus, number>> = { correct: 10, partial: 5, wrong: 2 };
+
+/** XP earned from every answer ever given, not only the latest to each question. */
+export function totalXp(attempts: Attempt[]): number {
+  return attempts.reduce((n, a) => n + (a.trust === 'unverified' ? 0 : (XP[a.status] ?? 0)), 0);
+}
+
+/** Level `n` starts at 50·n·(n−1) XP: 0, 100, 300, 600… so each level takes a little longer. */
+export function levelFor(xp: number): { level: number; into: number; needed: number } {
+  let level = 1;
+  while (50 * (level + 1) * level <= xp) level++;
+  const start = 50 * level * (level - 1);
+  return { level, into: xp - start, needed: 50 * (level + 1) * level - start };
+}
+
+/** Today's answers: how many, how many right, and the longest run of right answers in a row. */
+export function today(attempts: Attempt[], now: number): { answered: number; correct: number; bestRun: number; subjects: string[] } {
+  const start = dayKey(now);
+  const list = attempts.filter((a) => ANSWERED.includes(a.status) && a.answered_at >= start).sort((a, b) => a.answered_at - b.answered_at);
+  let run = 0;
+  let bestRun = 0;
+  for (const a of list) {
+    run = a.status === 'correct' ? run + 1 : 0;
+    bestRun = Math.max(bestRun, run);
+  }
+  return { answered: list.length, correct: list.filter((a) => a.status === 'correct').length, bestRun, subjects: list.map((a) => a.subject) };
+}
+
+/** Days in a row with at least one answer, ending today, or yesterday if nothing yet today. */
+export function dayStreak(attempts: Attempt[], now: number): number {
+  const days = new Set(attempts.filter((a) => ANSWERED.includes(a.status)).map((a) => dayKey(a.answered_at)));
+  const d = new Date(dayKey(now));
+  if (!days.has(d.getTime())) d.setDate(d.getDate() - 1);
+  let n = 0;
+  while (days.has(d.getTime())) {
+    n++;
+    d.setDate(d.getDate() - 1);
+  }
+  return n;
+}

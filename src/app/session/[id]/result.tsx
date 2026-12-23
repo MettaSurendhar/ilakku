@@ -7,6 +7,7 @@ import { getQuestionsByIds, getSession, type SessionRecord } from '../../../data
 import type { Question } from '../../../domain/types';
 import { useStartTest } from '../../../state/useStartTest';
 import { Body, Button, Card, Chip, formatDuration, formatMarks, H1, H2, Loading, Notice, ProgressBar, Row, space, Stat, useColors } from '../../../ui/kit';
+import { NewAchievements } from '../../../ui/Personality';
 import { QuestionCard } from '../../../ui/QuestionCard';
 import { stopSpeaking } from '../../../voice/speech';
 
@@ -65,6 +66,7 @@ export default function Result() {
         </H1>
         <ProgressBar value={sum.percent / 100} label={`Score ${sum.percent}%`} />
       </View>
+      {session.finished_at ? <NewAchievements workspaceId={session.workspace_id} since={session.finished_at} /> : null}
       <Row>
         <Stat label="Score" value={`${sum.percent}%`} />
         <Stat label="Right when answered" value={`${sum.accuracy}%`} />

@@ -26,6 +26,9 @@ export interface Workspace {
   exam_id: string;
   stages: Stage[];
   created_at: number;
+  /** Questions a day, and days a week, the learner aims for. */
+  goal_daily: number;
+  goal_days: number;
 }
 
 interface WorkspaceRow {
@@ -35,17 +38,68 @@ interface WorkspaceRow {
   exam_id: string;
   stages_json: string;
   created_at: number;
+  goal_daily: number;
+  goal_days: number;
 }
 
 const toWorkspace = (r: WorkspaceRow): Workspace => ({ ...r, stages: JSON.parse(r.stages_json) });
 
-export async function listWorkspaces(db: SQLiteDatabase): Promise<(Workspace & { questions: number; sessions: number })[]> {
-  const rows = await db.getAllAsync<WorkspaceRow & { questions: number; sessions: number }>(`
+/** How many answers in a test's saved responses count as answered, as the test screen counts them. */
+const ANSWERED_IN = (col: string) => `(SELECT COUNT(*) FROM json_each(${col}) j
+  WHERE json_extract(j.value, '$.not_known') = 1
+     OR json_array_length(j.value, '$.selected') > 0
+     OR trim(coalesce(json_extract(j.value, '$.text'), '')) <> '')`;
+
+export interface WorkspaceListItem extends Workspace {
+  questions: number;
+  sessions: number;
+  /** Questions answered at least once in a finished test. */
+  tried: number;
+  /** The newest test that is still open, if any. */
+  open: { id: string; title: string; answered: number; total: number } | null;
+}
+
+export async function listWorkspaces(db: SQLiteDatabase): Promise<WorkspaceListItem[]> {
+  const rows = await db.getAllAsync<WorkspaceRow & { questions: number; sessions: number; tried: number; open_id: string | null; open_title: string | null; open_answered: number | null; open_total: number | null }>(`
     SELECT w.*,
       (SELECT COUNT(*) FROM questions q WHERE q.workspace_id = w.id) AS questions,
-      (SELECT COUNT(*) FROM sessions s WHERE s.workspace_id = w.id AND s.finished_at IS NOT NULL) AS sessions
-    FROM workspaces w ORDER BY w.created_at DESC`);
-  return rows.map((r) => ({ ...toWorkspace(r), questions: r.questions, sessions: r.sessions }));
+      (SELECT COUNT(*) FROM sessions s WHERE s.workspace_id = w.id AND s.finished_at IS NOT NULL) AS sessions,
+      (SELECT COUNT(DISTINCT a.question_id) FROM attempts a WHERE a.workspace_id = w.id AND a.status IN ('correct', 'partial', 'wrong')) AS tried,
+      o.id AS open_id, o.title AS open_title, ${ANSWERED_IN('o.responses_json')} AS open_answered, json_array_length(o.paper_json, '$.items') AS open_total
+    FROM workspaces w
+    LEFT JOIN sessions o ON o.id = (SELECT id FROM sessions s WHERE s.workspace_id = w.id AND s.finished_at IS NULL ORDER BY s.started_at DESC LIMIT 1)
+    ORDER BY w.created_at DESC`);
+  return rows.map((r) => ({
+    ...toWorkspace(r),
+    questions: r.questions,
+    sessions: r.sessions,
+    tried: r.tried,
+    open: r.open_id ? { id: r.open_id, title: r.open_title ?? '', answered: r.open_answered ?? 0, total: r.open_total ?? 0 } : null,
+  }));
+}
+
+/** Today's answers across every exam, and how many days in a row ending today or yesterday had any. */
+export async function practiceToday(db: SQLiteDatabase, now = Date.now()): Promise<{ answered: number; correct: number; streak: number }> {
+  const midnight = new Date(now);
+  midnight.setHours(0, 0, 0, 0);
+  const today = await db.getFirstAsync<{ answered: number; correct: number | null }>(
+    `SELECT COUNT(*) AS answered, SUM(status = 'correct') AS correct FROM attempts WHERE answered_at >= ? AND status IN ('correct', 'partial', 'wrong')`,
+    midnight.getTime(),
+  );
+  const days = await db.getAllAsync<{ day: string }>(
+    `SELECT DISTINCT date(answered_at / 1000, 'unixepoch', 'localtime') AS day FROM attempts WHERE answered_at >= ? ORDER BY day DESC`,
+    midnight.getTime() - 400 * 86_400_000,
+  );
+  const have = new Set(days.map((d) => d.day));
+  const key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const day = new Date(midnight);
+  if (!have.has(key(day))) day.setDate(day.getDate() - 1);
+  let streak = 0;
+  while (have.has(key(day))) {
+    streak++;
+    day.setDate(day.getDate() - 1);
+  }
+  return { answered: today?.answered ?? 0, correct: today?.correct ?? 0, streak };
 }
 
 export async function getWorkspace(db: SQLiteDatabase, id: string): Promise<Workspace | null> {
@@ -359,11 +413,16 @@ export interface SessionListItem {
   max_score: number | null;
   started_at: number;
   finished_at: number | null;
+  /** Questions answered so far, and in the whole test. */
+  answered: number;
+  total: number;
 }
 
 export async function listSessions(db: SQLiteDatabase, workspaceId: string): Promise<SessionListItem[]> {
   return db.getAllAsync<SessionListItem>(
-    'SELECT id, title, mode, score, max_score, started_at, finished_at FROM sessions WHERE workspace_id = ? ORDER BY started_at DESC LIMIT 50',
+    `SELECT id, title, mode, score, max_score, started_at, finished_at,
+       ${ANSWERED_IN('responses_json')} AS answered, coalesce(json_array_length(paper_json, '$.items'), 0) AS total
+     FROM sessions WHERE workspace_id = ? ORDER BY started_at DESC LIMIT 50`,
     workspaceId,
   );
 }

@@ -1,7 +1,6 @@
 import { Stack } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
-import { AtkinsonHyperlegible_700Bold } from '@expo-google-fonts/atkinson-hyperlegible/700Bold';
 import { useFonts } from 'expo-font';
 import * as SystemUI from 'expo-system-ui';
 import React, { Suspense, useEffect } from 'react';
@@ -9,7 +8,8 @@ import { useColorScheme } from 'react-native';
 import { migrate } from '../data/db';
 import { ImportProvider } from '../state/imports';
 import { SettingsProvider, useSettings } from '../state/settings';
-import { Loading, palettes, ThemeProvider, useColors } from '../ui/kit';
+import { Loading, ThemeProvider, useColors } from '../ui/kit';
+import { FONT_FAMILIES, paletteFor } from '../ui/themes';
 
 export default function RootLayout() {
   return (
@@ -27,21 +27,22 @@ export default function RootLayout() {
   );
 }
 
-/** Follows the phone's light or dark mode, unless a theme is chosen in Settings. */
+/** Follows the phone's light or dark mode, unless a mode is chosen in Settings, in the chosen theme. */
 function Themed({ children }: { children: React.ReactNode }) {
-  // The name's font, chosen so I and l look different. Text falls back to the system font while it loads.
-  useFonts({ AtkinsonHyperlegible_700Bold });
+  // Every theme's fonts, each one family with a regular and a bold face so fontWeight picks the face.
+  const [fontsLoaded, fontError] = useFonts(FONT_FAMILIES);
   const system = useColorScheme();
   const { settings } = useSettings();
   const scheme = settings.theme === 'system' ? (system === 'dark' ? 'dark' : 'light') : settings.theme;
-  const colors = palettes[scheme];
+  const colors = paletteFor(settings.look, scheme === 'dark');
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(colors.bg).catch(() => undefined);
   }, [colors]);
+  if (fontError) console.warn('Could not load the app font', fontError);
   return (
     <ThemeProvider value={colors}>
-      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      {children}
+      <StatusBar style={colors.dark ? 'light' : 'dark'} />
+      {fontsLoaded || fontError ? children : <Loading />}
     </ThemeProvider>
   );
 }
@@ -54,12 +55,13 @@ function AppStack() {
             headerStyle: { backgroundColor: colors.bg },
             headerShadowVisible: false,
             headerTintColor: colors.text,
+            headerTitleStyle: { fontFamily: colors.fontDisplay, fontWeight: '700' },
             headerBackButtonDisplayMode: 'minimal',
             contentStyle: { backgroundColor: colors.bg },
           }}
         >
           <Stack.Screen name="index" options={{ title: 'Ilakku' }} />
-          <Stack.Screen name="workspace/new" options={{ title: 'New workspace', presentation: 'modal' }} />
+          <Stack.Screen name="workspace/new" options={{ title: 'New exam', presentation: 'modal' }} />
           <Stack.Screen name="workspace/[id]/index" options={{ title: '' }} />
           <Stack.Screen name="workspace/[id]/import" options={{ title: 'Add a file', presentation: 'modal' }} />
           <Stack.Screen name="workspace/[id]/match" options={{ title: 'Add answers' }} />
@@ -71,7 +73,9 @@ function AppStack() {
           <Stack.Screen name="question/[id]/edit" options={{ title: 'Edit question', presentation: 'modal' }} />
           <Stack.Screen name="writing/[id]" options={{ title: 'Your answer' }} />
           <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+          <Stack.Screen name="usage" options={{ title: 'Usage' }} />
           <Stack.Screen name="workspace/[id]/practice" options={{ title: 'Start practice' }} />
+          <Stack.Screen name="workspace/[id]/achievements" options={{ title: '' }} />
           <Stack.Screen name="workspace/[id]/profile/[profileId]" options={{ title: 'Exam pattern' }} />
           <Stack.Screen name="session/[id]/index" options={{ title: 'Test', gestureEnabled: false }} />
           <Stack.Screen name="session/[id]/result" options={{ title: 'Result' }} />

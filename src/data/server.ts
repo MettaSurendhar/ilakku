@@ -29,7 +29,10 @@ const headers = () => ({ Authorization: `Bearer ${override.token ?? process.env.
 
 const OFFLINE = process.env.EXPO_PUBLIC_SERVER_URL
   ? 'Can’t reach the Ilakku server. Check your internet. If it was idle, it can take a minute to wake up.'
-  : 'Can’t reach the import server. Start it on your computer with "npm run dev", and keep the phone on the same Wi-Fi.';
+  : __DEV__
+    ? 'Can’t reach the import server. Start it on your computer with "npm run dev", and keep the phone on the same Wi-Fi.'
+    : // A shared build with no server set: say what is missing, not how a developer runs it.
+      'Imports, AI and voice answers aren’t available in this version. Everything else works offline.';
 
 async function call<T>(path: string, init: RequestInit = {}, timeoutMs = 90_000): Promise<T> {
   const base = serverUrl();
@@ -182,3 +185,49 @@ export async function transcribe(uri: string, opts: { lang?: Lang; hint?: string
   const result = await sendFile(`${base}/voice?${query}`, uri, 'speech.m4a');
   return parse<{ text: string }>(result.status, result.body).text;
 }
+
+/** Sends a batch of usage records. Short timeout: it is never worth waiting for. */
+export const sendUsage = (batch: unknown) => call<{ ok: boolean }>('/usage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(batch) }, 15_000);
+
+/** The few usage numbers anyone may see; `ready` is false until enough people use the app. */
+export interface UsageTotals {
+  ready: boolean;
+  showFrom?: number;
+  installs?: number;
+  activeWeek?: number;
+  topFeatures?: string[];
+}
+export const getUsageTotals = () => call<UsageTotals>('/usage/totals', {}, 20_000);
+
+/** The full usage log, for the owner. Opens only with the usage key. */
+export interface UsageLog {
+  totalInstalls: number;
+  active: { today: number; week: number; month: number };
+  events: number;
+  minutes: number;
+  daily: { day: string; active: number; new: number }[];
+  features: { name: string; uses: number; installs: number }[];
+  devices: [string, number][];
+  os: [string, number][];
+  versions: [string, number][];
+  themes: [string, number][];
+  locales: [string, number][];
+  timezones: [string, number][];
+  recent: { install_id: string; name: string; props: Record<string, string | number>; at: number; device: string }[];
+}
+const keyed = (key: string) => ({ headers: { 'X-Usage-Key': key } });
+export const getUsageLog = (key: string) => call<UsageLog>('/usage/log', keyed(key), 30_000);
+
+/** The usage log as CSV text, for keeping as proof. */
+export async function getUsageCsv(key: string): Promise<string> {
+  const base = serverUrl();
+  if (!base) throw new ServerError(OFFLINE);
+  const res = await fetch(`${base}/usage/log.csv`, { headers: { ...headers(), 'X-Usage-Key': key } }).catch(() => {
+    throw new ServerError(OFFLINE);
+  });
+  if (!res.ok) throw new ServerError(res.status === 403 ? 'That usage key is not right.' : 'The server had a problem.', res.status);
+  return res.text();
+}
+
+/** Stops counting this phone in the usage numbers, or counts it again. */
+export const setUsageCounted = (installId: string, counted: boolean) => post<{ ok: boolean; counted: boolean }>('/usage/leave-out', { install_id: installId, counted });

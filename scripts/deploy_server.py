@@ -1,8 +1,9 @@
 """Deploys the import server to a Hugging Face Space.
 
 Needs in .env.local: HF_TOKEN (a write token), GROQ_API_KEYS, DATABASE_URL (Neon),
-SERVER_TOKEN (made for you when empty). Optional: HF_SPACE (default
-<your user>/ilakku-server).
+SERVER_TOKEN and USAGE_KEY (both made for you when empty). Optional: HF_SPACE
+(default <your user>/ilakku-server). USAGE_KEY opens the usage log in the app.
+Hugging Face now needs PRO for Docker Spaces; render.yaml deploys to Render's free plan.
 
     pip install huggingface_hub
     python scripts/deploy_server.py
@@ -23,22 +24,22 @@ def env():
             values[k.strip()] = v
     return values
 
-def ensure_server_token(values):
-    """Makes SERVER_TOKEN when it is empty, and saves it in .env.local."""
-    if values.get('SERVER_TOKEN'):
+def ensure_token(values, name):
+    """Makes a random token when `name` is empty, and saves it in .env.local."""
+    if values.get(name):
         return values
     token = secrets.token_hex(24)
     lines = ENV.read_text(encoding='utf8').splitlines()
     done = False
     for i, line in enumerate(lines):
-        if re.match(r'\s*SERVER_TOKEN\s*=', line):
-            lines[i] = f'SERVER_TOKEN={token}'
+        if re.match(rf'\s*{name}\s*=', line):
+            lines[i] = f'{name}={token}'
             done = True
     if not done:
-        lines.append(f'SERVER_TOKEN={token}')
+        lines.append(f'{name}={token}')
     ENV.write_text('\n'.join(lines) + '\n', encoding='utf8')
-    print('Made SERVER_TOKEN and saved it in .env.local')
-    return {**values, 'SERVER_TOKEN': token}
+    print(f'Made {name} and saved it in .env.local')
+    return {**values, name: token}
 
 def main():
     from huggingface_hub import HfApi
@@ -46,12 +47,13 @@ def main():
     missing = [k for k in ('HF_TOKEN', 'GROQ_API_KEYS', 'DATABASE_URL') if not e.get(k)]
     if missing:
         sys.exit('Missing in .env.local: ' + ', '.join(missing))
-    e = ensure_server_token(e)
+    e = ensure_token(e, 'SERVER_TOKEN')
+    e = ensure_token(e, 'USAGE_KEY')
     api = HfApi(token=e['HF_TOKEN'])
     user = api.whoami()['name']
     space = e.get('HF_SPACE') or f'{user}/ilakku-server'
     api.create_repo(space, repo_type='space', space_sdk='docker', private=False, exist_ok=True)
-    for k in ('GROQ_API_KEYS', 'DATABASE_URL', 'SERVER_TOKEN'):
+    for k in ('GROQ_API_KEYS', 'DATABASE_URL', 'SERVER_TOKEN', 'USAGE_KEY'):
         api.add_space_secret(space, k, e[k])
     for k in ('GROQ_MODEL', 'GROQ_FAST_MODEL', 'GROQ_VISION_MODEL', 'GROQ_VOICE_MODEL', 'GROQ_VISION_TOKENS'):
         if e.get(k):

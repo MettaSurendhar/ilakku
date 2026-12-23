@@ -1,12 +1,12 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { type DocPage, getDoc, type LibraryDoc, listPages, rememberPage } from '../../../data/library';
 import { highlight, searchTerms } from '../../../domain/search';
 import { toSpeech } from '../../../domain/voiceCommand';
 import { useSettings } from '../../../state/settings';
-import { Body, BottomBar, IconButton, Loading, makeStyles, ProgressBar, space, useColors } from '../../../ui/kit';
+import { Body, BottomBar, IconButton, Loading, makeStyles, ProgressBar, space, Text, TextInput, useColors } from '../../../ui/kit';
 import { speak, stopSpeaking } from '../../../voice/speech';
 
 const SIZES = [15, 17, 19, 22, 26];

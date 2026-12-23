@@ -101,25 +101,35 @@ Sources: [question paper](https://tnpsc.gov.in/Tentative/Document/07_2025_GENEAR
 
 ## Hosting and the APK
 
-The app keeps its data on the phone. The server is hosted so that imports, AI and voice work anywhere.
+The app keeps its data on the phone. The server is hosted so that imports, AI, voice and usage records work anywhere.
 
 | Part | Where | Free plan |
 | --- | --- | --- |
-| Server | Hugging Face Spaces (Docker) | 2 CPUs, 16 GB memory; sleeps after 48 hours idle |
-| Import jobs | Neon Postgres (`DATABASE_URL`) | 0.5 GB; jobs survive the server restarting |
+| Server | Render web service (Docker, `render.yaml`) | Sleeps when idle; the first request takes about a minute to wake it |
+| Import jobs and usage | Neon Postgres (`DATABASE_URL`) | 0.5 GB; survives the server restarting |
 | APK | Expo EAS (`preview` profile) | Builds in the cloud and gives a download link |
 
-1. Copy `.env.example` to `.env.local` and fill it in. Each line says what goes there and where to get it. `SERVER_TOKEN` is made for you if you leave it empty.
-2. Run `pip install huggingface_hub`, then `python scripts/deploy_server.py`. It prints the server address.
+1. Copy `.env.example` to `.env.local` and fill it in. Each line says what goes there and where to get it.
+2. Push this repo to GitHub. In Render, choose **New › Blueprint** and pick the repo; it reads `render.yaml`. In the service's **Environment** tab, set `DATABASE_URL`, `GROQ_API_KEYS`, `SERVER_TOKEN` and `USAGE_KEY` to the values in `.env.local`. Render shows the server address, like `https://ilakku-server.onrender.com`.
 3. Give the build that address and token, then build:
 
    ```bash
-   npx eas-cli env:create --environment preview --name EXPO_PUBLIC_SERVER_URL --value https://<user>-ilakku-server.hf.space --visibility plaintext
+   npx eas-cli env:create --environment preview --name EXPO_PUBLIC_SERVER_URL --value https://<your-service>.onrender.com --visibility plaintext
    npx eas-cli env:create --environment preview --name EXPO_PUBLIC_SERVER_TOKEN --value <SERVER_TOKEN> --visibility sensitive
    npx eas-cli build -p android --profile preview
    ```
 
-The token is inside the APK, so anyone who has the APK could use the server. That's fine for a few friends; a public release needs real sign-in.
+The token is inside the APK, so anyone who has the APK could use the server. That's fine for a few friends; a public release needs real sign-in. (`scripts/deploy_server.py` deploys to a Hugging Face Space instead, which now needs a PRO plan.)
+
+## Usage
+
+Phones send anonymous usage records: which features are used, the phone's make, model, OS version, theme, language and timezone, time spent in the app, and a random install id that the server keeps only as a one-way code. Never names, answers, questions or IP addresses. Learners can turn it off in Settings.
+
+- **Settings › Usage** shows "Used by N learners" once `SHOW_USAGE_FROM` (25) installs have used the app.
+- Enter the `USAGE_KEY` on that screen to open the full log: active and new installs per day, features, devices, versions, themes, languages and the latest actions, with a CSV export for keeping as proof.
+- **Count this phone** leaves your own test phones out of every number.
+
+Server routes: `POST /usage` (records), `GET /usage/totals` (public totals), `POST /usage/leave-out`, and `GET /usage/log` / `GET /usage/log.csv` with the `X-Usage-Key` header.
 
 ## Before a store release
 

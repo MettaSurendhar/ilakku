@@ -5,7 +5,7 @@ import type { SQLiteDatabase, SQLiteBindValue } from 'expo-sqlite';
 import { inTransaction } from './tx';
 
 // One file with everything the user has. Order matters: a table comes after the ones it refers to.
-const TABLES = ['workspaces', 'exam_profiles', 'documents', 'document_pages', 'questions', 'question_appearances', 'sessions', 'attempts', 'writings'] as const;
+const TABLES = ['workspaces', 'exam_profiles', 'documents', 'document_pages', 'questions', 'question_appearances', 'sessions', 'attempts', 'writings', 'achievements'] as const;
 const FORMAT = 'exam-prep-backup';
 
 type Row = Record<string, SQLiteBindValue>;

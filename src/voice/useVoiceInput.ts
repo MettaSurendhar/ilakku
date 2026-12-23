@@ -1,6 +1,7 @@
 import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { transcribe } from '../data/server';
+import { track } from '../data/usage';
 import { stopSpeaking } from './speech';
 
 export type VoiceState = 'idle' | 'listening' | 'working';
@@ -67,6 +68,7 @@ export function useVoiceInput(options: Options) {
         await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
         if (discard) return;
         if (!recorder.uri) throw new Error('Nothing was recorded.');
+        track('voice_answer');
         const text = await transcribe(recorder.uri, { lang: latest.current.lang, hint: latest.current.hint });
         move('idle');
         if (mounted.current) latest.current.onText(text);

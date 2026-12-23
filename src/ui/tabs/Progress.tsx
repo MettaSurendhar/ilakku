@@ -1,9 +1,11 @@
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
 import { dailyActivity, latestAnswers, MIN_ANSWERS, subjectProgress, WEAK_BELOW } from '../../domain/progress';
 import { useWorkspace } from '../../state/workspace';
-import { Body, Card, Chip, EmptyState, H2, Icon, makeStyles, ProgressBar, Row, RowGroup, Screen, SectionTitle, space, Stat, useColors } from '../../ui/kit';
+import { Body, Button, Card, Chip, EmptyState, H2, Icon, makeStyles, ProgressBar, Row, RowGroup, Screen, SectionTitle, space, Text, useColors } from '../../ui/kit';
+import { AchievementsLink } from '../../ui/Personality';
 import { SessionRow } from '../../ui/SessionRow';
 import { SortButton } from '../SortButton';
 
@@ -12,7 +14,7 @@ const CHART = 88;
 export default function Progress() {
   const styles = useStyles();
   const colors = useColors();
-  const { ws, attempts, sessions } = useWorkspace();
+  const { ws, attempts, sessions, questions } = useWorkspace();
   const subjects = useMemo(() => subjectProgress(attempts), [attempts]);
   const week = useMemo(() => dailyActivity(attempts, Date.now()), [attempts]);
   const latest = useMemo(() => latestAnswers(attempts), [attempts]);
@@ -27,9 +29,20 @@ export default function Progress() {
   if (!finished.length) {
     return (
       <Screen>
+        <AchievementsLink workspaceId={ws.id} />
         <Card>
           <EmptyState icon="stats-chart-outline" title="Your progress starts here" text="Finish a quiz to see strong and weak subjects." />
         </Card>
+        {sessions.length > 0 && (
+          <>
+            <SectionTitle title="Unfinished tests" />
+            <RowGroup>
+              {sessions.map((s) => (
+                <SessionRow key={s.id} s={s} />
+              ))}
+            </RowGroup>
+          </>
+        )}
       </Screen>
     );
   }
@@ -39,14 +52,20 @@ export default function Progress() {
   const total = week.reduce((n, d) => n + d.count, 0);
   const steady = subjects.filter((s) => s.answered >= MIN_ANSWERS);
   const early = subjects.filter((s) => s.answered < MIN_ANSWERS);
+  const weakest = [...steady].sort((a, b) => a.accuracy - b.accuracy).find((s) => s.accuracy < WEAK_BELOW);
 
   return (
     <Screen>
-      <Row>
-        <Stat label="Questions tried" value={String(latest.length)} />
-        <Stat label="Known now" value={latest.length ? `${Math.round((right / latest.length) * 100)}%` : '–'} />
-        <Stat label="Tests taken" value={String(finished.length)} />
-      </Row>
+      <AchievementsLink workspaceId={ws.id} />
+      <Card style={styles.ready}>
+        <Ring value={questions.length ? right / questions.length : 0} />
+        <View style={{ flex: 1, gap: space(1) }}>
+          <H2>Known now</H2>
+          <Body muted>
+            {right} of {questions.length} right · {latest.length} tried
+          </Body>
+        </View>
+      </Card>
 
       <Card>
         <H2>Last 7 days</H2>
@@ -59,13 +78,12 @@ export default function Progress() {
             </View>
           ))}
         </View>
-        <Body muted>{total ? `${total} questions answered this week.` : 'Nothing yet this week.'}</Body>
+        {!total && <Body muted>Nothing yet this week.</Body>}
       </Card>
 
       {steady.length > 0 && (
         <Card style={{ gap: space(1) }}>
           <H2>By subject</H2>
-          <Body muted>Latest answers · tap to practise</Body>
           {steady.map((s) => {
             const weak = s.accuracy < WEAK_BELOW;
             return (
@@ -91,7 +109,15 @@ export default function Progress() {
           })}
         </Card>
       )}
-      {early.length > 0 && <Body muted>Answer at least {MIN_ANSWERS} questions to see: {early.map((s) => s.subject).join(', ')}.</Body>}
+      {weakest && (
+        <Button
+          title={`Practise ${weakest.subject}, your weakest`}
+          icon="trending-up-outline"
+          kind="secondary"
+          onPress={() => router.push({ pathname: '/workspace/[id]/practice', params: { id: ws.id, mode: 'topic_quiz', subject: weakest.subject } })}
+        />
+      )}
+      {early.length > 0 && <Body muted>More subjects show after {MIN_ANSWERS} answers each.</Body>}
 
       <SectionTitle title="All tests" />
       <Row>
@@ -109,7 +135,36 @@ export default function Progress() {
   );
 }
 
+/** How much of the question bank is known, as a ring. */
+function Ring({ value, size = 88 }: { value: number; size?: number }) {
+  const colors = useColors();
+  const stroke = 10;
+  const r = (size - stroke) / 2;
+  const length = 2 * Math.PI * r;
+  const pct = Math.round(Math.min(1, Math.max(0, value)) * 100);
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }} accessible accessibilityRole="progressbar" accessibilityLabel={`${pct}% known`}>
+      <Svg width={size} height={size} style={{ position: 'absolute' }}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.subtle} strokeWidth={stroke} fill="none" />
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          stroke={colors.primary}
+          strokeWidth={stroke}
+          fill="none"
+          strokeLinecap="round"
+          strokeDasharray={`${(length * pct) / 100} ${length}`}
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
+        />
+      </Svg>
+      <Text style={{ fontSize: 20, fontWeight: '700', color: colors.text }}>{pct}%</Text>
+    </View>
+  );
+}
+
 const useStyles = makeStyles((colors) => ({
+  ready: { flexDirection: 'row', alignItems: 'center', gap: space(4) },
   chart: { flexDirection: 'row', alignItems: 'flex-end', gap: space(2), marginTop: space(2) },
   column: { flex: 1, alignItems: 'center', gap: 4 },
   bar: { width: '70%', maxWidth: 28, borderRadius: 4 },

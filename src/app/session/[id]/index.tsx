@@ -3,7 +3,7 @@ import * as Haptics from 'expo-haptics';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, AppState, KeyboardAvoidingView, PanResponder, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, AppState, KeyboardAvoidingView, PanResponder, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type Clock, pauseClock, readClock, resumeClock } from '../../../domain/clock';
 import { negativeMarks } from '../../../domain/profile';
@@ -11,11 +11,12 @@ import { summarise } from '../../../domain/scoring';
 import type { Question, Response } from '../../../domain/types';
 import { finishSession, getQuestionsByIds, getSession, saveProgress, setSaved, type SessionRecord } from '../../../data/repo';
 import { useSettings } from '../../../state/settings';
-import { Body, BottomBar, Button, Chip, formatDuration, formatMarks, Icon, IconButton, Loading, makeStyles, Pill, ProgressBar, Row, space, TrustBadge, useColors } from '../../../ui/kit';
+import { Body, BottomBar, Button, Chip, formatDuration, formatMarks, Icon, IconButton, Loading, makeStyles, Pill, ProgressBar, Row, space, Text, TextInput, TrustBadge, useColors } from '../../../ui/kit';
 import { DictateButton } from '../../../ui/DictateButton';
 import { LETTERS } from '../../../ui/QuestionCard';
 import { VoiceBar } from '../../../ui/VoiceBar';
 import type { QuizEffect } from '../../../domain/voiceQuiz';
+import { track } from '../../../data/usage';
 
 type SheetFilter = 'all' | 'marked' | 'open';
 const tap = () => Haptics.selectionAsync().catch(() => undefined);
@@ -154,6 +155,7 @@ export default function TestRunner() {
       const final = snapshot();
       const summary = summarise(session.paper, questions, final.responses, session.profile);
       await finishSession(db, session, final.responses, summary, final.at);
+      track('test_finished', { mode: session.paper.mode, questions: session.paper.items.length, percent: Math.round(summary.percent) });
       router.replace(`/session/${id}/result`);
     } catch (e) {
       submitting.current = false;

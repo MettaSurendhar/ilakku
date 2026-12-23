@@ -13,10 +13,14 @@ import { FileError, SUPPORTED } from './lib/extract.js';
 import { AiError, hasKey, keys, transcribe } from './lib/groq.js';
 import { createJob, deleteJob, getJob, newUpload, resumeJobs, retryJob, view } from './lib/jobs.js';
 import { accessToken } from './lib/token.js';
+import { csv, parseBatch, publicTotals, record, setCounted, summary } from './lib/usage.js';
 
-const PORT = Number(process.env.SERVER_PORT || 8787);
+// Render and other hosts give the port in PORT.
+const PORT = Number(process.env.PORT || process.env.SERVER_PORT || 8787);
 const MB = 1024 * 1024;
 const TOKEN = Buffer.from(await accessToken());
+// Opens the full usage log, sent as X-Usage-Key. Separate from TOKEN, which ships inside the app. Unset: no log.
+const USAGE_KEY = process.env.USAGE_KEY ? Buffer.from(process.env.USAGE_KEY) : null;
 
 class HttpError extends Error {
   constructor(status, message) {
@@ -120,6 +124,32 @@ async function route(req, url) {
     const run = { explain, generate, grade }[parts[1]];
     if (run) return run(await json(req));
   }
+  if (parts[0] === 'usage' && parts[1]) {
+    if (at === 'GET /usage' && parts[1] === 'totals') return publicTotals(await summary());
+    if (at === 'POST /usage' && parts[1] === 'leave-out') {
+      const b = await json(req);
+      try {
+        await setCounted(b.install_id, b.counted === true);
+      } catch {
+        throw new HttpError(400, 'The request was not valid.');
+      }
+      return { ok: true, counted: b.counted === true };
+    }
+    if (at === 'GET /usage' && parts[1] === 'log') {
+      if (!USAGE_KEY || !same(Buffer.from(String(req.headers['x-usage-key'] ?? '')), USAGE_KEY)) throw new HttpError(403, 'That usage key is not right.');
+      return summary();
+    }
+  }
+  if (at === 'POST /usage' && parts.length === 1) {
+    let batch;
+    try {
+      batch = parseBatch(await json(req));
+    } catch (e) {
+      throw e instanceof HttpError ? e : new HttpError(400, 'The request was not valid.');
+    }
+    await record(batch);
+    return { ok: true };
+  }
   if (at === 'POST /voice') {
     const up = await newUpload();
     let audio;
@@ -136,9 +166,10 @@ async function route(req, url) {
   throw new HttpError(404, 'Not found.');
 }
 
+const same = (given, secret) => given.length === secret.length && timingSafeEqual(given, secret);
+
 function allowed(req) {
-  const given = Buffer.from((req.headers.authorization ?? '').replace(/^Bearer /, ''));
-  return given.length === TOKEN.length && timingSafeEqual(given, TOKEN);
+  return same(Buffer.from((req.headers.authorization ?? '').replace(/^Bearer /, '')), TOKEN);
 }
 
 const server = http.createServer(async (req, res) => {
@@ -148,11 +179,18 @@ const server = http.createServer(async (req, res) => {
     res.end(JSON.stringify(value));
   };
   try {
+    const url = new URL(req.url, 'http://server');
     if (!allowed(req)) {
       req.resume();
       return send(401, { error: 'This phone is not connected to the server. Reload the app.' });
     }
-    send(200, await route(req, new URL(req.url, 'http://server')));
+    // The usage log as a spreadsheet file, for keeping as proof.
+    if (req.method === 'GET' && url.pathname === '/usage/log.csv') {
+      if (!USAGE_KEY || !same(Buffer.from(String(req.headers['x-usage-key'] ?? '')), USAGE_KEY)) return send(403, { error: 'That usage key is not right.' });
+      res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(await csv());
+    }
+    send(200, await route(req, url));
   } catch (e) {
     if (e instanceof AiError || e instanceof HttpError || e instanceof FileError) return send(e.status ?? 400, { error: e.message, retryAt: e.retryAt });
     console.error(e);

@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Text, View } from 'react-native';
+import { AppState, View } from 'react-native';
 import { askQuestion, type QuizEffect, voiceTurn } from '../domain/voiceQuiz';
 import { speak, stopSpeaking } from '../voice/speech';
 import { useVoiceInput } from '../voice/useVoiceInput';
-import { Button, IconButton, makeStyles, useColors } from './kit';
+import { Button, IconButton, makeStyles, Text, useColors } from './kit';
 
 const HINT = 'A, B, C, D. Yes. No. Next. Previous. Not known. Repeat. Submit.';
 
@@ -133,7 +133,7 @@ export function VoiceBar({
     voice.state === 'listening' ? 'Listening… speak now' : voice.state === 'working' ? 'Working out what you said…' : reading ? (quiz ? 'Speaking…' : 'Reading aloud…') : message;
 
   return (
-    <View style={[styles.box, quiz && { borderColor: colors.primary, backgroundColor: colors.primarySoft }]}>
+    <View style={[styles.box, (quiz || status) && styles.boxOn, quiz && { borderColor: colors.primary, backgroundColor: colors.primarySoft }]}>
       <View style={styles.row}>
         {!quiz && (
           <IconButton
@@ -156,21 +156,32 @@ export function VoiceBar({
             onPress={() => (voice.state === 'listening' ? stop() : start())}
           />
         </View>
-        <View style={{ flex: 1 }} />
-        <Button
-          title={quiz ? 'Stop voice quiz' : 'Voice quiz'}
-          icon={quiz ? 'stop-circle-outline' : 'headset-outline'}
-          kind={quiz ? 'secondary' : 'ghost'}
-          onPress={() => {
-            setMessage(null);
-            if (quiz) {
-              stopSpeaking();
-              stop(true);
-              setReading(false);
-              stopQuiz(null);
-            } else setQuiz(true);
-          }}
-        />
+        {quiz ? (
+          <>
+            <View style={{ flex: 1 }} />
+            <Button
+              title="Stop voice quiz"
+              icon="stop-circle-outline"
+              kind="secondary"
+              onPress={() => {
+                setMessage(null);
+                stopSpeaking();
+                stop(true);
+                setReading(false);
+                stopQuiz(null);
+              }}
+            />
+          </>
+        ) : (
+          <IconButton
+            name="headset-outline"
+            label="Start a voice quiz"
+            onPress={() => {
+              setMessage(null);
+              setQuiz(true);
+            }}
+          />
+        )}
       </View>
       {status ? (
         <Text style={styles.status} accessibilityLiveRegion="polite">
@@ -182,7 +193,9 @@ export function VoiceBar({
 }
 
 const useStyles = makeStyles((colors) => ({
-  box: { backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 8, paddingVertical: 4 },
+  // Quiet, just icons, until voice is in use; then a box that says what is happening.
+  box: { borderRadius: 14, borderWidth: 1, borderColor: 'transparent', marginHorizontal: -8 },
+  boxOn: { backgroundColor: colors.card, borderColor: colors.border, paddingHorizontal: 8, paddingVertical: 4, marginHorizontal: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   pulse: { position: 'absolute', width: 44, height: 44, borderRadius: 22, backgroundColor: colors.dangerSoft },
   status: { color: colors.muted, fontSize: 13, lineHeight: 18, paddingHorizontal: 8, paddingBottom: 8 },

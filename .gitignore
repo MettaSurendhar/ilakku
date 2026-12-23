@@ -46,3 +46,4 @@ yarn-error.*
 
 # import server working files
 /server/.data/
+/server/usage-data.json

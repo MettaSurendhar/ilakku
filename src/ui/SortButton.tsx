@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Modal, Pressable, Text, View } from 'react-native';
+import { Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Icon, ListRow, makeStyles, RowGroup, useColors } from './kit';
+import { Icon, ListRow, makeStyles, RowGroup, Text, useColors } from './kit';
 
 /** A small "Sort" control that opens a list of orders. */
 export function SortButton<T extends string>({ options, value, onChange }: { options: { id: T; label: string }[]; value: T; onChange: (v: T) => void }) {
