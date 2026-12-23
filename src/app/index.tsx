@@ -4,10 +4,15 @@ import React, { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { getExam } from '../domain/registry';
 import { listWorkspaces, practiceToday, type WorkspaceListItem } from '../data/repo';
-import { Body, Button, Card, Field, Icon, IconButton, type IconName, makeStyles, ProgressBar, Row, Screen, space, Stat, Text, useColors } from '../ui/kit';
+import { Body, Button, Field, Icon, IconButton, type IconName, makeStyles, ProgressBar, Row, Screen, space, Stat, Text, useColors } from '../ui/kit';
 import { Brand } from '../ui/Logo';
 
 const EXAM_ICON: Record<string, IconName> = { Banking: 'business-outline', Other: 'create-outline' };
+
+// Header parts defined once: a new function each render would rebuild the logo and restart its animation.
+const HeaderBrand = () => <Brand size={30} />;
+const NoTitle = () => null;
+const SettingsButton = () => <IconButton name="settings-outline" label="Settings" onPress={() => router.push('/settings')} />;
 
 export default function WorkspaceList() {
   const styles = useStyles();
@@ -28,19 +33,16 @@ export default function WorkspaceList() {
     <Screen>
       <Stack.Screen
         options={{
-          headerTitle: () => <Brand size={30} />,
-          headerRight: () => <IconButton name="settings-outline" label="Settings" onPress={() => router.push('/settings')} />,
+          // The welcome screen shows the logo large, so the header stays empty there.
+          headerTitle: items?.length === 0 ? NoTitle : HeaderBrand,
+          headerRight: SettingsButton,
         }}
       />
       {items?.length === 0 ? (
         <View style={styles.welcome}>
           <Brand size={140} stacked />
           <Body muted style={{ textAlign: 'center' }}>Your exam. Your target.</Body>
-          <Card style={{ alignSelf: 'stretch', marginTop: 16 }}>
-            <Body style={{ fontWeight: '700' }}>Which exam are you preparing for?</Body>
-            <Body muted>Tests follow its real pattern and marking.</Body>
-            <Button title="Create a workspace" icon="add" onPress={() => router.push('/workspace/new')} />
-          </Card>
+          <Button title="Add your exam" icon="add" onPress={() => router.push('/workspace/new')} style={{ alignSelf: 'stretch', marginTop: 24 }} />
         </View>
       ) : null}
       {items && items.length > 0 && (
@@ -52,12 +54,9 @@ export default function WorkspaceList() {
               <Stat label={today.streak === 1 ? 'day in a row' : 'days in a row'} value={String(today.streak)} />
             </Row>
           )}
-          <View style={styles.heading}>
-            <Text style={styles.h1} accessibilityRole="header">
-              Your exams
-            </Text>
-            <Text style={styles.sub}>உங்கள் தேர்வுகள்</Text>
-          </View>
+          <Text style={[styles.h1, { marginTop: space(1) }]} accessibilityRole="header">
+            Your exams
+          </Text>
           {items.length > 4 && <Field label="" value={find} onChangeText={setFind} placeholder="Search exams" accessibilityLabel="Search your exams" />}
           {(shown ?? []).map((w) => (
             <ExamCard key={w.id} w={w} />
@@ -103,7 +102,7 @@ function ExamCard({ w }: { w: WorkspaceListItem }) {
       )}
       {w.open && (
         <Button
-          title={`Continue ${w.open.title}${w.open.total ? ` · ${w.open.total - w.open.answered} left` : ''}`}
+          title={w.open.total ? `Continue · ${w.open.total - w.open.answered} left` : 'Continue'}
           icon="play"
           onPress={() => router.push(`/session/${w.open!.id}`)}
         />
@@ -113,10 +112,9 @@ function ExamCard({ w }: { w: WorkspaceListItem }) {
 }
 
 const useStyles = makeStyles((colors) => ({
-  welcome: { alignItems: 'center', gap: 8, paddingTop: 32 },
-  heading: { flexDirection: 'row', alignItems: 'baseline', gap: space(2), flexWrap: 'wrap', marginTop: space(1) },
+  // Centred on the screen: the first thing a new learner sees.
+  welcome: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, paddingBottom: 48 },
   h1: { fontSize: 24, fontWeight: '700', color: colors.text, fontFamily: colors.fontDisplay },
-  sub: { fontSize: 14, color: colors.muted },
   exam: { backgroundColor: colors.card, borderRadius: colors.radius, padding: space(4), gap: space(3.5), borderWidth: Math.max(1, colors.line), borderColor: colors.lineColor },
   examTop: { flexDirection: 'row', alignItems: 'center', gap: space(3.5) },
   examIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },

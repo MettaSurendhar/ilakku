@@ -47,14 +47,13 @@ export function LogoMark({ size = 32, ink, write = false, onDone }: { size?: num
 
   const stroke = ink ?? c.primary;
   return (
-    <Svg width={size} height={size} viewBox={LOGO_VIEWBOX} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <Svg width={size} height={size} viewBox={LOGO_VIEWBOX} aria-hidden>
       {LOGO_LETTER.nib.map(([dx, dy], i) =>
         write ? (
           <AnimatedPath
             key={i}
             d={LOGO_LETTER.d}
-            translateX={dx}
-            translateY={dy}
+            transform={`translate(${dx} ${dy})`}
             stroke={stroke}
             strokeWidth={LOGO_LETTER.width}
             strokeLinecap="round"
@@ -64,7 +63,7 @@ export function LogoMark({ size = 32, ink, write = false, onDone }: { size?: num
             strokeDashoffset={left}
           />
         ) : (
-          <Path key={i} d={LOGO_LETTER.d} translateX={dx} translateY={dy} stroke={stroke} strokeWidth={LOGO_LETTER.width} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          <Path key={i} d={LOGO_LETTER.d} transform={`translate(${dx} ${dy})`} stroke={stroke} strokeWidth={LOGO_LETTER.width} strokeLinecap="round" strokeLinejoin="round" fill="none" />
         ),
       )}
     </Svg>
@@ -91,7 +90,7 @@ export function Wordmark({ height = 22, write = false, start = true }: { height?
 
   const { x, y, r } = WORDMARK_DOT;
   const art = (
-    <Svg width={width} height={height} viewBox={`0 0 ${WORDMARK.width} ${WORDMARK.height}`} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <Svg width={width} height={height} viewBox={`0 0 ${WORDMARK.width} ${WORDMARK.height}`} aria-hidden>
       <Path d={WORDMARK.d} fill={c.text} />
       <Circle cx={x} cy={y} r={r * 1.3} stroke={c.primary} strokeWidth={r * 0.42} fill="none" />
       <Circle cx={x} cy={y} r={r * 0.5} fill={c.primary} />

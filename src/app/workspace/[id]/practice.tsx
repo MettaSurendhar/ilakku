@@ -118,7 +118,7 @@ export default function Practice() {
       )}
 
       <Stack.Screen options={{ title: MODES.find((m) => m.mode === mode)?.label ?? 'Practice' }} />
-      {preset ? <Body muted>{MODES.find((m) => m.mode === mode)?.hint}</Body> : <Card>
+      {preset ? null : <Card>
         <H2>Mode</H2>
         {MODES.map((m) => (
           <Card
@@ -192,7 +192,6 @@ export default function Practice() {
         <Row style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
           <View style={{ flex: 1 }}>
             <H2>Take it by voice</H2>
-            <Body muted>Hear each question, answer aloud</Body>
           </View>
           <Switch trackColor={{ true: colors.primary, false: colors.border }} thumbColor={colors.card} value={byVoice} onValueChange={setByVoice} accessibilityLabel="Take it by voice" />
         </Row>

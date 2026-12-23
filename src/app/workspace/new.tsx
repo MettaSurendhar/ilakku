@@ -84,11 +84,10 @@ export default function NewWorkspace() {
   if (step === 'details') {
     return (
       <Screen>
-        <H1>Name your workspace</H1>
-        <Body muted>Used to suggest the exam.</Body>
+        <H1>Name your exam</H1>
         <Field label="Name" value={name} onChangeText={setName} placeholder="e.g. Group 4 – 2027 attempt" autoFocus />
         <Field
-          label="Description"
+          label="Description (optional)"
           value={description}
           onChangeText={setDescription}
           multiline
@@ -168,9 +167,6 @@ export default function NewWorkspace() {
   return (
     <Screen>
       <H1>Check the exam pattern</H1>
-      <Body muted>
-        Every test follows these rules. You can edit them later.
-      </Body>
       {profileKeys.length === 0 && (
         <Card>
           <Body>No objective pattern for this stage yet. Add prelims to practise now.</Body>
@@ -179,7 +175,6 @@ export default function NewWorkspace() {
       {choices.length > 0 && (
         <Card>
           <H2>Which language paper are you taking?</H2>
-          <Body muted>Used for Part A. You can change it later.</Body>
           <Row>
             {choices.map((c) => (
               <Chip key={c} label={c} selected={c === subjectChoice} onPress={() => setLanguage(c)} />
@@ -205,7 +200,6 @@ export default function NewWorkspace() {
                 </Body>
               </View>
             ))}
-            {p.not_known_option && <Body muted>Includes an “Answer not known” option.</Body>}
             {!p.source.verified && (
               <Pill text="Check against the latest official notification" tone="warn" />
             )}
@@ -214,7 +208,7 @@ export default function NewWorkspace() {
       })}
       <Row>
         <Button title="Back" kind="secondary" onPress={() => setStep(exam && exam.stages.length > 1 ? 'stage' : 'exam')} style={{ flex: 1 }} />
-        <Button title={saving ? 'Creating…' : 'Create workspace'} onPress={create} disabled={saving} style={{ flex: 1 }} />
+        <Button title={saving ? 'Starting…' : 'Start preparing'} onPress={create} disabled={saving} style={{ flex: 1 }} />
       </Row>
     </Screen>
   );

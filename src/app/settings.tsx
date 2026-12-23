@@ -165,7 +165,6 @@ export default function SettingsScreen() {
       <Card>
         <H2>Import and AI server</H2>
         <Notice tone={server ? (server.ok ? 'success' : 'warn') : 'neutral'}>{server?.text ?? 'Checking…'}</Notice>
-        <Body muted>Needed for imports, AI and voice answers.</Body>
         <Row>
           <Button title="Check again" kind="secondary" onPress={test} />
           <Button title={advanced ? 'Hide address' : 'Change address'} kind="ghost" onPress={() => setAdvanced(!advanced)} />
@@ -227,8 +226,8 @@ function ThemePicker() {
                 padding: 14,
                 borderRadius: p.radius,
                 backgroundColor: p.bg,
-                borderWidth: on ? 2 : Math.max(1, p.line),
-                borderColor: on ? colors.primary : p.lineColor,
+                borderWidth: on ? 2 : 1,
+                borderColor: on ? colors.primary : p.border,
               },
               pressed && { opacity: 0.8 },
             ]}

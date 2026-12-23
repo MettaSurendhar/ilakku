@@ -168,9 +168,6 @@ function Milestones({ data }: { data: Data }) {
   const shown = more ? reached : reached.slice(0, 6);
   return (
     <>
-      <Text style={styles.muted}>
-        {reached.length} reached, {onWay.length} on the way. Small steps add up.
-      </Text>
       {onWay.length > 0 && (
         <>
           <Section title="On the way" />
@@ -397,9 +394,9 @@ function Records({ data }: { data: Data }) {
   const c = useColors();
   const v = (key: string) => data.all.find((a) => a.key === key)?.value ?? 0;
   const bests = [
-    { label: 'Best mock', value: data.all.some((a) => a.key === 'above_line') ? String(Math.round(v('above_line'))) : '–' },
+    { label: 'Best mock', value: v('above_line') > 0 ? String(Math.round(v('above_line'))) : '–' },
     { label: 'Longest right run', value: String(v('run10')) },
-    { label: 'Longest streak', value: `${v('streak3')} days` },
+    { label: 'Longest streak', value: `${v('streak3')} ${v('streak3') === 1 ? 'day' : 'days'}` },
     { label: 'Best test', value: `${v('sharp')}%` },
     { label: 'Questions answered', value: v('q50').toLocaleString() },
     { label: 'XP', value: v('level3').toLocaleString() },

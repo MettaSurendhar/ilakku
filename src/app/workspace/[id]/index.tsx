@@ -1,7 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
-import PagerView from 'react-native-pager-view';
+import PagerView from '../../../ui/Pager';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TabContext, type TabName } from '../../../state/tabs';
 import { useWorkspace, WorkspaceProvider } from '../../../state/workspace';

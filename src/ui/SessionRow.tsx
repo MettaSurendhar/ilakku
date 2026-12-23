@@ -23,17 +23,14 @@ export function SessionRow({ s }: { s: SessionListItem }) {
         },
       },
     ]);
-  return (
+  const row = (
     <ListRow
       title={s.title}
       detail={s.finished_at || !s.total ? when : `${when} · ${s.answered} of ${s.total} answered`}
       onPress={() => router.push(s.finished_at ? `/session/${s.id}/result` : `/session/${s.id}`)}
       right={
         !s.finished_at ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <Pill text="Resume" tone="primary" />
-            <IconButton name="trash-outline" label={`Discard ${s.title}`} size={20} color={colors.muted} onPress={discard} />
-          </View>
+          <Pill text="Resume" tone="primary" />
         ) : s.max_score ? (
           <Body style={{ fontWeight: '700' }}>{Math.round(((s.score ?? 0) / s.max_score) * 100)}%</Body>
         ) : (
@@ -41,5 +38,13 @@ export function SessionRow({ s }: { s: SessionListItem }) {
         )
       }
     />
+  );
+  if (s.finished_at) return row;
+  // Discard sits beside the row, not inside it: a button inside a button confuses screen readers.
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      <View style={{ flex: 1 }}>{row}</View>
+      <IconButton name="trash-outline" label={`Discard ${s.title}`} size={20} color={colors.muted} onPress={discard} />
+    </View>
   );
 }

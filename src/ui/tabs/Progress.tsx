@@ -62,7 +62,7 @@ export default function Progress() {
         <View style={{ flex: 1, gap: space(1) }}>
           <H2>Known now</H2>
           <Body muted>
-            {right} of {questions.length} questions right on their latest try · {latest.length} tried · {finished.length} {finished.length === 1 ? 'test' : 'tests'} finished
+            {right} of {questions.length} right · {latest.length} tried
           </Body>
         </View>
       </Card>
@@ -78,13 +78,12 @@ export default function Progress() {
             </View>
           ))}
         </View>
-        <Body muted>{total ? `${total} questions answered this week.` : 'Nothing yet this week.'}</Body>
+        {!total && <Body muted>Nothing yet this week.</Body>}
       </Card>
 
       {steady.length > 0 && (
         <Card style={{ gap: space(1) }}>
           <H2>By subject</H2>
-          <Body muted>Latest answers · tap to practise</Body>
           {steady.map((s) => {
             const weak = s.accuracy < WEAK_BELOW;
             return (
@@ -118,7 +117,7 @@ export default function Progress() {
           onPress={() => router.push({ pathname: '/workspace/[id]/practice', params: { id: ws.id, mode: 'topic_quiz', subject: weakest.subject } })}
         />
       )}
-      {early.length > 0 && <Body muted>Answer at least {MIN_ANSWERS} questions to see: {early.map((s) => s.subject).join(', ')}.</Body>}
+      {early.length > 0 && <Body muted>More subjects show after {MIN_ANSWERS} answers each.</Body>}
 
       <SectionTitle title="All tests" />
       <Row>

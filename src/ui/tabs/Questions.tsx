@@ -7,7 +7,7 @@ import { mistakeIds } from '../../domain/progress';
 import type { Difficulty, Question } from '../../domain/types';
 import { useStartTest } from '../../state/useStartTest';
 import { useWorkspace } from '../../state/workspace';
-import { Body, Button, Chip, EmptyState, Icon, IconButton, ListRow, makeStyles, space, Text, TextInput, useColors } from '../../ui/kit';
+import { Body, Button, Chip, EmptyState, Icon, IconButton, ListRow, makeStyles, space, subjectTint, Text, TextInput, useColors } from '../../ui/kit';
 
 type Show = 'all' | 'saved' | 'mistakes' | 'no_answer';
 type Order = 'paper' | 'newest' | 'hard' | 'easy' | 'subject';
@@ -57,9 +57,10 @@ export default function Questions() {
   }, [lists, show, chosen, level, search, order]);
   const chips: { id: Show; label: string }[] = [
     { id: 'all', label: `All ${lists.all.length}` },
-    { id: 'saved', label: `Saved ${lists.saved.length}` },
-    { id: 'mistakes', label: `Mistakes ${lists.mistakes.length}` },
-    { id: 'no_answer', label: `To check ${lists.no_answer.length}` },
+    { id: 'saved', label: lists.saved.length ? `Saved ${lists.saved.length}` : 'Saved' },
+    { id: 'mistakes', label: lists.mistakes.length ? `Mistakes ${lists.mistakes.length}` : 'Mistakes' },
+    // Only when some questions lack a confirmed answer; otherwise it is an empty list.
+    ...(lists.no_answer.length ? [{ id: 'no_answer' as const, label: `To check ${lists.no_answer.length}` }] : []),
   ];
   const filters = (chosen ? 1 : 0) + (level ? 1 : 0) + (order !== 'paper' ? 1 : 0);
   const empty = {
@@ -225,10 +226,13 @@ const QuestionRow = React.memo(function QuestionRow({ q }: { q: Question }) {
       title={q.stem.replace(/\s+/g, ' ')}
       lines={2}
       detail={
-        <Text style={styles.detail} numberOfLines={1}>
-          {q.subject}
-          {from ? ` · ${from.paper_label}${from.q_no ? `, Q${from.q_no}` : ''}` : q.source.kind === 'generated' ? ' · Made from your book' : ''}
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: subjectTint(colors, q.subject).bar }} />
+          <Text style={styles.detail} numberOfLines={1}>
+            {from?.q_no ? `Q${from.q_no} · ` : q.source.kind === 'generated' ? 'From your book · ' : ''}
+            {q.subject}
+          </Text>
+        </View>
       }
       right={q.saved_at ? <Icon name="bookmark" size={18} color={colors.primary} label="Saved" /> : undefined}
       onPress={() => router.push({ pathname: '/question/[id]', params: { id: q.id } })}

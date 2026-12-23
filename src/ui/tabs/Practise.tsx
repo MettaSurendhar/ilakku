@@ -6,6 +6,7 @@ import { addQuestions } from '../../data/repo';
 import { SAMPLE_QUESTIONS } from '../../data/seed/sampleQuestions';
 import { G4_2025_LABEL, G4_2025_QUESTIONS } from '../../data/seed/tnpscG4_2025';
 import { listPaperLabels } from '../../domain/paperBuilder';
+import { profileTotals } from '../../domain/profile';
 import { mistakeIds, subjectProgress, weakSubjects } from '../../domain/progress';
 import { getExam } from '../../domain/registry';
 import { useGoToTab } from '../../state/tabs';
@@ -29,6 +30,8 @@ export default function Practise() {
   const saved = questions.filter((q) => q.saved_at);
   const labels = useMemo(() => listPaperLabels(questions), [questions]);
   const unfinished = sessions.find((s) => !s.finished_at);
+  const pattern = profiles[0]?.profile;
+  const mock = pattern ? `${profileTotals(pattern).questions} questions · ${pattern.duration_min >= 60 ? `${+(pattern.duration_min / 60).toFixed(1)} h` : `${pattern.duration_min} min`}` : null;
   const importing = docs.filter((d) => d.status === 'importing' || d.status === 'paused');
   // The sample set uses TNPSC subjects, so it only fits TNPSC and UPSC patterns.
   const samplesFit = /^(tnpsc|upsc)_/.test(ws.exam_id);
@@ -79,29 +82,30 @@ export default function Practise() {
       {unfinished && <ContinueCard s={unfinished} />}
 
       <ThemeExtras go={go} />
-      <AchievementsLink workspaceId={ws.id} />
 
       {profiles.length === 0 ? (
         <Notice>No objective pattern yet, so no tests.</Notice>
       ) : (
         <>
-          <SectionTitle title="Practise" />
+          {/* Starting practice is why this tab is open, so the ways to practise come first. */}
           <View style={styles.grid}>
-            <Tile n={0} icon="flash-outline" title="Quick quiz" detail="One subject, 5 to 50" onPress={() => go({ mode: 'topic_quiz' })} />
-            <Tile n={1} icon="shuffle-outline" title="Mixed quiz" detail="Every subject" onPress={() => go({ mode: 'mixed_quiz' })} />
-            <Tile n={2} icon="document-text-outline" title="Past papers" detail={labels.length ? `${labels.length} ${labels.length === 1 ? 'paper' : 'papers'} ready` : 'Import one first'} onPress={() => go({ mode: 'year_paper' })} />
-            <Tile n={3} icon="headset-outline" title="Voice quiz" detail="Listen, answer aloud" onPress={() => go({ mode: 'mixed_quiz', voice: '1' })} />
+            <Tile n={0} icon="flash-outline" title="Quick quiz" onPress={() => go({ mode: 'topic_quiz' })} />
+            <Tile n={1} icon="shuffle-outline" title="Mixed quiz" onPress={() => go({ mode: 'mixed_quiz' })} />
+            <Tile n={2} icon="document-text-outline" title="Past papers" detail={labels.length ? `${labels.length} ready` : undefined} onPress={() => go({ mode: 'year_paper' })} />
+            <Tile n={3} icon="headset-outline" title="Voice quiz" onPress={() => go({ mode: 'mixed_quiz', voice: '1' })} />
           </View>
           <Pressable onPress={() => go({ mode: 'full_mock' })} accessibilityRole="button" style={({ pressed }) => [styles.mock, pressed && { opacity: 0.8 }]}>
             <Icon name="timer-outline" size={26} color={colors.warn} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={styles.tileTitle}>Full mock test</Text>
-              <Text style={[styles.tileDetail, { color: colors.warn }]}>Real pattern, time and marking</Text>
+              {mock && <Text style={[styles.tileDetail, { color: colors.warn }]}>{mock}</Text>}
             </View>
             <Icon name="chevron-forward" size={18} color={colors.warn} />
           </Pressable>
         </>
       )}
+
+      <AchievementsLink workspaceId={ws.id} />
 
       {(mistakes.length > 0 || saved.length > 0 || weak) && (
         <>
@@ -149,29 +153,36 @@ function ContinueCard({ s }: { s: { id: string; title: string; answered: number;
   const styles = useStyles();
   const colors = useColors();
   const left = s.total - s.answered;
+  // Bold in light mode; in dark mode a solid bright card glares, so it takes the soft tint instead.
+  const dark = colors.dark;
+  const fg = dark ? colors.text : colors.onPrimary;
   return (
-    <View style={styles.continue}>
+    <View style={[styles.continue, { backgroundColor: dark ? colors.primarySoft : colors.primary }]}>
       <View style={styles.spread}>
-        <Text style={[styles.tileTitle, { color: colors.onPrimary, flex: 1 }]} numberOfLines={2}>
+        <Text style={[styles.tileTitle, { color: fg, flex: 1 }]} numberOfLines={2}>
           {s.title}
         </Text>
-        {s.total > 0 && <Text style={[styles.tileDetail, { color: colors.onPrimary }]}>{s.answered} of {s.total}</Text>}
+        {s.total > 0 && <Text style={[styles.tileDetail, { color: fg }]}>{s.answered} of {s.total}</Text>}
       </View>
       {s.total > 0 && (
-        <View style={styles.continueTrack} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: s.total, now: s.answered }}>
-          <View style={{ width: `${(s.answered / s.total) * 100}%`, height: '100%', borderRadius: 3, backgroundColor: colors.onPrimary }} />
+        <View style={[styles.continueTrack, { backgroundColor: `${fg}33` }]} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: s.total, now: s.answered }}>
+          <View style={{ width: `${(s.answered / s.total) * 100}%`, height: '100%', borderRadius: 3, backgroundColor: dark ? colors.primary : colors.onPrimary }} />
         </View>
       )}
-      <Pressable onPress={() => router.push(`/session/${s.id}`)} accessibilityRole="button" style={({ pressed }) => [styles.continueButton, pressed && { opacity: 0.8 }]}>
-        <Icon name="play" size={18} color={colors.primary} />
-        <Text style={styles.continueText}>{s.total > 0 && left > 0 ? `Continue · ${left} left` : 'Continue'}</Text>
+      <Pressable
+        onPress={() => router.push(`/session/${s.id}`)}
+        accessibilityRole="button"
+        style={({ pressed }) => [styles.continueButton, { backgroundColor: dark ? colors.cta : colors.card }, pressed && { opacity: 0.8 }]}
+      >
+        <Icon name="play" size={18} color={dark ? colors.onCta : colors.primary} />
+        <Text style={[styles.continueText, { color: dark ? colors.onCta : colors.primary }]}>{s.total > 0 && left > 0 ? `Continue · ${left} left` : 'Continue'}</Text>
       </Pressable>
     </View>
   );
 }
 
 /** A practice mode. Seyal and Magil colour each one; Magil also tilts them a little, like stickers. */
-function Tile({ n, icon, title, detail, onPress }: { n: number; icon: IconName; title: string; detail: string; onPress: () => void }) {
+function Tile({ n, icon, title, detail, onPress }: { n: number; icon: IconName; title: string; detail?: string; onPress: () => void }) {
   const styles = useStyles();
   const colors = useColors();
   const tint = colors.theme === 'seyal' || colors.theme === 'magil' ? colors.subjects[n % colors.subjects.length] : null;
@@ -180,25 +191,27 @@ function Tile({ n, icon, title, detail, onPress }: { n: number; icon: IconName; 
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${title}. ${detail}`}
+      accessibilityLabel={detail ? `${title}. ${detail}` : title}
       style={({ pressed }) => [styles.tile, tint && { backgroundColor: tint.bg }, tilt !== 0 && { transform: [{ rotate: `${tilt}deg` }] }, pressed && { opacity: 0.8 }]}
     >
       <Icon name={icon} size={24} color={tint ? tint.fg : colors.primary} />
-      <Text style={[styles.tileTitle, tint && { color: tint.fg }]}>{title}</Text>
-      <Text style={[styles.tileDetail, tint && { color: colors.dark ? tint.fg : colors.text }]}>{detail}</Text>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={[styles.tileTitle, tint && { color: tint.fg }]}>{title}</Text>
+        {detail ? <Text style={[styles.tileDetail, tint && { color: colors.dark ? tint.fg : colors.text }]}>{detail}</Text> : null}
+      </View>
     </Pressable>
   );
 }
 
 const useStyles = makeStyles((colors) => ({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2.5) },
-  tile: { flexGrow: 1, flexBasis: '45%', backgroundColor: colors.card, borderRadius: colors.radius, borderWidth: Math.max(1, colors.line), borderColor: colors.lineColor, padding: space(3.5), gap: space(1.5) },
+  tile: { flexGrow: 1, flexBasis: '45%', flexDirection: 'row', alignItems: 'center', minHeight: 64, backgroundColor: colors.card, borderRadius: colors.radius, borderWidth: Math.max(1, colors.line), borderColor: colors.lineColor, paddingHorizontal: space(3.5), paddingVertical: space(3), gap: space(3) },
   tileTitle: { fontSize: 16, fontWeight: '700', color: colors.text, fontFamily: colors.fontDisplay },
   tileDetail: { fontSize: 13, color: colors.muted },
   mock: { flexDirection: 'row', alignItems: 'center', gap: space(3), backgroundColor: colors.warnSoft, borderRadius: colors.radius, paddingVertical: space(3.5), paddingHorizontal: space(4) },
-  continue: { backgroundColor: colors.primary, borderRadius: colors.radius, padding: space(4), gap: space(3) },
-  continueTrack: { height: 6, borderRadius: 3, backgroundColor: `${colors.onPrimary}40`, overflow: 'hidden' },
-  continueButton: { minHeight: 48, borderRadius: 12, backgroundColor: colors.card, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space(2) },
-  continueText: { fontSize: 16, fontWeight: '700', color: colors.primary },
+  continue: { borderRadius: colors.radius, padding: space(4), gap: space(3) },
+  continueTrack: { height: 6, borderRadius: 3, overflow: 'hidden' },
+  continueButton: { minHeight: 48, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space(2) },
+  continueText: { fontSize: 16, fontWeight: '700', fontFamily: colors.font },
   spread: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space(2) },
 }));

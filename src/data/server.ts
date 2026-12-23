@@ -29,7 +29,10 @@ const headers = () => ({ Authorization: `Bearer ${override.token ?? process.env.
 
 const OFFLINE = process.env.EXPO_PUBLIC_SERVER_URL
   ? 'Can’t reach the Ilakku server. Check your internet. If it was idle, it can take a minute to wake up.'
-  : 'Can’t reach the import server. Start it on your computer with "npm run dev", and keep the phone on the same Wi-Fi.';
+  : __DEV__
+    ? 'Can’t reach the import server. Start it on your computer with "npm run dev", and keep the phone on the same Wi-Fi.'
+    : // A shared build with no server set: say what is missing, not how a developer runs it.
+      'Imports, AI and voice answers aren’t available in this version. Everything else works offline.';
 
 async function call<T>(path: string, init: RequestInit = {}, timeoutMs = 90_000): Promise<T> {
   const base = serverUrl();

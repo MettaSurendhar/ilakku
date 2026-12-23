@@ -49,13 +49,16 @@ export function AchievementsLink({ workspaceId }: { workspaceId: string }) {
         <Icon name={ICON[c.theme]} size={22} color={c.primary} />
       </View>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={styles.title}>
-          {ACHIEVEMENTS_TITLE[c.theme]} · {earned} of {all.length}
-        </Text>
+        <Text style={styles.title}>{ACHIEVEMENTS_TITLE[c.theme]}</Text>
         <Text style={styles.muted} numberOfLines={1}>
           {next ? `Next: ${nameIn(next, c.theme)}, ${next.progress}` : earned ? 'All in hand. Well done!' : 'Finish a quiz to begin.'}
         </Text>
       </View>
+      {earned > 0 && (
+        <View style={[styles.count, { backgroundColor: c.primarySoft }]}>
+          <Text style={[styles.small, { color: c.primary, fontWeight: '700' }]}>{earned}</Text>
+        </View>
+      )}
       <Icon name="chevron-forward" size={18} />
     </Pressable>
   );
@@ -115,7 +118,6 @@ function Iyal({ go }: { go: Go }) {
   const per = goal / dots;
   const [now] = useState(Date.now);
   const t = useMemo(() => today(attempts, now), [attempts, now]);
-  const subjects = useMemo(() => subjectProgress(attempts).slice(0, 4), [attempts]);
   return (
     <>
       <View style={styles.card}>
@@ -129,32 +131,6 @@ function Iyal({ go }: { go: Go }) {
           ))}
         </View>
       </View>
-      {subjects.length > 0 && (
-        <View style={styles.grid}>
-          {subjects.map((s) => {
-            const tint = subjectTint(c, s.subject);
-            return (
-              <Pressable
-                key={s.subject}
-                onPress={() => go({ mode: 'topic_quiz', subject: s.subject })}
-                accessibilityRole="button"
-                accessibilityLabel={`${s.subject}, ${s.accuracy}% right. Practise`}
-                style={({ pressed }) => [styles.tile, { backgroundColor: tint.bg }, pressed && { opacity: 0.8 }]}
-              >
-                <Text style={[styles.tileTitle, { color: c.dark ? tint.fg : c.text }]} numberOfLines={2}>
-                  {s.subject}
-                </Text>
-                <View style={styles.row}>
-                  <View style={[styles.track, { backgroundColor: c.dark ? c.bg : '#FFFFFF' }]}>
-                    <View style={{ width: `${s.accuracy}%`, height: '100%', borderRadius: 3, backgroundColor: tint.bar }} />
-                  </View>
-                  <Text style={[styles.small, { color: tint.fg, fontWeight: '700' }]}>{s.accuracy}%</Text>
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
-      )}
     </>
   );
 }
@@ -230,7 +206,7 @@ export function Kuri({ size = 80, cheer = false }: { size?: number; cheer?: bool
   const c = useColors();
   const ink = c.dark ? '#1E1824' : '#2B2233';
   return (
-    <Svg width={size} height={(size * 96) / 86} viewBox="0 0 86 96" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <Svg width={size} height={(size * 96) / 86} viewBox="0 0 86 96" aria-hidden>
       <Ellipse cx={43} cy={90} rx={26} ry={5} fill={c.dark ? '#00000055' : '#F2DDB8'} />
       <Circle cx={43} cy={48} r={37} fill="#FF6B6B" />
       <Circle cx={43} cy={48} r={27} fill="none" stroke="#FFFFFF" strokeWidth={5} />
@@ -318,27 +294,24 @@ function Muthal({ go }: { go: Go }) {
   ];
   return (
     <>
-      <View style={styles.card}>
-        <Text style={styles.label}>BEST MOCK</Text>
-        {best ? (
-          <>
-            <View style={styles.row}>
-              <Text style={styles.score}>{Math.round(score)}</Text>
-              <Text style={[styles.body, { color: c.muted }]}>/ {Math.round(max)}</Text>
-            </View>
-            <View style={styles.gauge} accessible accessibilityLabel={`${Math.round(score)} of ${Math.round(max)}${cutoff ? `, cut-off ${Math.round(cutoff)}` : ''}`}>
-              <View style={[styles.gaugeLine, { backgroundColor: c.border }]} />
-              <View style={[styles.gaugeFill, { width: `${Math.min(1, score / max) * 100}%`, backgroundColor: c.primary }]} />
-              {cutoff ? <View style={[styles.cut, { left: `${(cutoff / max) * 100}%`, backgroundColor: c.accent }]} /> : null}
-            </View>
-            {cutoff ? (
-              <Text style={styles.muted}>{score >= cutoff ? `${Math.round(score - cutoff)} marks clear of the cut-off of ${Math.round(cutoff)}.` : `${Math.round(cutoff - score)} marks short of the cut-off of ${Math.round(cutoff)}.`}</Text>
-            ) : null}
-          </>
-        ) : (
-          <Text style={styles.muted}>No full mock yet. Take one to see where you stand.</Text>
-        )}
-      </View>
+      {/* Only once there is a mock to show; an empty card would push practice down for everyone new. */}
+      {best && (
+        <View style={styles.card}>
+          <Text style={styles.label}>BEST MOCK</Text>
+          <View style={styles.row}>
+            <Text style={styles.score}>{Math.round(score)}</Text>
+            <Text style={[styles.body, { color: c.muted }]}>/ {Math.round(max)}</Text>
+          </View>
+          <View style={styles.gauge} accessible accessibilityLabel={`${Math.round(score)} of ${Math.round(max)}${cutoff ? `, cut-off ${Math.round(cutoff)}` : ''}`}>
+            <View style={[styles.gaugeLine, { backgroundColor: c.border }]} />
+            <View style={[styles.gaugeFill, { width: `${Math.min(1, score / max) * 100}%`, backgroundColor: c.primary }]} />
+            {cutoff ? <View style={[styles.cut, { left: `${(cutoff / max) * 100}%`, backgroundColor: c.accent }]} /> : null}
+          </View>
+          {cutoff ? (
+            <Text style={styles.muted}>{score >= cutoff ? `${Math.round(score - cutoff)} marks clear of the cut-off of ${Math.round(cutoff)}.` : `${Math.round(cutoff - score)} marks short of the cut-off of ${Math.round(cutoff)}.`}</Text>
+          ) : null}
+        </View>
+      )}
       <View style={styles.statGrid}>
         {stats.map((s) => (
           <View key={s.label} style={styles.stat}>
@@ -362,6 +335,7 @@ function Muthal({ go }: { go: Go }) {
 }
 
 const useStyles = makeStyles((c) => ({
+  count: { minWidth: 28, height: 24, borderRadius: 12, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
   card: { backgroundColor: c.card, borderRadius: c.radius, borderWidth: Math.max(c.line, 1), borderColor: c.lineColor, padding: space(4), gap: space(3) },
   spread: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space(2) },
   row: { flexDirection: 'row', alignItems: 'center', gap: space(2) },
