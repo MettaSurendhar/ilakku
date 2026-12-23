@@ -128,7 +128,7 @@ function ExamCard({ w }: { w: WorkspaceListItem }) {
       )}
       {w.open && (
         <Button
-          title={w.open.total ? `Continue · ${w.open.total - w.open.answered} left` : 'Continue'}
+          title={!w.open.total ? 'Continue' : w.open.answered >= w.open.total ? 'Finish the test' : `Continue · ${w.open.total - w.open.answered} left`}
           icon="play"
           onPress={() => router.push(`/session/${w.open!.id}`)}
         />
