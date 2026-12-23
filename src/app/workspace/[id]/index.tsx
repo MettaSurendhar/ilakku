@@ -11,6 +11,9 @@ import Practise from '../../../ui/tabs/Practise';
 import Progress from '../../../ui/tabs/Progress';
 import Questions from '../../../ui/tabs/Questions';
 import { track } from '../../../data/usage';
+import { useSettings } from '../../../state/settings';
+import { ACHIEVEMENTS_TITLE } from '../../../ui/Personality';
+import { Tour, type TourStep, useTourTarget } from '../../../ui/Tour';
 
 const TABS: { name: TabName; title: string; icon: IconName; active: IconName; Page: () => React.ReactElement }[] = [
   { name: 'practise', title: 'Practise', icon: 'pencil-outline', active: 'pencil', Page: Practise },
@@ -29,9 +32,19 @@ export default function WorkspaceScreen() {
   );
 }
 
+/** The first-time guide to an exam's four pages. The milestones keep the chosen theme's name for them. */
+function guide(look: keyof typeof ACHIEVEMENTS_TITLE): TourStep[] {
+  return [
+    { target: 'tab-practise', title: 'Practise', text: 'Quick quizzes, past papers, voice quizzes and full mock tests start here.' },
+    { target: 'tab-library', title: 'Library', text: 'Add papers, answer keys and notes. Read them offline, or turn them into questions.' },
+    { target: 'tab-questions', title: 'Questions', text: 'Every question in one place, with search and filters by subject.' },
+    { target: 'tab-progress', title: 'Progress', text: `What you know now, your week, and your ${ACHIEVEMENTS_TITLE[look].toLowerCase()}.` },
+  ];
+}
+
 function Pages({ initial }: { initial: number }) {
   const styles = useStyles();
-  const colors = useColors();
+  const { settings } = useSettings();
   const { ws } = useWorkspace();
   const { bottom } = useSafeAreaInsets();
   const pager = useRef<PagerView>(null);
@@ -80,26 +93,33 @@ function Pages({ initial }: { initial: number }) {
         </PagerView>
       )}
       <View style={[styles.bar, { paddingBottom: Math.max(bottom, 6) }]} accessibilityRole="tablist">
-        {TABS.map((t, i) => {
-          const on = i === page;
-          return (
-            <Pressable
-              key={t.name}
-              onPress={() => go(t.name)}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: on }}
-              accessibilityLabel={t.title}
-              style={({ pressed }) => [styles.tab, pressed && { opacity: 0.6 }]}
-            >
-              <View style={[styles.pill, on && { backgroundColor: colors.primarySoft }]}>
-                <Icon name={on ? t.active : t.icon} size={22} color={on ? colors.primary : colors.muted} />
-              </View>
-              <Text style={[styles.label, { color: on ? colors.primary : colors.muted }]}>{t.title}</Text>
-            </Pressable>
-          );
-        })}
+        {TABS.map((t, i) => (
+          <TabButton key={t.name} tab={t} on={i === page} onPress={() => go(t.name)} />
+        ))}
       </View>
+      <Tour name="exam" steps={guide(settings.look)} />
     </TabContext.Provider>
+  );
+}
+
+function TabButton({ tab: t, on, onPress }: { tab: (typeof TABS)[number]; on: boolean; onPress: () => void }) {
+  const styles = useStyles();
+  const colors = useColors();
+  const target = useTourTarget(`tab-${t.name}`);
+  return (
+    <Pressable
+      ref={target}
+      onPress={onPress}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: on }}
+      accessibilityLabel={t.title}
+      style={({ pressed }) => [styles.tab, pressed && { opacity: 0.6 }]}
+    >
+      <View style={[styles.pill, on && { backgroundColor: colors.primarySoft }]}>
+        <Icon name={on ? t.active : t.icon} size={22} color={on ? colors.primary : colors.muted} />
+      </View>
+      <Text style={[styles.label, { color: on ? colors.primary : colors.muted }]}>{t.title}</Text>
+    </Pressable>
   );
 }
 

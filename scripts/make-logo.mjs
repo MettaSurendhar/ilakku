@@ -150,8 +150,8 @@ const files = {
   'logo/foreground.svg': image({ scale: 0.56 }),
   'logo/monochrome.svg': image({ scale: 0.56, ink: '#000000' }),
   'logo/background.svg': image({ bg: GOLD, scale: 0.56, ink: 'none' }),
-  // The splash shows on gold, like the icon.
-  'logo/splash.svg': image({ scale: 0.9 }),
+  // The phone's own splash is plain gold: the app then writes the logo on it (src/ui/Splash.tsx).
+  'logo/splash.svg': image({ scale: 0.9, ink: 'none' }),
 };
 for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(out, name), text);
 

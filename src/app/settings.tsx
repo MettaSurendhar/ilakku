@@ -142,6 +142,14 @@ export default function SettingsScreen() {
             <Chip key={t} label={{ system: 'Phone setting', light: 'Light', dark: 'Dark' }[t]} selected={settings.theme === t} onPress={() => update({ theme: t })} />
           ))}
         </Row>
+        <ListRow
+          icon="help-circle-outline"
+          title="Show the guide again"
+          onPress={() => {
+            update({ toursDone: [] });
+            router.dismissTo('/');
+          }}
+        />
       </Card>
 
       <Card>

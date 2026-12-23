@@ -2,28 +2,40 @@ import { Stack } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
+import * as SplashScreen from 'expo-splash-screen';
 import * as SystemUI from 'expo-system-ui';
-import React, { Suspense, useEffect } from 'react';
-import { useColorScheme } from 'react-native';
+import React, { Suspense, useEffect, useState } from 'react';
+import { useColorScheme, View } from 'react-native';
 import { migrate } from '../data/db';
 import { ImportProvider } from '../state/imports';
 import { SettingsProvider, useSettings } from '../state/settings';
 import { Loading, ThemeProvider, useColors } from '../ui/kit';
+import { Splash } from '../ui/Splash';
+import { TourProvider } from '../ui/Tour';
 import { FONT_FAMILIES, paletteFor } from '../ui/themes';
 
+// The phone's own splash stays until the app's splash covers the screen (src/ui/Splash.tsx).
+SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
 export default function RootLayout() {
+  const [splash, setSplash] = useState(true);
   return (
-    <Suspense fallback={<Loading />}>
-      <SQLiteProvider databaseName="examprep.db" onInit={migrate} useSuspense>
-        <SettingsProvider>
-          <Themed>
-            <ImportProvider>
-              <AppStack />
-            </ImportProvider>
-          </Themed>
-        </SettingsProvider>
-      </SQLiteProvider>
-    </Suspense>
+    <View style={{ flex: 1 }}>
+      <Suspense fallback={<Loading />}>
+        <SQLiteProvider databaseName="examprep.db" onInit={migrate} useSuspense>
+          <SettingsProvider>
+            <Themed>
+              <ImportProvider>
+                <TourProvider>
+                  <AppStack />
+                </TourProvider>
+              </ImportProvider>
+            </Themed>
+          </SettingsProvider>
+        </SQLiteProvider>
+      </Suspense>
+      {splash && <Splash onFinish={() => setSplash(false)} />}
+    </View>
   );
 }
 

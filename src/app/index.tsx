@@ -6,13 +6,33 @@ import { getExam } from '../domain/registry';
 import { listWorkspaces, practiceToday, type WorkspaceListItem } from '../data/repo';
 import { Body, Button, Field, Icon, IconButton, type IconName, makeStyles, ProgressBar, Row, Screen, space, Stat, Text, useColors } from '../ui/kit';
 import { Brand } from '../ui/Logo';
+import { Tour, type TourStep, useTourTarget } from '../ui/Tour';
 
 const EXAM_ICON: Record<string, IconName> = { Banking: 'business-outline', Other: 'create-outline' };
 
 // Header parts defined once: a new function each render would rebuild the logo and restart its animation.
 const HeaderBrand = () => <Brand size={30} />;
 const NoTitle = () => null;
-const SettingsButton = () => <IconButton name="settings-outline" label="Settings" onPress={() => router.push('/settings')} />;
+// The header calls headerRight as a plain function, so the hook lives in a component of its own.
+const HeaderRight = () => <SettingsButton />;
+function SettingsButton() {
+  const target = useTourTarget('home-settings');
+  return (
+    <View ref={target} collapsable={false}>
+      <IconButton name="settings-outline" label="Settings" onPress={() => router.push('/settings')} />
+    </View>
+  );
+}
+
+// The first-time guide on this screen. The theme names stay in English so everyone can say them.
+const GUIDE: TourStep[] = [
+  { target: 'home-add', title: 'Start with your exam', text: 'Choose the exam you’re preparing for. Its pattern of subjects, marks and time comes set up.' },
+  {
+    target: 'home-settings',
+    title: 'Make it yours',
+    text: 'Pick a theme in Settings: Iyal is calm, Seyal is a game, Magil is fun and Muthal chases the top score. Light or dark too.',
+  },
+];
 
 export default function WorkspaceList() {
   const styles = useStyles();
@@ -20,6 +40,7 @@ export default function WorkspaceList() {
   const [items, setItems] = useState<WorkspaceListItem[] | null>(null);
   const [today, setToday] = useState<{ answered: number; correct: number; streak: number } | null>(null);
   const [find, setFind] = useState('');
+  const addTarget = useTourTarget('home-add');
   const shown = items?.filter((w) => `${w.name} ${w.description} ${getExam(w.exam_id)?.name ?? ''}`.toLowerCase().includes(find.trim().toLowerCase()));
 
   useFocusEffect(
@@ -35,14 +56,16 @@ export default function WorkspaceList() {
         options={{
           // The welcome screen shows the logo large, so the header stays empty there.
           headerTitle: items?.length === 0 ? NoTitle : HeaderBrand,
-          headerRight: SettingsButton,
+          headerRight: HeaderRight,
         }}
       />
       {items?.length === 0 ? (
         <View style={styles.welcome}>
           <Brand size={140} stacked />
           <Body muted style={{ textAlign: 'center' }}>Your exam. Your target.</Body>
-          <Button title="Add your exam" icon="add" onPress={() => router.push('/workspace/new')} style={{ alignSelf: 'stretch', marginTop: 24 }} />
+          <View ref={addTarget} collapsable={false} style={{ alignSelf: 'stretch', marginTop: 24 }}>
+            <Button title="Add your exam" icon="add" onPress={() => router.push('/workspace/new')} />
+          </View>
         </View>
       ) : null}
       {items && items.length > 0 && (
@@ -61,9 +84,12 @@ export default function WorkspaceList() {
           {(shown ?? []).map((w) => (
             <ExamCard key={w.id} w={w} />
           ))}
-          <Button title="Add another exam" icon="add" kind="secondary" onPress={() => router.push('/workspace/new')} />
+          <View ref={addTarget} collapsable={false}>
+            <Button title="Add another exam" icon="add" kind="secondary" onPress={() => router.push('/workspace/new')} />
+          </View>
         </>
       )}
+      <Tour name="home" steps={GUIDE} when={items !== null} />
     </Screen>
   );
 }
