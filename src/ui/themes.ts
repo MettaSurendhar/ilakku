@@ -77,8 +77,8 @@ const iyalLight: Palette = {
 };
 const iyalDark: Palette = {
   ...iyalLight, dark: true, ...status.dark,
-  bg: '#151013', card: '#1F181C', subtle: '#2B2227', text: '#F5EEF2', muted: '#B9A9B2', border: '#3A2E35',
-  primary: '#F48FB1', onPrimary: '#2A0A17', primarySoft: '#43202F', cta: '#F48FB1', onCta: '#2A0A17', ctaEdge: '#F48FB1', accent: '#E0B04A', onAccent: '#1F1A1D',
+  bg: '#120D10', card: '#211A1E', subtle: '#2C2328', text: '#F7F0F3', muted: '#BBAAB3', border: '#3B2F36',
+  primary: '#FF85AE', onPrimary: '#2A0A17', primarySoft: '#46202F', cta: '#D62F6E', onCta: '#FFFFFF', ctaEdge: '#D62F6E', accent: '#E0B04A', onAccent: '#1F1A1D',
   subjects: [
     { bg: '#3A1D28', fg: '#F6B3C8', bar: '#E8879F' },
     { bg: '#172A3B', fg: '#A8CFF2', bar: '#7FB5E6' },
@@ -86,7 +86,7 @@ const iyalDark: Palette = {
     { bg: '#26203F', fg: '#CBBEF5', bar: '#A897E6' },
     { bg: '#33270F', fg: '#F2D08A', bar: '#E0B04A' },
   ],
-  lineColor: '#3A2E35',
+  lineColor: '#3B2F36',
 };
 
 // ---------- செயல் · Seyal: action. Levels, XP and quests in violet, gold and green ----------
@@ -148,7 +148,7 @@ const magilDark: Palette = {
     { bg: '#2E2148', fg: '#D5C0FF', bar: '#C3A6FF' },
     { bg: '#3D3110', fg: '#FFE48A', bar: '#FFD23F' },
   ],
-  lineColor: '#FFF5E8',
+  lineColor: '#6B587C',
 };
 
 // ---------- முதல் · Muthal: first place. Ink and gold, precise ----------

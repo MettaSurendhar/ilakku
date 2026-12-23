@@ -9,7 +9,7 @@ import { getWorkspace, listAttempts, type Workspace } from '../../../data/repo';
 import { type AchievementGroup, nameIn, type Tier } from '../../../domain/achievements';
 import { type Attempt, today } from '../../../domain/progress';
 import { Button, Chip, Icon, type IconName, Loading, makeStyles, Screen, space, Text, useColors } from '../../../ui/kit';
-import { ACHIEVEMENTS_TITLE, Kuri } from '../../../ui/Personality';
+import { ACHIEVEMENTS_TITLE, Kuri, levelHero } from '../../../ui/Personality';
 
 interface Data {
   ws: Workspace;
@@ -175,8 +175,8 @@ function Milestones({ data }: { data: Data }) {
             {onWay.map((a, i) => (
               <View key={a.key} style={[{ gap: 6, paddingVertical: space(1) }, i > 0 && styles.divider]}>
                 <View style={styles.spread}>
-                  <Text style={styles.strong}>{nameIn(a, 'iyal')}</Text>
-                  <Text style={styles.muted}>{a.progress}</Text>
+                  <Text style={[styles.strong, { flex: 1 }]}>{nameIn(a, 'iyal')}</Text>
+                  <Text style={[styles.muted, { flexShrink: 0 }]}>{a.progress}</Text>
                 </View>
                 <Text style={styles.muted}>{a.about}</Text>
                 <Bar frac={frac(a)} color={c.subjects[i % c.subjects.length].bar} height={5} />
@@ -259,6 +259,7 @@ function Ring({ frac: f, size = 76, children }: { frac: number; size?: number; c
 function Badges({ data }: { data: Data }) {
   const styles = useStyles();
   const c = useColors();
+  const hero = levelHero(c);
   const [group, setGroup] = useState<AchievementGroup | 'all'>('all');
   const list = data.all.filter((a) => group === 'all' || a.group === group);
   const earned = data.all.filter((a) => a.done).length;
@@ -301,14 +302,14 @@ function Badges({ data }: { data: Data }) {
     );
   return (
     <>
-      <View style={[styles.level, { backgroundColor: c.primary }]}>
-        <Text style={[styles.title, { color: c.onPrimary, fontSize: 20 }]}>
+      <View style={[styles.level, { backgroundColor: hero.bg }]}>
+        <Text style={[styles.title, { color: hero.fg, fontSize: 20 }]}>
           {earned} of {data.all.length} badges
         </Text>
-        <View style={{ height: 12, borderRadius: 6, backgroundColor: c.dark ? c.bg : '#4B31D6', padding: 2 }}>
+        <View style={{ height: 12, borderRadius: 6, backgroundColor: hero.track, padding: 2 }}>
           <View style={{ width: `${(earned / data.all.length) * 100}%`, height: '100%', borderRadius: 4, backgroundColor: c.accent }} />
         </View>
-        {next && <Text style={[styles.small, { color: c.onPrimary }]}>Next: {next.name}, {next.progress}</Text>}
+        {next && <Text style={[styles.small, { color: hero.fg }]}>Next: {next.name}, {next.progress}</Text>}
       </View>
       <View style={styles.wrap}>
         {GROUPS.filter((g) => g.id === 'all' || data.all.some((a) => a.group === g.id)).map((g) => (

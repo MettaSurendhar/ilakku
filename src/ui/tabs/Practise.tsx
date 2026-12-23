@@ -175,7 +175,7 @@ function ContinueCard({ s }: { s: { id: string; title: string; answered: number;
         style={({ pressed }) => [styles.continueButton, { backgroundColor: dark ? colors.cta : colors.card }, pressed && { opacity: 0.8 }]}
       >
         <Icon name="play" size={18} color={dark ? colors.onCta : colors.primary} />
-        <Text style={[styles.continueText, { color: dark ? colors.onCta : colors.primary }]}>{s.total > 0 && left > 0 ? `Continue · ${left} left` : 'Continue'}</Text>
+        <Text style={[styles.continueText, { color: dark ? colors.onCta : colors.primary }]}>{s.total > 0 && left > 0 ? `Continue · ${left} left` : s.total > 0 ? 'Finish the test' : 'Continue'}</Text>
       </Pressable>
     </View>
   );

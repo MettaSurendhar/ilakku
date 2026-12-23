@@ -16,6 +16,14 @@ import { subjectTint } from './themes';
 type Go = (params: Record<string, string>) => void;
 
 /** What each theme calls its achievements. */
+/**
+ * Seyal's level card: violet with white text. In dark mode a deep violet, so it does not glare
+ * like the light lavender that marks links and chips there.
+ */
+export function levelHero(c: Palette) {
+  return c.dark ? { bg: '#4A33C9', fg: '#FFFFFF', track: '#2C1F86' } : { bg: c.primary, fg: c.onPrimary, track: '#4B31D6' };
+}
+
 export const ACHIEVEMENTS_TITLE: Record<Palette['theme'], string> = { iyal: 'Milestones', seyal: 'Badges', magil: 'Sticker book', muthal: 'Records' };
 const EARNED_LINE: Record<Palette['theme'], [string, string]> = {
   iyal: ['Milestone reached', 'Milestones reached'],
@@ -153,25 +161,26 @@ function Seyal() {
     { icon: 'checkmark-done', title: '5 right in a row', done: t.bestRun, of: 5 },
     { icon: 'timer', title: 'Finish a test', done: finishedToday, of: 1 },
   ];
+  const hero = levelHero(c);
   return (
     <>
-      <View style={[styles.level, { backgroundColor: c.primary, borderBottomColor: c.dark ? c.primarySoft : '#4B31D6' }]}>
+      <View style={[styles.level, { backgroundColor: hero.bg, borderBottomColor: hero.track }]}>
         <View style={[styles.badge, { backgroundColor: c.accent }]}>
           <Text style={[styles.badgeSmall, { color: c.onAccent }]}>LEVEL</Text>
           <Text style={[styles.badgeBig, { color: c.onAccent }]}>{lv.level}</Text>
         </View>
         <View style={{ flex: 1, gap: 6 }}>
           <View style={styles.spread}>
-            <Text style={[styles.title, { color: c.onPrimary }]}>{xp.toLocaleString()} XP</Text>
+            <Text style={[styles.title, { color: hero.fg }]}>{xp.toLocaleString()} XP</Text>
             <View style={styles.flame} accessible accessibilityLabel={`${streak} days in a row`}>
               <Icon name="flame" size={18} color="#FF7A1A" />
               <Text style={styles.flameText}>{streak}</Text>
             </View>
           </View>
-          <View style={[styles.xpTrack, { backgroundColor: c.dark ? c.bg : '#4B31D6' }]} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: lv.needed, now: lv.into }}>
+          <View style={[styles.xpTrack, { backgroundColor: hero.track }]} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: lv.needed, now: lv.into }}>
             <View style={{ width: `${(lv.into / lv.needed) * 100}%`, height: '100%', borderRadius: 4, backgroundColor: c.accent }} />
           </View>
-          <Text style={[styles.small, { color: c.onPrimary }]}>{lv.needed - lv.into} XP to level {lv.level + 1}</Text>
+          <Text style={[styles.small, { color: hero.fg }]}>{lv.needed - lv.into} XP to level {lv.level + 1}</Text>
         </View>
       </View>
       <View style={styles.card}>
