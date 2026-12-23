@@ -19,15 +19,19 @@ export interface Settings {
   look: ThemeId;
   /** Send anonymous usage records: which features are used, on what kind of device. */
   shareUsage: boolean;
+  /** The first-time guides already seen or skipped, by name. */
+  toursDone: string[];
 }
-const DEFAULTS: Settings = { voiceRate: 1, readerSize: 17, serverUrl: null, serverToken: null, theme: 'system', look: 'iyal', shareUsage: true };
+const DEFAULTS: Settings = { voiceRate: 1, readerSize: 17, serverUrl: null, serverToken: null, theme: 'system', look: 'iyal', shareUsage: true, toursDone: [] };
 
-const Context = createContext<{ settings: Settings; update: (patch: Partial<Settings>) => void }>({ settings: DEFAULTS, update: () => {} });
+/** `ready` turns true once the saved settings are read, so nothing acts on the defaults by mistake. */
+const Context = createContext<{ settings: Settings; ready: boolean; update: (patch: Partial<Settings>) => void }>({ settings: DEFAULTS, ready: false, update: () => {} });
 export const useSettings = () => useContext(Context);
 
 export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const db = useSQLiteContext();
   const [settings, setSettings] = useState<Settings>(DEFAULTS);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     getSetting(db, 'app').then((v) => {
@@ -36,6 +40,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
         setServer(s.serverUrl, s.serverToken);
         setSettings(s);
       }
+      setReady(true);
       // After the server address is known, so records go to the right place.
       startUsage(db, { enabled: s.shareUsage, theme: s.look }).catch((e) => console.warn('Usage records could not start', e));
     });
@@ -56,6 +61,6 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       }),
     [db],
   );
-  const value = useMemo(() => ({ settings, update }), [settings, update]);
+  const value = useMemo(() => ({ settings, ready, update }), [settings, ready, update]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
