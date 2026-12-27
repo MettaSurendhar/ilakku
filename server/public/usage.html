@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>Ilakku · Owner</title>
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="/usage/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/usage/page.css">
   <script src="/usage/page.js" defer></script>
 </head>
 <body>
   <header class="top">
-    <div class="brand"><span class="mark" aria-hidden="true"></span><strong>ilakku</strong><span class="muted">owner</span></div>
+    <div class="brand"><img class="mark" src="/usage/logo.svg" alt=""><strong>ilakku</strong><span class="muted">owner</span></div>
     <button id="signout" class="ghost" hidden>Sign out</button>
   </header>
 
@@ -34,7 +34,13 @@
       </nav>
 
       <section id="tab-usage" role="tabpanel">
+        <h2 class="period">Last 30 days</h2>
         <div id="tiles" class="tiles"></div>
+        <div class="card">
+          <h2>People</h2>
+          <p class="muted">One row per install, most recent first. The code is a one-way code of the install, never a name.</p>
+          <div id="people"></div>
+        </div>
         <div class="card">
           <div class="row spread">
             <h2 id="daily-title">Active installs per day</h2>

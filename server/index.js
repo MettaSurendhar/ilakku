@@ -159,7 +159,7 @@ const same = (given, secret) => given.length === secret.length && timingSafeEqua
 // The page itself is public and holds nothing; every number and every change needs the key.
 
 const PUBLIC = path.resolve(import.meta.dirname, 'public');
-const PAGE_FILES = { '/usage': ['usage.html', 'text/html'], '/usage/page.js': ['usage.js', 'text/javascript'], '/usage/page.css': ['usage.css', 'text/css'] };
+const PAGE_FILES = { '/usage': ['usage.html', 'text/html'], '/usage/page.js': ['usage.js', 'text/javascript'], '/usage/page.css': ['usage.css', 'text/css'], '/usage/logo.svg': ['logo.svg', 'image/svg+xml'] };
 const PAGE_HEADERS = {
   'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   'X-Content-Type-Options': 'nosniff',

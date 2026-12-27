@@ -86,16 +86,25 @@ let dailyField = 'active';
 
 async function loadUsage() {
   log = await api('/log');
-  const hours = log.minutes / 60;
+  const t = log.totals;
   const tiles = [
-    ['Installs', nf.format(log.totalInstalls), 'all time'],
-    ['Active today', nf.format(log.active.today), 'last 24 hours'],
-    ['This week', nf.format(log.active.week), 'active, 7 days'],
-    ['This month', nf.format(log.active.month), 'active, 30 days'],
-    ['Actions', nf.format(log.events), 'last 30 days'],
-    ['Time in app', `${hours.toFixed(hours < 10 ? 1 : 0)} h`, 'last 30 days'],
+    ['People who used it', nf.format(t.people)],
+    ['Came back another day', nf.format(t.returning)],
+    ['Opened the app', nf.format(t.opens)],
+    ['Visits', nf.format(t.visits)],
+    ['Tests taken', nf.format(t.tests)],
+    ['Full mocks', nf.format(t.mocks)],
+    ['Questions answered', nf.format(t.questions)],
+    ['Time in tests', duration(t.testSeconds)],
+    ['Time in Ilakku', duration(t.appSeconds)],
+    ['AI help', nf.format(t.ai)],
+    ['Voice answers', nf.format(t.voice)],
+    ['Files added', nf.format(t.imports)],
+    ['Installs, all time', nf.format(log.totalInstalls)],
+    ['Active today', nf.format(log.active.today)],
   ];
-  $('tiles').replaceChildren(...tiles.map(([label, value, sub]) => el('div', { class: 'tile' }, el('div', { class: 'muted' }, label), el('div', { class: 'value' }, value), el('div', { class: 'sub' }, sub))));
+  $('tiles').replaceChildren(...tiles.map(([label, value]) => el('div', { class: 'tile' }, el('div', { class: 'muted' }, label), el('div', { class: 'value' }, value))));
+  drawPeople();
   drawDaily();
   const pairs = (list) => list.map(([label, value]) => ({ label, value }));
   const groups = [
@@ -130,6 +139,48 @@ function ranked(title, rows) {
               el('span', { class: 'num' }, nf.format(r.value), r.extra ? ` · ${r.extra}` : ''),
               el('div', { class: 'track' }, el('div', { class: 'fill', style: { width: `${(r.value / max) * 100}%` } })),
             ),
+          ),
+        ),
+  );
+}
+
+/** 0 seconds, 45 seconds, 27 min, 3 h 5 min. */
+function duration(sec) {
+  if (sec < 60) return `${Math.round(sec)} seconds`;
+  const min = Math.round(sec / 60);
+  if (min < 60) return `${min} min`;
+  return `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ''}`;
+}
+const when = (ms) => new Date(ms).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
+/** One row per person: a short code for the install, never a name. */
+function drawPeople() {
+  const rows = log.people;
+  const cols = [
+    ['Person', (r) => r.id],
+    ['Last seen', (r) => when(r.last)],
+    ['Days', (r) => r.daysActive, true],
+    ['Time in Ilakku', (r) => duration(r.appSeconds), true],
+    ['Where (timezone)', (r) => r.timezone],
+    ['Device', (r) => r.device],
+    ['Tests', (r) => r.tests, true],
+    ['Questions', (r) => r.questions, true],
+    ['Time in tests', (r) => duration(r.testSeconds), true],
+    ['AI help', (r) => r.ai, true],
+    ['Voice', (r) => r.voice, true],
+    ['Files', (r) => r.imports, true],
+  ];
+  $('people').replaceChildren(
+    rows.length === 0
+      ? el('p', { class: 'muted' }, 'Nobody yet.')
+      : el(
+          'div',
+          { class: 'scroll' },
+          el(
+            'table',
+            {},
+            el('thead', {}, el('tr', {}, cols.map(([h, , n]) => el('th', { class: n ? 'num' : null }, h)))),
+            el('tbody', {}, rows.map((r) => el('tr', {}, cols.map(([, f, n]) => el('td', { class: n ? 'num' : null }, f(r)))))),
           ),
         ),
   );
@@ -224,7 +275,7 @@ function drawRecent() {
                 el(
                   'tr',
                   {},
-                  el('td', {}, new Date(e.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })),
+                  el('td', {}, when(e.at)),
                   el('td', {}, e.name.replace(/_/g, ' ')),
                   el('td', { class: 'muted' }, Object.entries(e.props ?? {}).map(([k, v]) => `${k}: ${v}`).join(' · ')),
                   el('td', { class: 'muted' }, e.device),
@@ -273,6 +324,7 @@ function preview() {
     el(
       'div',
       { class: 'sheet' },
+      el('img', { class: 'logo', src: '/usage/logo.svg', alt: '' }),
       el('h2', {}, `What’s new in ${$('r-name').value.trim() || '…'}`),
       el('p', { class: 'muted' }, 'A new version of Ilakku is ready.'),
       list.length ? el('ul', {}, list.map((n) => el('li', {}, n))) : el('p', { class: 'muted' }, 'Your points show here.'),
