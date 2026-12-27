@@ -52,7 +52,7 @@ export default function Match() {
     }
   }, [db, doc, key, paper]);
 
-  if (!keyDocs) return <Loading />;
+  if (!keyDocs) return <Loading kind="list" />;
   if (!keyDocs.length || !papers.length) {
     return (
       <Screen>

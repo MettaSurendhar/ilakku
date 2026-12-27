@@ -22,7 +22,7 @@ export default function QuestionScreen() {
       return stopSpeaking;
     }, [db, id]),
   );
-  if (!q) return <Loading />;
+  if (!q) return <Loading kind="text" />;
 
   const remove = () =>
     Alert.alert('Delete this question?', 'It will no longer appear in tests.', [

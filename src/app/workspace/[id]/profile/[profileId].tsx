@@ -107,7 +107,7 @@ export default function ProfileScreen() {
     load();
   }, [load]);
 
-  if (!profile || !draft) return <Loading />;
+  if (!profile || !draft) return <Loading kind="list" />;
   const next = applyDraft(profile, draft);
   const errors = [
     ...validateProfile(next),

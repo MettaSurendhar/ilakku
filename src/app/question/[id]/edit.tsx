@@ -25,7 +25,7 @@ export default function EditQuestion() {
       setQ(found);
     })();
   }, [db, id]);
-  if (!q) return <Loading />;
+  if (!q) return <Loading kind="text" />;
 
   const isMcq = q.type === 'mcq_single' || q.type === 'mcq_multi';
   const options = q.options ?? [];

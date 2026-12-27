@@ -21,8 +21,10 @@ export interface Settings {
   shareUsage: boolean;
   /** The first-time guides already seen or skipped, by name. */
   toursDone: string[];
+  /** A release put off with "Later", and when to offer it again. */
+  updateLater: { release: number; until: number } | null;
 }
-const DEFAULTS: Settings = { voiceRate: 1, readerSize: 17, serverUrl: null, serverToken: null, theme: 'system', look: 'iyal', shareUsage: true, toursDone: [] };
+const DEFAULTS: Settings = { voiceRate: 1, readerSize: 17, serverUrl: null, serverToken: null, theme: 'system', look: 'iyal', shareUsage: true, toursDone: [], updateLater: null };
 
 /** `ready` turns true once the saved settings are read, so nothing acts on the defaults by mistake. */
 const Context = createContext<{ settings: Settings; ready: boolean; update: (patch: Partial<Settings>) => void }>({ settings: DEFAULTS, ready: false, update: () => {} });

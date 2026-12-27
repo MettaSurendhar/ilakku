@@ -43,7 +43,7 @@ export default function WritingScreen() {
     [db, id],
   );
 
-  if (!w) return <Loading />;
+  if (!w) return <Loading kind="text" />;
   const words = answer.trim() ? answer.trim().split(/\s+/).length : 0;
   const r = w.result;
 

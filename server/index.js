@@ -13,6 +13,7 @@ import { FileError, SUPPORTED } from './lib/extract.js';
 import { AiError, hasKey, keys, transcribe } from './lib/groq.js';
 import { createJob, deleteJob, getJob, newUpload, resumeJobs, retryJob, view } from './lib/jobs.js';
 import { accessToken } from './lib/token.js';
+import { getRelease, parseRelease, setRelease } from './lib/release.js';
 import { csv, parseBatch, publicTotals, record, setCounted, summary } from './lib/usage.js';
 
 // Render and other hosts give the port in PORT.
@@ -149,6 +150,18 @@ async function route(req, url) {
     }
     await record(batch);
     return { ok: true };
+  }
+  // The latest release, which every app checks when it opens; publishing one needs the usage key.
+  if (at === 'GET /release' && parts.length === 1) return getRelease();
+  if (at === 'POST /release' && parts.length === 1) {
+    if (!USAGE_KEY || !same(Buffer.from(String(req.headers['x-usage-key'] ?? '')), USAGE_KEY)) throw new HttpError(403, 'That usage key is not right.');
+    let r;
+    try {
+      r = parseRelease(await json(req));
+    } catch (e) {
+      throw e instanceof HttpError ? e : new HttpError(400, e.message);
+    }
+    return setRelease(r);
   }
   if (at === 'POST /voice') {
     const up = await newUpload();

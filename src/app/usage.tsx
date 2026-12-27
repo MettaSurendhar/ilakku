@@ -2,11 +2,12 @@ import { useFocusEffect } from 'expo-router';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { useSQLiteContext } from 'expo-sqlite';
-import React, { useCallback, useState } from 'react';
-import { Pressable, Switch, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Alert, Pressable, Switch, View } from 'react-native';
 import { getSetting, setSetting } from '../data/library';
-import { getUsageCsv, getUsageLog, getUsageTotals, setUsageCounted, type UsageLog, type UsageTotals } from '../data/server';
+import { type AppRelease, getRelease, getUsageCsv, getUsageLog, getUsageTotals, publishRelease, setUsageCounted, type UsageLog, type UsageTotals } from '../data/server';
 import { getInstallId, track } from '../data/usage';
+import { RELEASE, VERSION_NAME } from '../release';
 import { Body, Button, Card, Field, H2, makeStyles, Notice, Screen, space, Text, useColors } from '../ui/kit';
 
 /**
@@ -117,7 +118,69 @@ export default function UsageScreen() {
           setTyped('');
         }} />
       )}
+      {log && key && <PublishRelease usageKey={key} />}
     </Screen>
+  );
+}
+
+/**
+ * The owner's one place to announce an update: every app that opens with an older release
+ * shows these points with Update and Later.
+ */
+function PublishRelease({ usageKey }: { usageKey: string }) {
+  const [live, setLive] = useState<AppRelease | null>(null);
+  const [number, setNumber] = useState(String(RELEASE + 1));
+  const [name, setName] = useState('');
+  const [notes, setNotes] = useState('');
+  const [apk, setApk] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ tone: 'success' | 'warn'; text: string } | null>(null);
+
+  useEffect(() => {
+    getRelease().then((r) => {
+      setLive(r);
+      setNumber(String(Math.max(r.release, RELEASE) + 1));
+    }, () => undefined);
+  }, []);
+
+  const points = notes.split('\n').map((n) => n.replace(/^[-•*]\s*/, '').trim()).filter(Boolean);
+  const ready = Number(number) >= 1 && name.trim() && points.length > 0;
+
+  const publish = () =>
+    Alert.alert(`Publish ${name.trim()}?`, `Every app below release ${number} will offer this update when it opens.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Publish',
+        onPress: async () => {
+          setBusy(true);
+          setMessage(null);
+          try {
+            const r = await publishRelease(usageKey, { release: Number(number), version: name.trim(), notes: points, apk_url: apk.trim() || null });
+            setLive(r);
+            setMessage({ tone: 'success', text: `Release ${r.release} (${r.version}) is live.` });
+            track('release_published', { release: r.release });
+          } catch (e) {
+            setMessage({ tone: 'warn', text: e instanceof Error ? e.message : String(e) });
+          } finally {
+            setBusy(false);
+          }
+        },
+      },
+    ]);
+
+  return (
+    <Card>
+      <H2>Publish an update</H2>
+      <Body muted>
+        This phone runs release {RELEASE} ({VERSION_NAME}).{live?.release ? ` Live now: release ${live.release} (${live.version}).` : ' Nothing published yet.'}
+      </Body>
+      {message && <Notice tone={message.tone}>{message.text}</Notice>}
+      <Field label="Release number" value={number} onChangeText={setNumber} keyboardType="number-pad" hint="The same number as RELEASE in src/release.ts of the update you sent." />
+      <Field label="Name" value={name} onChangeText={setName} placeholder="e.g. 1.1" />
+      <Field label="What’s new" value={notes} onChangeText={setNotes} multiline placeholder={'One point per line\nDark themes look better\nLoading screens'} />
+      <Field label="APK link (optional)" value={apk} onChangeText={setApk} autoCapitalize="none" autoCorrect={false} keyboardType="url" placeholder="https://…" hint="Only when the update needs a new APK. Leave empty for an over-the-air update." />
+      <Button title="Publish to every app" icon="megaphone-outline" loading={busy} disabled={!ready || busy} onPress={publish} />
+    </Card>
   );
 }
 

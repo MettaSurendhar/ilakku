@@ -72,7 +72,7 @@ export default function Reader() {
     });
   };
 
-  if (!doc || !pages) return <Loading />;
+  if (!doc || !pages) return <Loading kind="text" />;
   if (!page) return <Body muted style={{ padding: space(5) }}>No pages have arrived yet. Check back in a moment.</Body>;
   const size = settings.readerSize;
   const step = (d: number) => update({ readerSize: SIZES[Math.min(SIZES.length - 1, Math.max(0, SIZES.indexOf(size) + d))] ?? 17 });

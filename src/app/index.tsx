@@ -4,7 +4,7 @@ import React, { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { getExam } from '../domain/registry';
 import { listWorkspaces, practiceToday, type WorkspaceListItem } from '../data/repo';
-import { Body, Button, Field, Icon, IconButton, type IconName, makeStyles, ProgressBar, Row, Screen, space, Stat, Text, useColors } from '../ui/kit';
+import { Body, Button, Field, Icon, IconButton, type IconName, Loading, makeStyles, ProgressBar, Row, Screen, space, Stat, Text, useColors } from '../ui/kit';
 import { Brand } from '../ui/Logo';
 import { Tour, type TourStep, useTourTarget } from '../ui/Tour';
 
@@ -59,6 +59,7 @@ export default function WorkspaceList() {
           headerRight: HeaderRight,
         }}
       />
+      {items === null && <Loading inline />}
       {items?.length === 0 ? (
         <View style={styles.welcome}>
           <Brand size={140} stacked />

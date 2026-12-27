@@ -23,7 +23,8 @@
         "android.permission.RECORD_AUDIO",
         "android.permission.MODIFY_AUDIO_SETTINGS",
         "android.permission.FOREGROUND_SERVICE",
-        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+        "android.permission.REQUEST_INSTALL_PACKAGES"
       ]
     },
     "web": {
@@ -67,6 +68,13 @@
         "projectId": "f6af64e1-0ae2-44a6-9346-f1ced99ec977"
       }
     },
-    "owner": "metta-surendhar"
+    "owner": "metta-surendhar",
+    "updates": {
+      "url": "https://u.expo.dev/f6af64e1-0ae2-44a6-9346-f1ced99ec977",
+      "checkAutomatically": "NEVER"
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    }
   }
 }
