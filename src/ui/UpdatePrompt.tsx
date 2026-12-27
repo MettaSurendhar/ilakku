@@ -9,6 +9,7 @@ import { track } from '../data/usage';
 import { RELEASE } from '../release';
 import { useSettings } from '../state/settings';
 import { Body, Button, H2, Icon, Notice, Text, useColors } from './kit';
+import { LogoMark } from './Logo';
 import { splashGone } from './Splash';
 
 const DAY = 86_400_000;
@@ -99,8 +100,9 @@ export function UpdatePrompt() {
     <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={step ? () => undefined : later}>
       <View style={[styles.backdrop, { backgroundColor: c.scrim }]}>
         <View style={[styles.card, { backgroundColor: c.card, borderRadius: c.radius + 4 }, c.dark && { borderWidth: 1, borderColor: c.border }]} accessibilityViewIsModal>
-          <View style={[styles.badge, { backgroundColor: c.primarySoft }]}>
-            <Icon name="sparkles" size={24} color={c.primary} />
+          {/* The app's icon: the magenta இ on gold, the same in every theme. */}
+          <View style={styles.badge} aria-hidden>
+            <LogoMark size={42} ink="#B0164F" />
           </View>
           <H2>What’s new in {offer.version}</H2>
           <Body muted>A new version of Ilakku is ready.</Body>
@@ -133,7 +135,7 @@ export function UpdatePrompt() {
 const styles = StyleSheet.create({
   backdrop: { flex: 1, justifyContent: 'center', padding: 20 },
   card: { padding: 20, gap: 12 },
-  badge: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  badge: { width: 56, height: 56, borderRadius: 14, backgroundColor: '#FFC93C', alignItems: 'center', justifyContent: 'center' },
   point: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
   pointText: { flex: 1, fontSize: 16, lineHeight: 22 },
   working: { flexDirection: 'row', alignItems: 'center', gap: 12, justifyContent: 'center', paddingVertical: 12 },

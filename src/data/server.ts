@@ -189,50 +189,7 @@ export async function transcribe(uri: string, opts: { lang?: Lang; hint?: string
 /** Sends a batch of usage records. Short timeout: it is never worth waiting for. */
 export const sendUsage = (batch: unknown) => call<{ ok: boolean }>('/usage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(batch) }, 15_000);
 
-/** The few usage numbers anyone may see; `ready` is false until enough people use the app. */
-export interface UsageTotals {
-  ready: boolean;
-  showFrom?: number;
-  installs?: number;
-  activeWeek?: number;
-  topFeatures?: string[];
-}
-export const getUsageTotals = () => call<UsageTotals>('/usage/totals', {}, 20_000);
-
-/** The full usage log, for the owner. Opens only with the usage key. */
-export interface UsageLog {
-  totalInstalls: number;
-  active: { today: number; week: number; month: number };
-  events: number;
-  minutes: number;
-  daily: { day: string; active: number; new: number }[];
-  features: { name: string; uses: number; installs: number }[];
-  devices: [string, number][];
-  os: [string, number][];
-  versions: [string, number][];
-  themes: [string, number][];
-  locales: [string, number][];
-  timezones: [string, number][];
-  recent: { install_id: string; name: string; props: Record<string, string | number>; at: number; device: string }[];
-}
-const keyed = (key: string) => ({ headers: { 'X-Usage-Key': key } });
-export const getUsageLog = (key: string) => call<UsageLog>('/usage/log', keyed(key), 30_000);
-
-/** The usage log as CSV text, for keeping as proof. */
-export async function getUsageCsv(key: string): Promise<string> {
-  const base = serverUrl();
-  if (!base) throw new ServerError(OFFLINE);
-  const res = await fetch(`${base}/usage/log.csv`, { headers: { ...headers(), 'X-Usage-Key': key } }).catch(() => {
-    throw new ServerError(OFFLINE);
-  });
-  if (!res.ok) throw new ServerError(res.status === 403 ? 'That usage key is not right.' : 'The server had a problem.', res.status);
-  return res.text();
-}
-
-/** Stops counting this phone in the usage numbers, or counts it again. */
-export const setUsageCounted = (installId: string, counted: boolean) => post<{ ok: boolean; counted: boolean }>('/usage/leave-out', { install_id: installId, counted });
-
-/** The latest release of the app, as published from the Usage screen. Release 0 means none yet. */
+/** The latest release of the app, as published from the owner's web page. Release 0 means none yet. */
 export interface AppRelease {
   release: number;
   version: string;
@@ -242,6 +199,3 @@ export interface AppRelease {
   published_at: string | null;
 }
 export const getRelease = () => call<AppRelease>('/release', {}, 60_000);
-/** Publishes a release to every app. Needs the usage key. */
-export const publishRelease = (key: string, r: { release: number; version: string; notes: string[]; apk_url: string | null }) =>
-  call<AppRelease>('/release', { method: 'POST', headers: { 'X-Usage-Key': key, 'Content-Type': 'application/json' }, body: JSON.stringify(r) }, 30_000);

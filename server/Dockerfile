@@ -9,6 +9,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 COPY index.js ./
 COPY lib ./lib
+COPY public ./public
 
 # Spaces run as user 1000, who needs to write job files and OCR language data.
 RUN mkdir -p .data && chown -R 1000:1000 /app

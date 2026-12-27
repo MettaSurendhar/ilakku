@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Pressable, Switch, View } from 'react-native';
 import { pickAndRestore, shareBackup } from '../data/backup';
 import { deleteWorkspace, getWorkspace, listProfiles, type StoredProfile, type Workspace } from '../data/repo';
-import { checkServer, getUsageTotals, serverUrl, type UsageTotals } from '../data/server';
+import { checkServer, serverUrl } from '../data/server';
 import { profileTotals } from '../domain/profile';
 import { listActiveDocs, type LibraryDoc } from '../data/library';
 import { useImports } from '../state/imports';
@@ -26,10 +26,6 @@ export default function SettingsScreen() {
   const db = useSQLiteContext();
   const { settings, update } = useSettings();
   const colors = useColors();
-  const [totals, setTotals] = useState<UsageTotals | null>(null);
-  useEffect(() => {
-    getUsageTotals().then(setTotals, () => setTotals(null));
-  }, []);
   const [ws, setWs] = useState<Workspace | null>(null);
   const [profiles, setProfiles] = useState<StoredProfile[]>([]);
   const [server, setServerState] = useState<{ ok: boolean; text: string } | null>(null);
@@ -194,8 +190,6 @@ export default function SettingsScreen() {
           </View>
           <Switch value={settings.shareUsage} onValueChange={(on) => update({ shareUsage: on })} accessibilityLabel="Share anonymous usage" trackColor={{ true: colors.primary, false: colors.border }} thumbColor={colors.card} />
         </View>
-        {totals?.ready && <Body>Used by {totals.installs?.toLocaleString('en-IN')} learners · {totals.activeWeek?.toLocaleString('en-IN')} this week</Body>}
-        <ListRow icon="analytics-outline" title="Usage" detail="Who uses the app, and how" onPress={() => router.push('/usage')} />
       </Card>
 
       <Card>
