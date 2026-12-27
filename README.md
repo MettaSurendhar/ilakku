@@ -139,6 +139,9 @@ Server routes: `POST /usage` (records, with the app token). The owner page is `G
 
 Every app checks the server when it opens. If a newer release is published, it shows a popup with what's new, **Update** and **Later**. **Update** downloads it straight away. **Later** offers it again the next day. Phones still in the first-time guide don't see it.
 
+- **Settings › Check for updates** opens the popup any time a newer release exists, even after **Later**.
+- **Required update**, a checkbox when publishing, removes **Later**. The popup can't be closed until the person updates, and it shows even during the first-time guide. Use it for an important fix, or a change older versions can't work with. Only phones on release 5 (1.4) or later enforce it.
+
 1. Raise `RELEASE` by one in `src/release.ts`, and set `VERSION_NAME`, for example `1.1`.
 2. Send the update in one of two ways:
    - **Most changes** (screens, text, fixes) go over the air. The app restarts into the new version with no install:

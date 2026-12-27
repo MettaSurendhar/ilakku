@@ -16,10 +16,19 @@ const DAY = 86_400_000;
 // Android's flag that lets the installer read the downloaded file.
 const GRANT_READ_URI = 1;
 
+export type CheckResult = 'offered' | 'latest' | 'offline';
+let check: (() => Promise<CheckResult>) | null = null;
+
+/** "Check for updates" in Settings: opens the popup when a newer release exists, whatever "Later" said. */
+export function checkForUpdates(): Promise<CheckResult> {
+  return check ? check() : Promise.resolve('offline');
+}
+
 /**
  * Offers a newer release when the app opens: what's new, with Update and Later.
  * Update downloads it straight away: over the air when it can, otherwise the new APK into Android's installer.
- * Not shown during the first-time guide; "Later" puts it off for a day.
+ * An ordinary release waits for the first-time guide, and "Later" puts it off for a day.
+ * A required release has no Later and can't be closed.
  */
 export function UpdatePrompt() {
   const c = useColors();
@@ -27,19 +36,42 @@ export function UpdatePrompt() {
   const [offer, setOffer] = useState<AppRelease | null>(null);
   const [step, setStep] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const settled = ready && settings.toursDone.includes('home');
+
+  const show = (r: AppRelease, how: 'open' | 'check') => {
+    setProblem(null);
+    setOffer(r);
+    track('update_offered', { release: r.release, how, required: !!r.required });
+  };
 
   useEffect(() => {
-    if (!settled) return;
+    check = async () => {
+      try {
+        const r = await getRelease();
+        if (r.release <= RELEASE || !r.notes.length) return 'latest';
+        show(r, 'check');
+        return 'offered';
+      } catch {
+        return 'offline';
+      }
+    };
+    return () => {
+      check = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
     let live = true;
     splashGone
       .then(() => getRelease())
       .then((r) => {
         if (!live || r.release <= RELEASE || !r.notes.length) return;
-        const later = settings.updateLater;
-        if (later && later.release === r.release && later.until > Date.now()) return;
-        setOffer(r);
-        track('update_offered', { release: r.release });
+        if (!r.required) {
+          if (!settings.toursDone.includes('home')) return;
+          const later = settings.updateLater;
+          if (later && later.release === r.release && later.until > Date.now()) return;
+        }
+        show(r, 'open');
       })
       // No server, or offline: there is nothing to offer, and nothing to say about it.
       .catch(() => undefined);
@@ -48,9 +80,10 @@ export function UpdatePrompt() {
     };
     // Checked once each time the app opens, after the saved settings are read.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settled]);
+  }, [ready]);
 
   if (!offer) return null;
+  const required = !!offer.required;
 
   const later = () => {
     track('update_later', { release: offer.release });
@@ -97,7 +130,7 @@ export function UpdatePrompt() {
   };
 
   return (
-    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={step ? () => undefined : later}>
+    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={step || required ? () => undefined : later}>
       <View style={[styles.backdrop, { backgroundColor: c.scrim }]}>
         <View style={[styles.card, { backgroundColor: c.card, borderRadius: c.radius + 4 }, c.dark && { borderWidth: 1, borderColor: c.border }]} accessibilityViewIsModal>
           {/* The app's icon: the magenta இ on gold, the same in every theme. */}
@@ -105,7 +138,7 @@ export function UpdatePrompt() {
             <LogoMark size={42} ink="#B0164F" />
           </View>
           <H2>What’s new in {offer.version}</H2>
-          <Body muted>A new version of Ilakku is ready.</Body>
+          <Body muted>{required ? 'This update is needed to keep using Ilakku.' : 'A new version of Ilakku is ready.'}</Body>
           <ScrollView style={{ maxHeight: 260 }} contentContainerStyle={{ gap: 10, paddingVertical: 4 }}>
             {offer.notes.map((n, i) => (
               <View key={i} style={styles.point}>
@@ -122,7 +155,7 @@ export function UpdatePrompt() {
             </View>
           ) : (
             <View style={styles.actions}>
-              <Button title="Later" kind="secondary" onPress={later} style={{ flex: 1 }} />
+              {!required && <Button title="Later" kind="secondary" onPress={later} style={{ flex: 1 }} />}
               <Button title={problem ? 'Try again' : 'Update'} icon="download-outline" onPress={install} style={{ flex: 1 }} />
             </View>
           )}
