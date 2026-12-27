@@ -155,7 +155,13 @@ export default function TestRunner() {
       const final = snapshot();
       const summary = summarise(session.paper, questions, final.responses, session.profile);
       await finishSession(db, session, final.responses, summary, final.at);
-      track('test_finished', { mode: session.paper.mode, questions: session.paper.items.length, percent: Math.round(summary.percent) });
+      track('test_finished', {
+        mode: session.paper.mode,
+        questions: session.paper.items.length,
+        answered: session.paper.items.filter((it) => isAnswered(final.responses[it.question_id])).length,
+        seconds: Math.round(final.at / 1000),
+        percent: Math.round(summary.percent),
+      });
       router.replace(`/session/${id}/result`);
     } catch (e) {
       submitting.current = false;

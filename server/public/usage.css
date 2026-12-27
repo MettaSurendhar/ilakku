@@ -27,7 +27,7 @@ code { font-size: 13px; background: var(--subtle); padding: 1px 5px; border-radi
 
 .top { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid var(--border); background: var(--card); position: sticky; top: 0; z-index: 2; }
 .brand { display: flex; align-items: center; gap: 8px; font-size: 18px; }
-.mark { width: 26px; height: 26px; border-radius: 7px; background: var(--gold); box-shadow: inset 0 0 0 7px var(--gold), inset 0 0 0 10px #b0164f; }
+.mark { width: 28px; height: 28px; display: block; }
 main { max-width: 1100px; margin: 0 auto; padding: 20px; display: grid; gap: 16px; }
 .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; display: grid; gap: 12px; min-width: 0; align-content: start; }
 .narrow { max-width: 420px; margin: 8vh auto 0; width: 100%; }
@@ -54,9 +54,10 @@ button { font: inherit; font-weight: 600; cursor: pointer; border-radius: 10px; 
 .seg button { padding: 5px 12px; background: none; color: var(--muted); border-radius: 999px; font-size: 13px; }
 .seg button[aria-pressed="true"] { background: var(--card); color: var(--text); }
 
+.period { color: var(--muted); font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; margin: 4px 2px -4px; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 .tile { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
-.tile .value { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tile .value { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .tile .sub { font-size: 12px; color: var(--muted); }
 
 .chart { position: relative; }
@@ -82,6 +83,8 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 
 .preview-wrap { display: grid; gap: 6px; margin-top: 6px; }
 .preview { background: var(--subtle); border-radius: 16px; padding: 16px; }
+/* The app's icon on the popup, as phones show it. */
+.preview .logo { width: 56px; height: 56px; display: block; }
 .preview .sheet { background: var(--card); border-radius: 18px; padding: 18px; max-width: 360px; display: grid; gap: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.12); }
 .preview ul { margin: 4px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
 .preview li { display: flex; gap: 8px; }

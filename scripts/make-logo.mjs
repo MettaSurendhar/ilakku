@@ -154,6 +154,8 @@ const files = {
   'logo/splash.svg': image({ scale: 0.9, ink: 'none' }),
 };
 for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(out, name), text);
+// The owner's web page shows the same icon.
+fs.writeFileSync(path.join(root, 'server/public/logo.svg'), files['logo/logo.svg']);
 
 const png = (src, file, size = SIZE) => sharp(path.join(out, src)).resize(size, size).png().toFile(path.join(out, file));
 await png('logo/icon.svg', 'icon.png');

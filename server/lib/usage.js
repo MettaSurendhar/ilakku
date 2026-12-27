@@ -171,7 +171,58 @@ export function summarise({ installs, events }, now, days = 30) {
   const ofDevice = (field) => rank(installs.map((i) => [i.device?.[field], 1]));
   // Foreground time, sent when the app goes to the background; capped at 3 hours a session.
   const seconds = events.filter((e) => e.name === 'app_session').reduce((n, e) => n + Math.min(3 * 3600, Math.max(0, Number(e.props?.seconds) || 0)), 0);
+  // ---------- Totals and one row per person, for the period ----------
+  const num = (v) => Math.max(0, Number(v) || 0);
+  const capped = (v, max) => Math.min(max, num(v));
+  const per = new Map();
+  const row = (id) => {
+    let r = per.get(id);
+    if (!r) {
+      const d = deviceOf.get(id) ?? {};
+      r = { id: id.slice(0, 6), days: new Set(), first: Infinity, last: 0, appSeconds: 0, opens: 0, visits: 0, tests: 0, mocks: 0, questions: 0, testSeconds: 0, ai: 0, voice: 0, imports: 0, timezone: d.timezone ?? '', device: [d.brand, d.model].filter(Boolean).join(' '), os: [d.os, d.os_version].filter(Boolean).join(' '), version: d.app_version ?? '' };
+      per.set(id, r);
+    }
+    return r;
+  };
+  for (const e of events) {
+    const r = row(e.install_id);
+    r.days.add(dayKey(e.at));
+    r.first = Math.min(r.first, e.at);
+    r.last = Math.max(r.last, e.at);
+    if (e.name === 'app_open') r.opens++;
+    else if (e.name === 'app_session') {
+      r.visits++;
+      r.appSeconds += capped(e.props?.seconds, 3 * 3600);
+    } else if (e.name === 'test_finished') {
+      r.tests++;
+      if (e.props?.mode === 'full_mock') r.mocks++;
+      // Older records have only the number of questions in the test.
+      r.questions += num(e.props?.answered ?? e.props?.questions);
+      r.testSeconds += capped(e.props?.seconds, 4 * 3600);
+    } else if (e.name === 'ai_used') r.ai++;
+    else if (e.name === 'voice_answer') r.voice++;
+    else if (e.name === 'import_started') r.imports++;
+  }
+  const people = [...per.values()].sort((a, b) => b.last - a.last);
+  const sum = (k) => people.reduce((n, r) => n + r[k], 0);
+  const totals = {
+    people: people.length,
+    returning: people.filter((r) => r.days.size >= 2).length,
+    opens: sum('opens'),
+    visits: sum('visits'),
+    tests: sum('tests'),
+    mocks: sum('mocks'),
+    questions: sum('questions'),
+    testSeconds: sum('testSeconds'),
+    appSeconds: sum('appSeconds'),
+    ai: sum('ai'),
+    voice: sum('voice'),
+    imports: sum('imports'),
+  };
+
   return {
+    totals,
+    people: people.slice(0, 200).map(({ days, first, ...r }) => ({ ...r, firstSeen: first, daysActive: days.size })),
     totalInstalls: installs.length,
     active: { today: activeSince(DAY), week: activeSince(7 * DAY), month: activeSince(30 * DAY) },
     events: events.length,

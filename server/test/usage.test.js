@@ -67,3 +67,27 @@ test('time in the app adds up foreground seconds, capped per session', () => {
   assert.equal(s.minutes, 10 + 180);
   assert.equal(s.features.length, 0, 'sessions are not a feature');
 });
+
+test('totals and the per-person rows count returning people, tests, questions and time', () => {
+  const at = (d, h = 0) => NOW - d * DAY + h * 3600_000;
+  const installs = [
+    { install_id: 'aaaaaa111111', first_seen: at(5), last_seen: at(0), device: { brand: 'Xiaomi', model: 'Redmi', timezone: 'Asia/Kolkata' } },
+    { install_id: 'bbbbbb222222', first_seen: at(1), last_seen: at(1), device: { brand: 'Vivo', model: 'Y56', timezone: 'Asia/Kolkata' } },
+  ];
+  const events = [
+    { install_id: 'aaaaaa111111', name: 'app_open', props: {}, at: at(5) },
+    { install_id: 'aaaaaa111111', name: 'app_session', props: { seconds: 600 }, at: at(5, 1) },
+    { install_id: 'aaaaaa111111', name: 'test_finished', props: { mode: 'full_mock', questions: 200, answered: 150, seconds: 5400 }, at: at(5, 1) },
+    { install_id: 'aaaaaa111111', name: 'app_open', props: {}, at: at(0) },
+    { install_id: 'aaaaaa111111', name: 'ai_used', props: { kind: 'explain' }, at: at(0) },
+    { install_id: 'bbbbbb222222', name: 'app_open', props: {}, at: at(1) },
+    { install_id: 'bbbbbb222222', name: 'test_finished', props: { mode: 'topic_quiz', questions: 10 }, at: at(1) },
+    { install_id: 'bbbbbb222222', name: 'voice_answer', props: {}, at: at(1) },
+  ];
+  const s = summarise({ installs, events }, NOW);
+  assert.deepEqual(s.totals, { people: 2, returning: 1, opens: 3, visits: 1, tests: 2, mocks: 1, questions: 160, testSeconds: 5400, appSeconds: 600, ai: 1, voice: 1, imports: 0 });
+  assert.equal(s.people[0].id, 'aaaaaa', 'the most recently seen person comes first');
+  assert.equal(s.people[0].daysActive, 2);
+  assert.equal(s.people[0].device, 'Xiaomi Redmi');
+  assert.equal(s.people[1].questions, 10, 'an older record counts its questions');
+});
