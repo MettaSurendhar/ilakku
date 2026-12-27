@@ -1,6 +1,6 @@
 // The latest release of the app: its number, a name, the points of what's new and, when the
 // update needs a new APK, where to download it. Every app reads it when it opens and offers
-// the update; it is set from the app's Usage screen with the usage key.
+// the update; it is set from the owner's page (/usage) with the usage key.
 // Kept in Postgres when DATABASE_URL is set, otherwise in a file next to the server.
 
 import fs from 'node:fs/promises';

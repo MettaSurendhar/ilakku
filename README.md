@@ -125,11 +125,15 @@ The token is inside the APK, so anyone who has the APK could use the server. Tha
 
 Phones send anonymous usage records: which features are used, the phone's make, model, OS version, theme, language and timezone, time spent in the app, and a random install id that the server keeps only as a one-way code. Never names, answers, questions or IP addresses. Learners can turn it off in Settings.
 
-- **Settings › Usage** shows "Used by N learners" once `SHOW_USAGE_FROM` (25) installs have used the app.
-- Enter the `USAGE_KEY` on that screen to open the full log: active and new installs per day, features, devices, versions, themes, languages and the latest actions, with a CSV export for keeping as proof.
-- **Count this phone** leaves your own test phones out of every number.
+The numbers are for the owner only, on a web page the server serves: **https://ilakku-server.onrender.com/usage**.
 
-Server routes: `POST /usage` (records), `GET /usage/totals` (public totals), `POST /usage/leave-out`, and `GET /usage/log` / `GET /usage/log.csv` with the `X-Usage-Key` header.
+- Enter the `USAGE_KEY` to open it. The key stays in that browser tab, and closing the tab signs you out.
+- After 10 wrong keys from one address, that address waits 15 minutes.
+- **Usage** shows active and new installs per day, features, devices, versions, themes, languages and the latest actions, with a CSV download for keeping as proof.
+- **Updates** publishes a release to every app (see below).
+- To keep your own test phones out of the numbers, turn off **Share anonymous usage** on them.
+
+Server routes: `POST /usage` (records, with the app token). The owner page is `GET /usage`, and its API, all needing the `X-Usage-Key` header, is `GET /usage/api/log`, `GET /usage/api/log.csv`, `GET /usage/api/release` and `POST /usage/api/release`.
 
 ## Sending an update
 
@@ -144,7 +148,7 @@ Every app checks the server when it opens. If a newer release is published, it s
      ```
 
    - **Native changes** (a new Expo SDK or a new native library) need a new APK. Raise `version` in `app.json`, so older APKs stop taking over-the-air updates meant for the new one, then run `npx eas-cli build -p android --profile preview` and copy the APK link. **Update** downloads it in the app and opens Android's installer, where the person confirms the install.
-3. In the app, open **Settings › Usage**, enter the `USAGE_KEY`, and fill in **Publish an update**:
+3. Open **https://ilakku-server.onrender.com/usage**, enter the `USAGE_KEY`, and fill in **Updates › Publish an update**:
    - the same release number;
    - the name;
    - one point per line;
@@ -152,7 +156,7 @@ Every app checks the server when it opens. If a newer release is published, it s
 
 Only APKs built with `expo-updates` can take over-the-air updates. Phones on an earlier APK need the next one installed once. EAS Update's free plan covers 1,000 people a month who download an update.
 
-Server routes: `GET /release` (latest release) and `POST /release` with the `X-Usage-Key` header.
+Phones read the latest release from `GET /release`, with the app token.
 
 ## Before a store release
 

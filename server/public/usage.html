@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Ilakku · Owner</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/usage/page.css">
+  <script src="/usage/page.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="mark" aria-hidden="true"></span><strong>ilakku</strong><span class="muted">owner</span></div>
+    <button id="signout" class="ghost" hidden>Sign out</button>
+  </header>
+
+  <main>
+    <section id="locked" class="card narrow">
+      <h1>Usage and updates</h1>
+      <p class="muted">For the app’s owner. Enter the usage key set on the server.</p>
+      <form id="login">
+        <label for="key">Usage key</label>
+        <input id="key" type="password" autocomplete="current-password" required>
+        <button type="submit" class="primary">Open</button>
+        <p id="login-error" class="error" role="alert" hidden></p>
+      </form>
+    </section>
+
+    <div id="open" hidden>
+      <nav class="tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-tab="usage">Usage</button>
+        <button role="tab" aria-selected="false" data-tab="release">Updates</button>
+      </nav>
+
+      <section id="tab-usage" role="tabpanel">
+        <div id="tiles" class="tiles"></div>
+        <div class="card">
+          <div class="row spread">
+            <h2 id="daily-title">Active installs per day</h2>
+            <div class="seg" role="group" aria-label="Which count">
+              <button data-daily="active" aria-pressed="true">Active</button>
+              <button data-daily="new" aria-pressed="false">New</button>
+              <button id="daily-table-toggle" aria-pressed="false">Table</button>
+            </div>
+          </div>
+          <div id="daily" class="chart"></div>
+          <div id="daily-table" hidden></div>
+        </div>
+        <div id="ranked" class="grid"></div>
+        <div class="card">
+          <div class="row spread">
+            <h2>Latest actions</h2>
+            <button id="csv" class="secondary">Download CSV (90 days)</button>
+          </div>
+          <div id="recent"></div>
+        </div>
+      </section>
+
+      <section id="tab-release" role="tabpanel" hidden>
+        <div class="card">
+          <h2>Live now</h2>
+          <div id="live"></div>
+        </div>
+        <div class="card">
+          <h2>Publish an update</h2>
+          <p class="muted">Every app with a lower release number shows these points with <b>Update</b> and <b>Later</b> when it opens.</p>
+          <form id="publish">
+            <div class="two">
+              <div>
+                <label for="r-number">Release number</label>
+                <input id="r-number" type="number" min="1" step="1" required>
+                <p class="hint">The same number as <code>RELEASE</code> in <code>src/release.ts</code> of the update you sent.</p>
+              </div>
+              <div>
+                <label for="r-name">Name</label>
+                <input id="r-name" placeholder="e.g. 1.2" maxlength="20" required>
+              </div>
+            </div>
+            <label for="r-notes">What’s new <span class="muted">(one point per line)</span></label>
+            <textarea id="r-notes" rows="5" required placeholder="Faster quizzes&#10;New mock test pattern"></textarea>
+            <label for="r-apk">APK link <span class="muted">(only when the update needs a new APK)</span></label>
+            <input id="r-apk" type="url" placeholder="https://expo.dev/artifacts/eas/….apk">
+            <p class="hint">Leave empty for an over-the-air update sent with <code>eas update</code>.</p>
+            <div class="preview-wrap">
+              <p class="label">Preview</p>
+              <div id="preview" class="preview"></div>
+            </div>
+            <button type="submit" class="primary">Publish to every app</button>
+            <p id="publish-msg" role="status" hidden></p>
+          </form>
+        </div>
+      </section>
+    </div>
+  </main>
+  <div id="tip" class="tip" role="tooltip" hidden></div>
+</body>
+</html>
