@@ -88,6 +88,8 @@
             <label for="r-apk">APK link <span class="muted">(only when the update needs a new APK)</span></label>
             <input id="r-apk" type="url" placeholder="https://expo.dev/artifacts/eas/….apk">
             <p class="hint">Leave empty for an over-the-air update sent with <code>eas update</code>.</p>
+            <label class="check"><input id="r-required" type="checkbox"> Required update <span class="muted">(no Later button)</span></label>
+            <p class="hint">For an important fix, or a change older versions can’t work with. People can’t use the app until they update.</p>
             <div class="preview-wrap">
               <p class="label">Preview</p>
               <div id="preview" class="preview"></div>

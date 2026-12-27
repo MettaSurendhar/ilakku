@@ -6,7 +6,12 @@ const NOW = Date.UTC(2026, 11, 24, 12);
 
 test('a release keeps its number, name, trimmed points and an https APK link', () => {
   const r = parseRelease({ release: '3', version: ' 1.2 ', notes: [' Dark themes fixed ', '', 42, 'Loading screens'], apk_url: 'https://expo.dev/a.apk' }, NOW);
-  assert.deepEqual(r, { release: 3, version: '1.2', notes: ['Dark themes fixed', 'Loading screens'], apk_url: 'https://expo.dev/a.apk', published_at: new Date(NOW).toISOString() });
+  assert.deepEqual(r, { release: 3, version: '1.2', notes: ['Dark themes fixed', 'Loading screens'], apk_url: 'https://expo.dev/a.apk', required: false, published_at: new Date(NOW).toISOString() });
+});
+
+test('a release is required only when marked so exactly', () => {
+  assert.equal(parseRelease({ release: 1, version: '1', notes: ['x'], required: true }).required, true);
+  assert.equal(parseRelease({ release: 1, version: '1', notes: ['x'], required: 'yes' }).required, false);
 });
 
 test('an empty APK link means no new APK is needed', () => {

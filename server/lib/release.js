@@ -1,5 +1,5 @@
-// The latest release of the app: its number, a name, the points of what's new and, when the
-// update needs a new APK, where to download it. Every app reads it when it opens and offers
+// The latest release of the app: its number, a name, the points of what's new, whether it is
+// required and, when the update needs a new APK, where to download it. Every app reads it when it opens and offers
 // the update; it is set from the owner's page (/usage) with the usage key.
 // Kept in Postgres when DATABASE_URL is set, otherwise in a file next to the server.
 
@@ -11,7 +11,7 @@ const url = process.env.DATABASE_URL;
 const pool = url ? new pg.Pool({ connectionString: url, max: 1, ssl: /sslmode=disable/.test(url) ? false : { rejectUnauthorized: false } }) : null;
 const FILE = path.resolve(import.meta.dirname, '../release-data.json');
 
-const NONE = { release: 0, version: '', notes: [], apk_url: null, published_at: null };
+const NONE = { release: 0, version: '', notes: [], apk_url: null, required: false, published_at: null };
 
 let ready;
 const init = () => (ready ??= pool.query('CREATE TABLE IF NOT EXISTS app_release (id INT PRIMARY KEY, data JSONB NOT NULL)'));
@@ -33,7 +33,9 @@ export function parseRelease(body, now = Date.now()) {
     apk_url = body.apk_url.trim().slice(0, 500);
     if (!/^https:\/\/\S+$/.test(apk_url)) throw new Error('The APK link must start with https://.');
   }
-  return { release, version, notes, apk_url, published_at: new Date(now).toISOString() };
+  // A required update has no "Later": for a fix that matters, or a change the old version can't work with.
+  const required = body.required === true;
+  return { release, version, notes, apk_url, required, published_at: new Date(now).toISOString() };
 }
 
 export async function getRelease() {

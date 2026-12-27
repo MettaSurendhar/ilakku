@@ -196,6 +196,8 @@ export interface AppRelease {
   notes: string[];
   /** Set when the update needs a new APK; empty when it comes over the air. */
   apk_url: string | null;
+  /** No "Later": the app can't be used until it updates. Missing on releases published before this existed. */
+  required?: boolean;
   published_at: string | null;
 }
 export const getRelease = () => call<AppRelease>('/release', {}, 60_000);

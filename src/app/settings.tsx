@@ -13,6 +13,8 @@ import { Body, Button, Card, Chip, Field, H2, Icon, ListRow, Notice, ProgressBar
 import { THEMES } from '../ui/themes';
 import { speak } from '../voice/speech';
 import { track } from '../data/usage';
+import { RELEASE, VERSION_NAME } from '../release';
+import { checkForUpdates } from '../ui/UpdatePrompt';
 
 const RATES = [
   { v: 0.8, label: 'Slow' },
@@ -33,6 +35,17 @@ export default function SettingsScreen() {
   const [url, setUrl] = useState(settings.serverUrl ?? '');
   const [token, setToken] = useState(settings.serverToken ?? '');
   const [busy, setBusy] = useState<'save' | 'restore' | null>(null);
+  const [checking, setChecking] = useState(false);
+
+  // Opens the update popup when there is something newer; otherwise says so.
+  const checkUpdates = async () => {
+    setChecking(true);
+    const result = await checkForUpdates();
+    setChecking(false);
+    track('update_checked', { result });
+    if (result === 'latest') Alert.alert('You’re up to date', `Ilakku ${VERSION_NAME} is the newest version.`);
+    if (result === 'offline') Alert.alert('Couldn’t check for updates', 'Check your internet and try again. If the server was idle, it can take a minute to wake up.');
+  };
   const { version, offline } = useImports();
   const [imports, setImports] = useState<LibraryDoc[]>([]);
   useEffect(() => {
@@ -197,6 +210,15 @@ export default function SettingsScreen() {
         <Body muted>Your data lives only on this phone.</Body>
         <Button title="Save a backup" icon="share-outline" kind="secondary" loading={busy === 'save'} disabled={!!busy} onPress={() => run('save')} />
         <Button title="Restore from a backup" icon="download-outline" kind="ghost" loading={busy === 'restore'} disabled={!!busy} onPress={() => run('restore')} />
+      </Card>
+
+      <Card>
+        <ListRow
+          icon="refresh-outline"
+          title="Check for updates"
+          detail={checking ? 'Checking…' : `You have Ilakku ${VERSION_NAME} (release ${RELEASE})`}
+          onPress={checking ? undefined : checkUpdates}
+        />
       </Card>
 
       {ws && <Button title="Delete this workspace" kind="danger" onPress={confirmDelete} />}

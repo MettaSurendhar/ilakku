@@ -306,7 +306,7 @@ async function loadRelease() {
     box.replaceChildren(el('p', { class: 'muted' }, 'Nothing published yet.'));
   } else {
     box.replaceChildren(
-      el('p', {}, el('b', {}, `Release ${live.release} · ${live.version}`), el('span', { class: 'muted' }, `  published ${new Date(live.published_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })}`)),
+      el('p', {}, el('b', {}, `Release ${live.release} · ${live.version}`), live.required ? el('span', { class: 'tag' }, 'Required') : null, el('span', { class: 'muted' }, `  published ${new Date(live.published_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })}`)),
       el('ul', { class: 'live-notes' }, live.notes.map((n) => el('li', {}, n))),
       el('p', { class: 'muted' }, live.apk_url ? `Needs a new APK: ${live.apk_url}` : 'Over the air (no APK).'),
     );
@@ -328,18 +328,18 @@ function preview() {
       el('h2', {}, `What’s new in ${$('r-name').value.trim() || '…'}`),
       el('p', { class: 'muted' }, 'A new version of Ilakku is ready.'),
       list.length ? el('ul', {}, list.map((n) => el('li', {}, n))) : el('p', { class: 'muted' }, 'Your points show here.'),
-      el('div', { class: 'btns' }, el('span', {}, 'Later'), el('span', { class: 'go' }, 'Update')),
+      el('div', { class: 'btns' }, $('r-required').checked ? null : el('span', {}, 'Later'), el('span', { class: 'go' }, 'Update')),
     ),
   );
 }
-for (const id of ['r-name', 'r-notes']) $(id).addEventListener('input', preview);
+for (const id of ['r-name', 'r-notes', 'r-required']) $(id).addEventListener('input', preview);
 
 $('publish').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const msg = $('publish-msg');
-  const body = { release: Number($('r-number').value), version: $('r-name').value.trim(), notes: points(), apk_url: $('r-apk').value.trim() || null };
+  const body = { release: Number($('r-number').value), version: $('r-name').value.trim(), notes: points(), apk_url: $('r-apk').value.trim() || null, required: $('r-required').checked };
   if (live?.release && body.release <= live.release && !confirm(`Release ${live.release} is already live. Publish ${body.release} anyway? Phones already on ${body.release} or higher won’t see it.`)) return;
-  if (!confirm(`Publish release ${body.release} (${body.version}) to every app?`)) return;
+  if (!confirm(`Publish release ${body.release} (${body.version}) to every app?${body.required ? '\n\nIt is REQUIRED: people can’t use the app until they update.' : ''}`)) return;
   const button = ev.submitter;
   button.disabled = true;
   try {
@@ -349,6 +349,7 @@ $('publish').addEventListener('submit', async (ev) => {
     $('r-name').value = '';
     $('r-notes').value = '';
     $('r-apk').value = '';
+    $('r-required').checked = false;
     await loadRelease();
   } catch (e) {
     msg.className = 'error';
