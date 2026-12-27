@@ -12,6 +12,7 @@ import { SettingsProvider, useSettings } from '../state/settings';
 import { Loading, ThemeProvider, useColors } from '../ui/kit';
 import { Splash } from '../ui/Splash';
 import { TourProvider } from '../ui/Tour';
+import { UpdatePrompt } from '../ui/UpdatePrompt';
 import { FONT_FAMILIES, paletteFor } from '../ui/themes';
 
 // The phone's own splash stays until the app's splash covers the screen (src/ui/Splash.tsx).
@@ -21,13 +22,14 @@ export default function RootLayout() {
   const [splash, setSplash] = useState(true);
   return (
     <View style={{ flex: 1 }}>
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="plain" />}>
         <SQLiteProvider databaseName="examprep.db" onInit={migrate} useSuspense>
           <SettingsProvider>
             <Themed>
               <ImportProvider>
                 <TourProvider>
                   <AppStack />
+                  <UpdatePrompt />
                 </TourProvider>
               </ImportProvider>
             </Themed>
@@ -54,7 +56,7 @@ function Themed({ children }: { children: React.ReactNode }) {
   return (
     <ThemeProvider value={colors}>
       <StatusBar style={colors.dark ? 'light' : 'dark'} />
-      {fontsLoaded || fontError ? children : <Loading />}
+      {fontsLoaded || fontError ? children : <Loading kind="plain" />}
     </ThemeProvider>
   );
 }

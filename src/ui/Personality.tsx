@@ -43,7 +43,8 @@ export function AchievementsLink({ workspaceId }: { workspaceId: string }) {
   useEffect(() => {
     syncAchievements(db, workspaceId).then((r) => setAll(r.all));
   }, [db, workspaceId, attempts, sessions]);
-  if (!all) return null;
+  // The card's outline while the list is read, so the page does not jump when it fills in.
+  if (!all) return <View style={[styles.card, { minHeight: 74 }]} aria-hidden />;
   const earned = all.filter((a) => a.done).length;
   const next = all.filter((a) => !a.done && a.value > 0).sort((a, b) => b.value / b.target - a.value / a.target)[0];
   return (

@@ -169,7 +169,7 @@ export default function TestRunner() {
     if (session && timeUp && !submitFailed) submit();
   }, [timeUp, session, submitFailed, submit]);
 
-  if (!session) return <Loading />;
+  if (!session) return <Loading kind="text" />;
 
   const items = session.paper.items;
   const item = items[index];

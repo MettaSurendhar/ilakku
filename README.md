@@ -131,6 +131,29 @@ Phones send anonymous usage records: which features are used, the phone's make, 
 
 Server routes: `POST /usage` (records), `GET /usage/totals` (public totals), `POST /usage/leave-out`, and `GET /usage/log` / `GET /usage/log.csv` with the `X-Usage-Key` header.
 
+## Sending an update
+
+Every app checks the server when it opens. If a newer release is published, it shows a popup with what's new, **Update** and **Later**. **Update** downloads it straight away. **Later** offers it again the next day. Phones still in the first-time guide don't see it.
+
+1. Raise `RELEASE` by one in `src/release.ts`, and set `VERSION_NAME`, for example `1.1`.
+2. Send the update in one of two ways:
+   - **Most changes** (screens, text, fixes) go over the air. The app restarts into the new version with no install:
+
+     ```bash
+     npx eas-cli update --channel preview --environment preview --message "1.1"
+     ```
+
+   - **Native changes** (a new Expo SDK or a new native library) need a new APK. Raise `version` in `app.json`, so older APKs stop taking over-the-air updates meant for the new one, then run `npx eas-cli build -p android --profile preview` and copy the APK link. **Update** downloads it in the app and opens Android's installer, where the person confirms the install.
+3. In the app, open **Settings › Usage**, enter the `USAGE_KEY`, and fill in **Publish an update**:
+   - the same release number;
+   - the name;
+   - one point per line;
+   - the APK link, only for a new APK.
+
+Only APKs built with `expo-updates` can take over-the-air updates. Phones on an earlier APK need the next one installed once. EAS Update's free plan covers 1,000 people a month who download an update.
+
+Server routes: `GET /release` (latest release) and `POST /release` with the `X-Usage-Key` header.
+
 ## Before a store release
 
 - Add real user accounts to the server. The shared token is inside the app, so it does not protect a public server.

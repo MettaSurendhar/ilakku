@@ -1,6 +1,9 @@
-import React, { createContext, useContext } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import {
+  AccessibilityInfo,
   ActivityIndicator,
+  Animated,
+  Easing,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -197,12 +200,106 @@ export function TrustBadge({ trust }: { trust: TrustLevel }) {
   return <Pill text={TRUST_LABEL[trust]} tone={tone} />;
 }
 
-export function Loading() {
-  const colors = useColors();
-  return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg }}>
-      <ActivityIndicator color={colors.primary} />
+/** A soft pulse from dim to full, shared by every block of one placeholder; still with "reduce motion" on. */
+function usePulse() {
+  const [v] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    let loop: Animated.CompositeAnimation | null = null;
+    let live = true;
+    AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
+      if (!live || reduce) return;
+      const step = (toValue: number) => Animated.timing(v, { toValue, duration: 750, easing: Easing.inOut(Easing.quad), useNativeDriver: true });
+      loop = Animated.loop(Animated.sequence([step(0.6), step(1)]));
+      loop.start();
+    });
+    return () => {
+      live = false;
+      loop?.stop();
+    };
+  }, [v]);
+  return v;
+}
+
+/**
+ * What shows while a page loads: grey blocks in the shape of the page to come, so it does not jump.
+ * `cards` for dashboards, `list` for lists, `text` for a question or document, `plain` for the bare ground.
+ * `inline` sits inside a Screen that already has padding.
+ */
+export function Loading({ kind = 'cards', inline = false }: { kind?: 'cards' | 'list' | 'text' | 'plain'; inline?: boolean }) {
+  const c = useColors();
+  const pulse = usePulse();
+  if (kind === 'plain') return <View style={{ flex: 1, backgroundColor: c.bg }} />;
+  // Darker than the page in light mode, lighter in dark mode, so the blocks read on either.
+  const tone = c.dark ? c.subtle : c.border;
+  const block = (height: number, width: ViewStyle['width'] = '100%', radius = c.radius) => ({ height, width, borderRadius: radius, backgroundColor: tone });
+  const cardStyle = (height: number) => [block(height), { backgroundColor: c.card, borderWidth: Math.max(1, c.line), borderColor: c.border, padding: space(4), gap: 10 }];
+  // A card with two lines of "text" in it, so it reads as content to come.
+  const card = (height: number, style?: ViewStyle) => (
+    <View style={[cardStyle(height), style]}>
+      <View style={line('46%', 14)} />
+      {height > 60 && <View style={line('28%')} />}
     </View>
+  );
+  function line(width: ViewStyle['width'], height = 12) {
+    return block(height, width, 6);
+  }
+  const row = { flexDirection: 'row' as const, gap: space(3) };
+  let shape: React.ReactNode;
+  if (kind === 'list') {
+    shape = (
+      <>
+        <View style={block(48)} />
+        <View style={row}>
+          {[64, 72, 88].map((w) => (
+            <View key={w} style={block(34, w, 17)} />
+          ))}
+        </View>
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <View key={i} style={{ gap: 8, paddingVertical: 6 }}>
+            <View style={line(i % 2 ? '72%' : '88%', 14)} />
+            <View style={line('36%')} />
+          </View>
+        ))}
+      </>
+    );
+  } else if (kind === 'text') {
+    shape = (
+      <>
+        <View style={line('40%')} />
+        <View style={{ gap: 10 }}>
+          <View style={line('94%', 16)} />
+          <View style={line('80%', 16)} />
+        </View>
+        {[0, 1, 2, 3].map((i) => (
+          <React.Fragment key={i}>{card(52)}</React.Fragment>
+        ))}
+      </>
+    );
+  } else {
+    shape = (
+      <>
+        {card(112)}
+        <View style={row}>
+          {card(64, { flex: 1 })}
+          {card(64, { flex: 1 })}
+        </View>
+        <View style={row}>
+          {card(64, { flex: 1 })}
+          {card(64, { flex: 1 })}
+        </View>
+        {card(88)}
+      </>
+    );
+  }
+  return (
+    <Animated.View
+      style={[{ gap: space(4), opacity: pulse }, inline ? null : { flex: 1, padding: space(4), backgroundColor: c.bg }]}
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel="Loading"
+    >
+      {shape}
+    </Animated.View>
   );
 }
 

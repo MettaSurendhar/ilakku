@@ -34,7 +34,7 @@ export default function DocumentScreen() {
     load();
   }, [version, load]);
 
-  if (!doc) return <Loading />;
+  if (!doc) return <Loading kind="text" />;
   const waiting = doc.status === 'importing' || doc.status === 'paused';
   const unit = doc.unit;
 

@@ -231,3 +231,17 @@ export async function getUsageCsv(key: string): Promise<string> {
 
 /** Stops counting this phone in the usage numbers, or counts it again. */
 export const setUsageCounted = (installId: string, counted: boolean) => post<{ ok: boolean; counted: boolean }>('/usage/leave-out', { install_id: installId, counted });
+
+/** The latest release of the app, as published from the Usage screen. Release 0 means none yet. */
+export interface AppRelease {
+  release: number;
+  version: string;
+  notes: string[];
+  /** Set when the update needs a new APK; empty when it comes over the air. */
+  apk_url: string | null;
+  published_at: string | null;
+}
+export const getRelease = () => call<AppRelease>('/release', {}, 60_000);
+/** Publishes a release to every app. Needs the usage key. */
+export const publishRelease = (key: string, r: { release: number; version: string; notes: string[]; apk_url: string | null }) =>
+  call<AppRelease>('/release', { method: 'POST', headers: { 'X-Usage-Key': key, 'Content-Type': 'application/json' }, body: JSON.stringify(r) }, 30_000);
