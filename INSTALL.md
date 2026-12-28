@@ -1,6 +1,6 @@
 # Installing Ilakku (இலக்கு)
 
-Ilakku is a free Android app for TNPSC, UPSC and bank exams. It isn't on the Play Store yet, so you install it from its download page:
+Ilakku is a free Android app for TNPSC, UPSC and bank exams. It isn't on the Play Store, so you install it from its download page:
 
 **https://ilakku-app.onrender.com**
 

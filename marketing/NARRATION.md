@@ -17,7 +17,7 @@ It works without a voice: every scene has big captions. With your voice over it,
 | --- | --- | --- |
 | 0:00 | 200 questions. 3 hours. One target. | Two hundred questions. Three hours. One target. |
 | 0:05 | The logo writes itself; இலக்கு means target | Ilakku. In Tamil, it means target. |
-| 0:10 | 01 · Your exam, set up | Pick TNPSC, UPSC or a bank exam, and its real pattern comes ready: subjects, marks and time. |
+| 0:10 | 01 · Your exam, set up | Pick TNPSC, UPSC or a bank exam, and its pattern comes ready: subjects, marks and time. |
 | 0:14 | 02 · Practise your way | Take a five-minute quiz, a past paper, or a full three-hour mock. |
 | 0:19 | 03 · Answer by voice | It reads every question aloud. You just say "option B". |
 | 0:24 | 04 · Fix every mistake | After each test, see where you stand, and practise only what you missed. |

@@ -1,6 +1,6 @@
 # Ilakku (இலக்கு)
 
-A study app for UPSC, TNPSC and bank exams. Import previous-year papers, answer keys and books, then practise by the exam's real rules, by touch or by voice.
+A study app for UPSC, TNPSC and bank exams. Import previous-year papers, answer keys and books, then practise by the exam's rules, by touch or by voice.
 
 **Download (Android):** https://ilakku-app.onrender.com · For learners: [INSTALL.md](INSTALL.md), [FAQ.md](FAQ.md), [PRIVACY.md](PRIVACY.md).
 
