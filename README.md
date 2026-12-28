@@ -108,7 +108,7 @@ The app keeps its data on the phone. The server is hosted so that imports, AI, v
 | Part | Where | Free plan |
 | --- | --- | --- |
 | Server | Render web service (Docker, `render.yaml`) | Would sleep after 15 minutes idle; a cron-job.org job opens `/usage` every 10 minutes to keep it awake. One always-on service uses about 744 of the 750 free hours a month |
-| Download site | Render static site (`site/`, `render.yaml`) | Free on a CDN; never sleeps |
+| Download site | Render static site (`site/`, set up by hand) | Free on a CDN; never sleeps |
 | Import jobs and usage | Neon Postgres (`DATABASE_URL`) | 0.5 GB; survives the server restarting |
 | APK | Expo EAS (`preview` profile) | Builds in the cloud and gives a download link |
 
@@ -126,16 +126,18 @@ The token is inside the APK, so anyone who unpacks the APK could use the server.
 
 ## The download site
 
-**https://ilakku-app.onrender.com** is a separate static site in `site/`, served by Render's CDN (the `ilakku-app` service in `render.yaml`). It never sleeps and needs no cron job; the server's `/` redirects to it.
+**https://ilakku-app.onrender.com** is a separate static site in `site/`, served by Render's CDN. It never sleeps and needs no cron job; the server's `/` redirects to it.
 
 - **Content lives in `site/data.js`**: every heading, feature, theme, FAQ answer and link. `index.html`, `style.css` and `script.js` don't need to change for routine edits.
-- **Sections:** overview with a phone that cycles screens, numbers, "Why Ilakku" (a still phone with cards that move as you scroll; swipe cards on phones), the four themes by mood, features, the demo video, privacy, download with install steps, FAQ, and the creator card. Light and dark, remembered per browser.
+- **Look:** the app's own brand: warm cream with gold and magenta (plum in dark mode), Baloo Thambi 2 for headings (it has Tamil) and Inter for text, chunky app-style buttons.
+- **Sections:** hero with floating phones and stickers, a strip of exam names, "How it works" (three steps that light up as you scroll while a phone follows), six feature cards with a phone peeking out, the four themes in their own colours and fonts (light and dark), the demo video, privacy, download with a QR code and install steps, FAQ, and the creator card. Light and dark, remembered per browser.
 - **Version and APK:** the site reads `GET /release.json` from the server (public, with CORS): the version, "what's new" and the APK link of the latest release published on the owner page. Fill in the APK link on every release. If the server can't be reached, `apkFallback` and `versionFallback` in `data.js` are used, so update them when you build a new APK. `GET /download` on the server also redirects to the latest APK.
 - **Screenshots:** `site/assets/shots/`, WebP at 585 px wide, taken from the web build at 3x. Replace a file with the same name to update it.
-- **Headers:** the site's Content-Security-Policy and caching are set in `render.yaml` (fonts from Google Fonts, data from the server).
+- **Render settings** (made by hand, not in `render.yaml`): Root Directory `site`, Build Command `echo "Nothing to build"`, Publish Directory `./`. Under **Settings › Headers**, on `/*`: `Content-Security-Policy` = `default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; connect-src 'self' https://ilakku-server.onrender.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`, `X-Content-Type-Options` = `nosniff`, `Referrer-Policy` = `strict-origin-when-cross-origin`; on `/assets/*`: `Cache-Control` = `public, max-age=86400`.
+- **QR code:** `site/assets/qr.svg` opens https://ilakku-app.onrender.com (the same one is in the demo video).
 - The demo video, its script and how to add a voice: [marketing/NARRATION.md](marketing/NARRATION.md).
 
-To publish it the first time, open Render, go to the Blueprint, and sync it (or **New › Blueprint** again): Render adds the `ilakku-app` static site. If the name is taken, Render adds a suffix to the address; update `SITE_URL` on the server, the site's `og:` links in `index.html`, and the links in these docs.
+If the site's address ever changes, update `SITE_URL` on the server, the `og:` links in `site/index.html`, the QR code, and the links in these docs.
 
 ## Fair use
 

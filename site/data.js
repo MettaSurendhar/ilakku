@@ -5,144 +5,94 @@
  * index.html, style.css and script.js shouldn't need to change for
  * routine updates: edit this file only.
  *
- * ICONS: use an id from the <symbol> set at the top of index.html
- * (search for "ICON SYMBOLS").
- * SCREENSHOTS: files in assets/shots/, named in `screens` below.
- * VERSION + APK: read live from the Ilakku server's /release.json, so the
- * download button always points at the latest release published from the
- * owner page. `meta.apkFallback` is used only if the server can't be reached.
+ * ICONS: an id from the <symbol> set at the top of index.html.
+ * SCREENSHOTS: files in assets/shots/.
+ * VERSION + APK: read live from the server's /release.json (the latest
+ * release published on the owner page). The fallbacks below are used only
+ * if the server can't be reached; update them when you build a new APK.
  * ---------------------------------------------------------------
  */
 
 window.ILAKKU_DATA = {
 	meta: {
-		siteTitle: 'Ilakku (இலக்கு) · Exam practice for TNPSC, UPSC and bank exams',
-		description:
-			'A free Android app for TNPSC, UPSC and bank exams: practise by the real exam pattern, by touch or by voice, and see exactly what you know. No account, no ads.',
 		server: 'https://ilakku-server.onrender.com',
 		apkFallback: 'https://expo.dev/artifacts/eas/A6twtQJMNzlYv8agyHM0IEj-pcBKoBwujYq197-t37M.apk',
 		versionFallback: '1.6',
 		minAndroid: 'Android 7+',
-		year: 2026,
 	},
 
 	nav: [
-		{ id: 'overview', label: 'Overview' },
-		{ id: 'why', label: 'Why Ilakku' },
-		{ id: 'moods', label: 'Themes' },
+		{ id: 'how', label: 'How it works' },
 		{ id: 'features', label: 'Features' },
+		{ id: 'themes', label: 'Themes' },
 		{ id: 'privacy', label: 'Privacy' },
-		{ id: 'download', label: 'Download' },
+		{ id: 'faq', label: 'FAQ' },
 	],
 
 	hero: {
-		tagline: 'இலக்கு means target',
-		headline: 'Practise for the exam you’re actually taking.',
-		lede: 'Ilakku sets up your exam’s real pattern, then lets you practise it by touch or by voice: quick quizzes on the bus, full mock tests on Sunday. It shows what you know, what you don’t, and keeps everything on your phone.',
-		ctaPrimary: { label: 'Download for Android', sub: 'free · no account · no ads' },
-		ctaSecondary: { label: 'Watch the demo', href: '#demo', icon: 'play' },
-		screens: ['practise', 'quiz', 'result', 'progress', 'theme-magil-light'],
-	},
-
-	pillars: [
-		{ value: '200', unit: 'real questions', label: 'The 2025 TNPSC Group 4 paper, built in with its final answer key.' },
-		{ value: '9', unit: 'exams set up', label: 'TNPSC Group 1 to 4, UPSC, IBPS and SBI, each with its real pattern.' },
-		{ value: '4', unit: 'themes', label: 'One for every mood, each in light and dark.' },
-		{ value: '0', unit: 'accounts, ads or fees', label: 'Open the app and start. Nothing to sign up for.' },
-	],
-
-	// Short keys for screenshots, used by the "Why Ilakku" cards.
-	screens: {
-		pattern: { file: 'pattern.webp', label: 'Exam pattern' },
-		examList: { file: 'exam-list.webp', label: 'Choose your exam' },
-		practise: { file: 'practise.webp', label: 'Practise' },
-		home: { file: 'home.webp', label: 'Home' },
-		quiz: { file: 'quiz.webp', label: 'A question' },
-		quizSeyal: { file: 'quiz-seyal.webp', label: 'A question, Seyal' },
-		result: { file: 'result.webp', label: 'Result' },
-		resultSeyal: { file: 'result-seyal.webp', label: 'Result, Seyal' },
-		library: { file: 'library.webp', label: 'Add a file' },
-		questions: { file: 'questions.webp', label: 'Question bank' },
-		progress: { file: 'progress.webp', label: 'Progress' },
-		progressMuthal: { file: 'progress-muthal.webp', label: 'Progress, Muthal' },
-		badges: { file: 'badges.webp', label: 'Sticker book' },
-		themes: { file: 'settings-themes.webp', label: 'Themes' },
-		privacy: { file: 'privacy.webp', label: 'Privacy' },
-		update: { file: 'update.webp', label: 'What’s new' },
-		guide: { file: 'guide.webp', label: 'First-time guide' },
-	},
-
-	why: {
-		eyebrow: 'Why Ilakku?',
-		heading: 'How Ilakku differs from a PDF of old papers',
-		intro: 'Most preparation is scrolling through question dumps and hoping. Ilakku was built around one idea: practise the way the real exam will test you.',
-		rows: [
-			{ icon: 'target', title: 'Exam pattern', typical: 'Random questions, any order', ilakku: 'Your exam’s real pattern: subjects, marks, negative marking and time', screens: ['examList', 'pattern'] },
-			{ icon: 'timer', title: 'Practice', typical: 'One kind of quiz', ilakku: 'Quick quiz, mixed quiz, past papers and full 3-hour mocks, with a timer that pauses', screens: ['practise', 'quizSeyal'] },
-			{ icon: 'mic', title: 'Voice', typical: 'Touch only', ilakku: 'Reads every question aloud; say “option B”, “next” or “mark for review”', screens: ['quiz'] },
-			{ icon: 'refresh', title: 'Mistakes', typical: 'A score, then nothing', ilakku: 'Review every answer, then practise only the ones you missed', screens: ['result', 'resultSeyal'] },
-			{ icon: 'book', title: 'Your material', typical: 'PDFs you scroll through', ilakku: 'Import papers, keys and books in Tamil or English; papers become tests', screens: ['library', 'questions'] },
-			{ icon: 'chart', title: 'Progress', typical: 'A total score', ilakku: 'Accuracy by subject, weakest first, the last 7 days and every test', screens: ['progress', 'progressMuthal'] },
-			{ icon: 'flame', title: 'Motivation', typical: 'None', ilakku: 'Daily goals, streaks and 44 badges to collect', screens: ['badges'] },
-			{ icon: 'palette', title: 'Personal', typical: 'One fixed look', ilakku: 'Four themes for four moods, in light and dark', screens: ['themes'] },
-			{ icon: 'shield', title: 'Privacy', typical: 'Accounts, ads, tracking', ilakku: 'No account, no ads; your study stays on your phone', screens: ['privacy'] },
-			{ icon: 'sparkle', title: 'Updates', typical: 'Reinstall from a store', ilakku: 'See what’s new and update in one tap, inside the app', screens: ['update'] },
+		chip: 'இலக்கு means target',
+		headline: ['Your exam.', 'Your [target].'],
+		lede: 'A free study app for TNPSC, UPSC and bank exams. Practise the real exam pattern, by touch or by voice, and see exactly what you know. Everything stays on your phone.',
+		ctaPrimary: 'Download for Android',
+		ctaSecondary: 'Watch the demo',
+		trust: [
+			{ icon: 'lock', text: 'No account' },
+			{ icon: 'shield', text: 'No ads' },
+			{ icon: 'wifiOff', text: 'Works offline' },
+			{ icon: 'globe', text: 'தமிழ் & English', ta: true },
+		],
+		screens: ['practise', 'quiz', 'result', 'progress'],
+		back: ['theme-magil-light', 'theme-muthal-light'],
+		stickers: [
+			{ icon: 'check', text: '5 right in a row', tone: 'green' },
+			{ icon: 'award', text: 'Level 3 · 334 XP', tone: 'gold' },
+			{ icon: 'target', text: 'Above the cut-off', tone: 'rose' },
 		],
 	},
 
-	moods: {
-		eyebrow: 'Make it yours',
-		heading: 'Study in your mood',
-		intro: 'Each theme changes the colours, the font and how the app talks to you. Switch any time in Settings.',
-		list: [
-			{ id: 'iyal', name: 'Iyal', ta: 'இயல்', mood: 'Feeling calm?', why: 'Soft colours and a quiet layout, for long, focused study. The default.', shot: 'theme-iyal-light.webp', color: '#B0164F', swatch: ['#C23A66', '#2F7BC0', '#2E9A62', '#6E59C9'] },
-			{ id: 'seyal', name: 'Seyal', ta: 'செயல்', mood: 'Need a push?', why: 'Levels, XP, streaks and daily quests turn practice into a game.', shot: 'theme-seyal-light.webp', color: '#5B45E0', swatch: ['#2F9BFF', '#FF5C8A', '#22B573', '#FF7A1A'] },
-			{ id: 'magil', name: 'Magil', ta: 'மகிழ்', mood: 'Want it fun?', why: 'Bright colours, stickers and Kuri, your study buddy, cheering you on.', shot: 'theme-magil-light.webp', color: '#E0445E', swatch: ['#FF6B6B', '#12B5A5', '#4D9DFF', '#8E5CF7'] },
-			{ id: 'muthal', name: 'Muthal', ta: 'முதல்', mood: 'Chasing the top rank?', why: 'Scores, speed, records and the cut-off. Nothing else.', shot: 'theme-muthal-light.webp', color: '#A57A16', swatch: ['#1E9A6E', '#B08A2E', '#4A74B8', '#C24A68'] },
+	exams: ['TNPSC Group 1', 'TNPSC Group 2 / 2A', 'TNPSC Group 3', 'TNPSC Group 4', 'UPSC Civil Services', 'IBPS PO', 'IBPS Clerk', 'SBI PO', 'SBI Clerk', 'Your own exam'],
+
+	how: {
+		eyebrow: 'How it works',
+		heading: 'Three steps, every day',
+		intro: 'Ilakku is built around one idea: practise the way the real exam will test you, then spend your next hour where it matters.',
+		steps: [
+			{ title: 'Pick your exam', text: 'Choose TNPSC, UPSC or a bank exam. Its real pattern comes set up: subjects, marks, negative marking and time.', chips: ['9 exams', 'Or set your own'], screens: ['exam-list', 'pattern'] },
+			{ title: 'Practise your way', text: 'A 5-minute quiz on the bus, a past paper, or a full 3-hour mock on Sunday. Tap your answers, or say them.', chips: ['Quick quiz', 'Past papers', 'Full mock', 'Voice'], screens: ['practise', 'quiz'] },
+			{ title: 'Fix what you missed', text: 'See your score against the cut-off, practise only the questions you got wrong, and watch each subject improve.', chips: ['Mistakes again', 'By subject', 'Last 7 days'], screens: ['result', 'progress'] },
 		],
 	},
 
 	features: {
 		eyebrow: 'Inside the app',
-		heading: 'Everything you need to prepare, in one place',
-		intro: 'Five parts, built to work together, so the hour you have goes into the right subject.',
-		groups: [
-			{
-				icon: 'timer', title: 'Practice', blurb: 'From five minutes to the full three hours.', size: 'large', illustration: 'illus-paper',
-				items: [
-					{ icon: 'bolt', text: 'Quick quiz' }, { icon: 'shuffle', text: 'Mixed quiz' }, { icon: 'file', text: 'Past papers' },
-					{ icon: 'timer', text: 'Full mock test' }, { icon: 'flag', text: 'Mark for review' }, { icon: 'bookmark', text: 'Saved questions' },
-				],
-			},
-			{
-				icon: 'mic', title: 'Voice', blurb: 'Practise with your eyes free.', size: 'small',
-				items: [{ icon: 'volume', text: 'Reads aloud' }, { icon: 'mic', text: 'Spoken answers' }, { icon: 'headphones', text: 'Hands-free quiz' }, { icon: 'pencil', text: 'Dictation' }],
-			},
-			{
-				icon: 'chart', title: 'Progress', blurb: 'Know where the next hour goes.', size: 'small',
-				items: [{ icon: 'chart', text: 'By subject' }, { icon: 'target', text: 'Weak spots' }, { icon: 'calendar', text: 'Last 7 days' }, { icon: 'list', text: 'Every test' }],
-			},
-			{
-				icon: 'book', title: 'Your library, with AI', blurb: 'Bring your own papers and books.', size: 'large', illustration: 'illus-import',
-				items: [
-					{ icon: 'upload', text: 'PDF, scans, Word, photos' }, { icon: 'globe', text: 'Tamil and English' }, { icon: 'key', text: 'Answer keys' },
-					{ icon: 'sparkle', text: 'Explanations from your books' }, { icon: 'list', text: 'Quizzes from any page' }, { icon: 'pencil', text: 'Written answers marked' },
-				],
-			},
-			{
-				icon: 'flame', title: 'Motivation and more', blurb: 'Small wins that bring you back tomorrow.', size: 'wide',
-				items: [
-					{ icon: 'flame', text: 'Streaks' }, { icon: 'target', text: 'Daily goals' }, { icon: 'award', text: '44 badges' },
-					{ icon: 'wifiOff', text: 'Works offline' }, { icon: 'save', text: 'Backup and restore' }, { icon: 'sparkle', text: 'In-app updates' },
-				],
-			},
+		heading: 'Everything you need, nothing you don’t',
+		intro: 'Six things Ilakku does that a PDF of old papers never will.',
+		cards: [
+			{ icon: 'mic', title: 'Answer by voice', text: 'It reads each question aloud. Say “option B”, “next” or “mark for review”.', chips: ['Reads aloud', 'Hands-free quiz', 'Dictation'], shot: 'quiz', tone: 'gold' },
+			{ icon: 'book', title: 'Your own library', text: 'Import papers, answer keys and books in Tamil or English. Papers become tests.', chips: ['PDF, scans, photos', 'Answer keys', 'Search'], shot: 'library', tone: 'rose' },
+			{ icon: 'sparkle', title: 'AI that explains', text: 'Explanations that point to pages in your own books, and quizzes made from any page.', chips: ['Explanations', 'Quizzes from pages', 'Answers marked'], shot: 'questions', tone: 'violet' },
+			{ icon: 'chart', title: 'Progress you can see', text: 'Accuracy by subject, weakest first, so you know where the next hour goes.', chips: ['By subject', 'Weak spots', 'Every test'], shot: 'progress', tone: 'green' },
+			{ icon: 'flame', title: 'Goals, streaks, badges', text: 'A daily goal, a streak to keep, and 44 badges to collect along the way.', chips: ['Daily goal', 'Streaks', '44 badges'], shot: 'badges', tone: 'coral' },
+			{ icon: 'refresh', title: 'Updates in one tap', text: 'See what’s new and update inside the app. No store, no reinstall.', chips: ['What’s new', 'Offline', 'Backup'], shot: 'update', tone: 'blue' },
+		],
+	},
+
+	themes: {
+		eyebrow: 'Make it yours',
+		heading: 'Study in your mood',
+		intro: 'Four themes, each with its own colours, font and way of cheering you on. Switch any time in Settings.',
+		list: [
+			{ id: 'iyal', name: 'Iyal', ta: 'இயல்', mood: 'Feeling calm?', why: 'Soft colours and a quiet layout, for long, focused study.', font: 'atkinson' },
+			{ id: 'seyal', name: 'Seyal', ta: 'செயல்', mood: 'Need a push?', why: 'Levels, XP and daily quests turn practice into a game.', font: 'baloo' },
+			{ id: 'magil', name: 'Magil', ta: 'மகிழ்', mood: 'Want it fun?', why: 'Bright colours, stickers and Kuri, your study buddy.', font: 'fredoka' },
+			{ id: 'muthal', name: 'Muthal', ta: 'முதல்', mood: 'Chasing the top rank?', why: 'Scores, speed, records and the cut-off. Nothing else.', font: 'fraunces' },
 		],
 	},
 
 	demo: {
 		eyebrow: 'See it move',
-		heading: 'The demo',
-		intro: 'Six features, a theme for every mood, and what stays private, in a little over a minute.',
+		heading: 'A quick tour',
+		intro: 'Six features, a theme for every mood, and what stays private.',
 		points: ['Set up in under a minute', 'Practise by touch or by voice', 'Your study stays on your phone'],
 		video: 'assets/demo.mp4',
 		poster: 'assets/demo-poster.webp',
@@ -150,32 +100,31 @@ window.ILAKKU_DATA = {
 
 	privacy: {
 		eyebrow: 'Privacy',
-		heading: 'Your study, on your phone',
+		heading: 'Your study stays on your phone',
 		intro: 'No account to create, nothing to sync. The app only talks to a server when you ask it to do something it can’t do alone.',
-		quote: 'Your exams, questions, answers, tests and progress are kept only on this phone.',
-		quoteSource: 'Ilakku’s privacy note, in Settings › Privacy',
-		diagram: {
-			device: 'Your phone', deviceNote: 'Exams · answers · progress',
-			blocked: 'No account, no ads', blockedNote: 'Nothing to sign in to',
-			server: 'Ilakku server + Groq', serverNote: 'Only for imports, AI and voice. Files and recordings aren’t kept.',
-		},
+		flow: [
+			{ icon: 'phone', title: 'On your phone', text: 'Exams, answers, tests and progress. Kept here, always.', tone: 'ok' },
+			{ icon: 'server', title: 'Only when you ask', text: 'Imports, AI and voice go to the server and Groq to be read. Files and recordings aren’t kept.', tone: 'ask' },
+			{ icon: 'eyeOff', title: 'Never', text: 'No account, no ads, no name, no contacts, no location.', tone: 'no' },
+		],
 		points: [
-			{ icon: 'lock', title: 'No account', detail: 'Nothing to sign up for. Open the app and start.' },
-			{ icon: 'eyeOff', title: 'Anonymous usage, your choice', detail: 'Which features are used, with a random id. Never your name, answers or files. Switch it off in Settings; records are deleted after a year.' },
-			{ icon: 'scale', title: 'A fair share for everyone', detail: 'The free AI is shared, so each phone gets a daily number of AI answers, voice answers and imports.' },
-			{ icon: 'save', title: 'Your backup, your file', detail: 'Save a backup file and restore it on a new phone. It never goes anywhere by itself.' },
+			{ icon: 'eyeOff', title: 'Anonymous usage, your choice', text: 'Which features are used, with a random id. Switch it off in Settings; records are deleted after a year.' },
+			{ icon: 'scale', title: 'A fair share for everyone', text: 'The free AI is shared, so each phone gets a daily number of AI answers, voice answers and imports.' },
+			{ icon: 'save', title: 'Your backup, your file', text: 'Save a backup file and restore it on a new phone. It never goes anywhere by itself.' },
 		],
 	},
 
 	download: {
 		eyebrow: 'Get Ilakku',
-		heading: 'Download Ilakku',
-		intro: 'Free for every aspirant. It isn’t on the Play Store yet, so you install it straight from here, and it updates itself from inside the app.',
+		heading: 'Download for Android',
+		intro: 'Free for every aspirant. It isn’t on the Play Store yet, so you install it from here, and it updates itself from inside the app.',
+		qr: 'Scan with your phone',
+		badges: ['Play Store: coming later', 'iPhone: not yet'],
 		steps: [
-			{ title: 'Download', detail: 'Tap the button. If Chrome says the file might be harmful, tap Download anyway.' },
-			{ title: 'Open it', detail: 'Tap the finished download, or find ilakku.apk in Files › Downloads.' },
-			{ title: 'Allow this source once', detail: 'Android asks to allow installs from Chrome or Files. Tap Settings, switch on Allow from this source, and go back.' },
-			{ title: 'Install and start', detail: 'If Play Protect says “App not recognised”, tap More details › Install anyway.' },
+			{ title: 'Download', text: 'Tap the button. If Chrome says the file might be harmful, tap Download anyway.' },
+			{ title: 'Open it', text: 'Tap the finished download, or find ilakku.apk in Files › Downloads.' },
+			{ title: 'Allow it once', text: 'Android asks to allow installs from Chrome or Files. Tap Settings, switch on Allow from this source, go back.' },
+			{ title: 'Install', text: 'If Play Protect says “App not recognised”, tap More details › Install anyway.' },
 		],
 		phones: [
 			['Samsung', 'Settings › Apps › Special access › Install unknown apps'],
@@ -184,7 +133,6 @@ window.ILAKKU_DATA = {
 			['Oppo, Realme, OnePlus', 'Settings › Privacy › Special app access › Install unknown apps'],
 			['Pixel, Motorola, Nokia', 'Settings › Apps › Special app access › Install unknown apps'],
 		],
-		badges: ['Play Store: coming later', 'iPhone: not yet'],
 	},
 
 	faq: [
@@ -198,11 +146,11 @@ window.ILAKKU_DATA = {
 	],
 
 	creator: {
-		heading: 'Made by one person, for every aspirant',
+		eyebrow: 'Made by',
 		name: 'Metta Surendhar',
-		tagline: 'I designed and built Ilakku end to end: product, engineering, the demo and this site. Missing an exam, found a bug, or want to help? I’d love to hear from you.',
-		initials: 'MS',
+		text: 'I designed and built Ilakku end to end. Missing an exam, found a bug, or want to help? I’d love to hear from you.',
 		photo: 'assets/creator.webp',
+		initials: 'MS',
 		links: [
 			{ label: 'Portfolio', url: 'https://mettasurendhar.github.io/', icon: 'globe' },
 			{ label: 'LinkedIn', url: 'https://www.linkedin.com/in/metta-surendhar/', icon: 'linkedin' },
@@ -212,13 +160,13 @@ window.ILAKKU_DATA = {
 	},
 
 	footer: {
-		line1: 'Ilakku · இலக்கு. Your exam. Your target.',
-		line2: 'Exam patterns follow the official notifications; check the latest one before your exam. TNPSC, UPSC, IBPS and SBI are not connected with this app.',
+		line: 'Your exam. Your target.',
+		note: 'Exam patterns follow the official notifications; check the latest one before your exam. TNPSC, UPSC, IBPS and SBI are not connected with this app.',
 		links: [
 			{ label: 'Download', url: '#download' },
+			{ label: 'How it works', url: '#how' },
 			{ label: 'Privacy', url: '#privacy' },
 			{ label: 'FAQ', url: '#faq' },
-			{ label: 'Demo', url: '#demo' },
 		],
 	},
 };
