@@ -2,7 +2,7 @@
 
 A study app for UPSC, TNPSC and bank exams. Import previous-year papers, answer keys and books, then practise by the exam's real rules, by touch or by voice.
 
-**Download (Android):** https://ilakku-server.onrender.com · For learners: [INSTALL.md](INSTALL.md), [FAQ.md](FAQ.md), [PRIVACY.md](PRIVACY.md).
+**Download (Android):** https://ilakku-app.onrender.com · For learners: [INSTALL.md](INSTALL.md), [FAQ.md](FAQ.md), [PRIVACY.md](PRIVACY.md).
 
 Stack: Expo SDK 58, Expo Router, expo-sqlite, TypeScript. A small Node server on your computer reads files and calls Groq.
 
@@ -108,6 +108,7 @@ The app keeps its data on the phone. The server is hosted so that imports, AI, v
 | Part | Where | Free plan |
 | --- | --- | --- |
 | Server | Render web service (Docker, `render.yaml`) | Would sleep after 15 minutes idle; a cron-job.org job opens `/usage` every 10 minutes to keep it awake. One always-on service uses about 744 of the 750 free hours a month |
+| Download site | Render static site (`site/`, `render.yaml`) | Free on a CDN; never sleeps |
 | Import jobs and usage | Neon Postgres (`DATABASE_URL`) | 0.5 GB; survives the server restarting |
 | APK | Expo EAS (`preview` profile) | Builds in the cloud and gives a download link |
 
@@ -123,16 +124,18 @@ The app keeps its data on the phone. The server is hosted so that imports, AI, v
 
 The token is inside the APK, so anyone who unpacks the APK could use the server. The fair-use limits below cap what any one phone or network can spend; a store release still needs real sign-in. (`scripts/deploy_server.py` deploys to a Hugging Face Space instead, which now needs a PRO plan.)
 
-## The download page
+## The download site
 
-The server's home page, **https://ilakku-server.onrender.com**, is a single page for learners: screenshots and features, the four themes, the demo video, the download button, how to allow the install, privacy, FAQ and contact links. Files: `server/public/home.html` and `server/public/home/` (styles, script, screenshots, fonts, the demo video and its poster, and `share.png` for link previews).
+**https://ilakku-app.onrender.com** is a separate static site in `site/`, served by Render's CDN (the `ilakku-app` service in `render.yaml`). It never sleeps and needs no cron job; the server's `/` redirects to it.
 
-- **Download** goes to `GET /download`, which redirects to the **APK link of the latest release** published on the owner page. So fill in the APK link on every release (the newest APK, even for over-the-air releases). With no link, the page says the download is being updated.
-- The page shows the latest version, date and "what's new" from `GET /home/release.json` (public: version, notes, date, and whether an APK link exists).
-- **Contact links are placeholders**: replace the four `data-placeholder` links near the end of `home.html` (email, website, LinkedIn, GitHub).
-- Screenshots were taken from the web build at 3× and saved as WebP. To change them, replace the files in `server/public/home/shots/` with the same names.
-- The page is strict: same-origin scripts, styles, fonts, images and video only, set by `Content-Security-Policy`. Video is served in ranges, so phones can seek.
+- **Content lives in `site/data.js`**: every heading, feature, theme, FAQ answer and link. `index.html`, `style.css` and `script.js` don't need to change for routine edits.
+- **Sections:** overview with a phone that cycles screens, numbers, "Why Ilakku" (a still phone with cards that move as you scroll; swipe cards on phones), the four themes by mood, features, the demo video, privacy, download with install steps, FAQ, and the creator card. Light and dark, remembered per browser.
+- **Version and APK:** the site reads `GET /release.json` from the server (public, with CORS): the version, "what's new" and the APK link of the latest release published on the owner page. Fill in the APK link on every release. If the server can't be reached, `apkFallback` and `versionFallback` in `data.js` are used, so update them when you build a new APK. `GET /download` on the server also redirects to the latest APK.
+- **Screenshots:** `site/assets/shots/`, WebP at 585 px wide, taken from the web build at 3x. Replace a file with the same name to update it.
+- **Headers:** the site's Content-Security-Policy and caching are set in `render.yaml` (fonts from Google Fonts, data from the server).
 - The demo video, its script and how to add a voice: [marketing/NARRATION.md](marketing/NARRATION.md).
+
+To publish it the first time, open Render, go to the Blueprint, and sync it (or **New › Blueprint** again): Render adds the `ilakku-app` static site. If the name is taken, Render adds a suffix to the address; update `SITE_URL` on the server, the site's `og:` links in `index.html`, and the links in these docs.
 
 ## Fair use
 
@@ -179,7 +182,7 @@ Every app checks the server when it opens. If a newer release is published, it s
    - the same release number;
    - the name;
    - one point per line;
-   - the APK link of the newest APK. The download page's button uses it, and phones that can't take the update over the air download it.
+   - the APK link of the newest APK. The download site's button uses it, and phones that can't take the update over the air download it.
 
 Only APKs built with `expo-updates` can take over-the-air updates. Phones on an earlier APK need the next one installed once. EAS Update's free plan covers 1,000 people a month who download an update.
 

@@ -27,3 +27,23 @@ services:
         value: qwen/qwen3.8-27b
       - key: GROQ_VOICE_MODEL
         value: whisper-large-v3-turbo
+
+  # The download site: plain files from site/, on Render's CDN (free, never sleeps).
+  - type: web
+    name: ilakku-app
+    runtime: static
+    buildCommand: echo "Nothing to build: site/ is published as it is."
+    staticPublishPath: ./site
+    headers:
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; connect-src 'self' https://ilakku-server.onrender.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=86400

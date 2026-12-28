@@ -1,7 +1,7 @@
 // Import and AI server for Exam Prep. Runs on your computer during development.
 
 import busboy from 'busboy';
-import { createReadStream, createWriteStream } from 'node:fs';
+import { createWriteStream } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { Transform } from 'node:stream';
@@ -191,71 +191,30 @@ function keyOk(req) {
   throw new HttpError(403, USAGE_KEY ? 'That key is not right.' : 'USAGE_KEY is not set on the server.');
 }
 
-// ---------- The public download page at / ----------
-// Static files from public/home, the latest version and its notes, and /download, which sends
-// people to the APK link of the latest release published from the owner's page.
-const HOME = path.join(PUBLIC, 'home');
-const HOME_TYPES = { '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.ttf': 'font/ttf', '.mp4': 'video/mp4', '.txt': 'text/plain; charset=utf-8' };
-const HOME_FILE = /^\/home\/(?:(?:shots|fonts)\/)?[a-z0-9-]+\.(?:webp|png|svg|css|js|ttf|mp4|txt)$/;
-const HOME_HEADERS = {
-  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
-  'X-Content-Type-Options': 'nosniff',
-  'Referrer-Policy': 'strict-origin-when-cross-origin',
-};
+// ---------- For the download site (a separate static site) ----------
+// / sends people to the site. /release.json gives it the latest version, notes and APK link,
+// and /download sends people to that APK. All three are public: phones use GET /release.
+const SITE_URL = (process.env.SITE_URL || 'https://ilakku-app.onrender.com').replace(/\/+$/, '');
 
-/** Answers the download page and its files; returns false for anything else. */
-async function homePage(req, res, url) {
+/** Answers the site's public routes; returns false for anything else. */
+async function sitePaths(req, res, url) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return false;
   const p = url.pathname;
   if (p === '/' || p === '/index.html') {
-    const html = await fs.readFile(path.join(PUBLIC, 'home.html'));
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300', ...HOME_HEADERS });
-    res.end(req.method === 'HEAD' ? undefined : html);
+    res.writeHead(302, { Location: `${SITE_URL}/`, 'Cache-Control': 'no-store' });
+    res.end();
     return true;
   }
-  if (p === '/download' || p === '/home/release.json') {
-    const r = await getRelease().catch(() => null);
-    const apk = r?.apk_url && /^https:\/\//.test(r.apk_url) ? r.apk_url : null;
-    if (p === '/download') {
-      res.writeHead(302, { Location: apk ?? '/#download', 'Cache-Control': 'no-store' });
-      res.end();
-      return true;
-    }
-    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...HOME_HEADERS });
-    res.end(JSON.stringify(r ? { release: r.release, version: r.version, notes: r.notes, published_at: r.published_at, apk: !!apk } : {}));
+  if (p !== '/download' && p !== '/release.json') return false;
+  const r = await getRelease().catch(() => null);
+  const apk = r?.apk_url && /^https:\/\//.test(r.apk_url) ? r.apk_url : null;
+  if (p === '/download') {
+    res.writeHead(302, { Location: apk ?? `${SITE_URL}/#download`, 'Cache-Control': 'no-store' });
+    res.end();
     return true;
   }
-  if (!HOME_FILE.test(p)) return false;
-  // The logo is shared with the owner's page.
-  const file = p === '/home/logo.svg' ? path.join(PUBLIC, 'logo.svg') : path.join(HOME, p.slice('/home/'.length));
-  let stat;
-  try {
-    stat = await fs.stat(file);
-  } catch {
-    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', ...HOME_HEADERS });
-    res.end('Not found.');
-    return true;
-  }
-  const type = HOME_TYPES[path.extname(file)];
-  const head = { 'Content-Type': type, 'Cache-Control': 'public, max-age=86400', 'Accept-Ranges': 'bytes', ...HOME_HEADERS };
-  // Videos are played in parts, so phones can start and seek without loading the whole file.
-  const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range ?? ''));
-  if (range && (range[1] || range[2])) {
-    let start = range[1] ? Number(range[1]) : Math.max(0, stat.size - Number(range[2]));
-    let end = range[1] && range[2] ? Math.min(Number(range[2]), stat.size - 1) : stat.size - 1;
-    if (start > end || start >= stat.size) {
-      res.writeHead(416, { 'Content-Range': `bytes */${stat.size}` });
-      res.end();
-      return true;
-    }
-    res.writeHead(206, { ...head, 'Content-Range': `bytes ${start}-${end}/${stat.size}`, 'Content-Length': end - start + 1 });
-    if (req.method === 'HEAD') res.end();
-    else await pipeline(createReadStream(file, { start, end }), res);
-    return true;
-  }
-  res.writeHead(200, { ...head, 'Content-Length': stat.size });
-  if (req.method === 'HEAD') res.end();
-  else await pipeline(createReadStream(file), res);
+  res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*', 'X-Content-Type-Options': 'nosniff' });
+  res.end(req.method === 'HEAD' ? undefined : JSON.stringify(r ? { release: r.release, version: r.version, notes: r.notes, published_at: r.published_at, apk_url: apk } : {}));
   return true;
 }
 
@@ -299,7 +258,7 @@ const server = http.createServer(async (req, res) => {
   };
   try {
     const url = new URL(req.url, 'http://server');
-    if (await homePage(req, res, url)) return;
+    if (await sitePaths(req, res, url)) return;
     if (await ownerPage(req, res, url, send)) return;
     if (!allowed(req)) {
       req.resume();

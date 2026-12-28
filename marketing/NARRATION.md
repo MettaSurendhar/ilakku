@@ -1,6 +1,6 @@
 # Ilakku demo video: narration script
 
-The video is `marketing/ilakku-demo-1080x1920.mp4`: vertical 1080×1920, 76 seconds, 30 fps, with original background music made for it (`ilakku-demo-music.wav`, no samples or licences involved). A lighter 720p copy is on the download page at `/home/demo.mp4`. The video files are kept out of git.
+The video is `marketing/ilakku-demo-1080x1920.mp4`: vertical 1080×1920, 76 seconds, 30 fps, with original background music made for it (`ilakku-demo-music.wav`, no samples or licences involved). A lighter 720p copy is on the download site at `site/assets/demo.mp4`. The video files are kept out of git.
 
 It works without a voice: every scene has big captions. With your voice over it, it lands much better.
 
@@ -30,7 +30,7 @@ It works without a voice: every scene has big captions. With your voice over it,
 | 0:50 | Chasing the top rank? Muthal | Chasing the top rank? Muthal is all scores and speed. |
 | 0:55 | Privacy (the music goes quiet) | Your study stays on your phone. No account, no ads. |
 | 1:00 | All in one app: the checklist | Everything you need, in one app. |
-| 1:05 | Free. For every aspirant. Download | Free, for every aspirant. Download Ilakku for Android at ilakku-server dot onrender dot com. |
+| 1:05 | Free. For every aspirant. Download | Free, for every aspirant. Download Ilakku for Android at ilakku-app dot onrender dot com. |
 | 1:10 | Logo · Your exam. Your target. | Your exam. Your target. |
 
 ## Mixing it in (I'll do this when you send the audio)
@@ -51,4 +51,4 @@ Then the web copy is made again from it, at 720p.
 
 - YouTube Shorts, Instagram Reels and WhatsApp Status take it as it is (vertical, under 90 seconds).
 - Keep the first 3 seconds: the hook is what stops the scroll.
-- Put the download page link in the caption or bio: https://ilakku-server.onrender.com
+- Put the download page link in the caption or bio: https://ilakku-app.onrender.com
