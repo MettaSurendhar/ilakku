@@ -1,13 +1,13 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import React, { useCallback, useState } from 'react';
-import { Alert } from 'react-native';
 import { getQuestion } from '../../../data/library';
 import { deleteQuestion } from '../../../data/repo';
 import type { Question } from '../../../domain/types';
 import { ListRow, Loading, RowGroup, Screen } from '../../../ui/kit';
 import { QuestionCard } from '../../../ui/QuestionCard';
 import { stopSpeaking } from '../../../voice/speech';
+import { Alert } from '../../../ui/alert';
 
 export default function QuestionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();

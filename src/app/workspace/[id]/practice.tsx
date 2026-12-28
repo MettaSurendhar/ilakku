@@ -1,7 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Switch, View } from 'react-native';
+import { Switch, View } from 'react-native';
 import { buildPaper, listPaperLabels, listSubjects } from '../../../domain/paperBuilder';
 import { profileTotals, sectionFor } from '../../../domain/profile';
 import type { Difficulty, PaperMode, Question } from '../../../domain/types';
@@ -9,6 +9,7 @@ import { createSession, listProfiles, listQuestions, type StoredProfile } from '
 import { markByVoice } from '../../../data/achievements';
 import { track } from '../../../data/usage';
 import { Body, Button, Card, Chip, H2, Loading, Row, Screen, useColors } from '../../../ui/kit';
+import { Alert } from '../../../ui/alert';
 
 const MODES: { mode: PaperMode; label: string; hint: string }[] = [
   { mode: 'topic_quiz', label: 'Quick quiz', hint: 'One subject, your choice of level and length.' },
@@ -86,7 +87,7 @@ export default function Practice() {
       const lines = paper.shortfalls.map((s) => `${s.section_name}: ${s.available} of ${s.needed}`).join('\n');
       Alert.alert(
         'Not enough questions yet',
-        `The bank is short of the real pattern:\n${lines}\n\nThe test will use what is available, with time scaled to match. The pass mark check will be indicative only.`,
+        `The bank is short of the exam’s pattern:\n${lines}\n\nThe test will use what is available, with time scaled to match. The pass mark check will be indicative only.`,
         [
           { text: 'Cancel', style: 'cancel', onPress: () => setStarting(false) },
           { text: 'Start anyway', onPress: go },

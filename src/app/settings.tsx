@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { pickAndRestore, shareBackup } from '../data/backup';
 import { deleteWorkspace, getWorkspace, listProfiles, type StoredProfile, type Workspace } from '../data/repo';
 import { checkServer } from '../data/server';
@@ -15,6 +15,7 @@ import { speak } from '../voice/speech';
 import { track } from '../data/usage';
 import { RELEASE, VERSION_NAME } from '../release';
 import { checkForUpdates } from '../ui/UpdatePrompt';
+import { Alert } from '../ui/alert';
 
 const RATES = [
   { v: 0.8, label: 'Slow' },

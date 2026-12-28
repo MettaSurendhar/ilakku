@@ -1,12 +1,12 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert } from 'react-native';
 import { deleteDoc, getDoc, type LibraryDoc } from '../../../data/library';
 import { deleteJob, retryJob } from '../../../data/server';
 import { useImports } from '../../../state/imports';
 import { Body, Button, Card, H1, ListRow, Loading, Notice, Pill, ProgressBar, Row, RowGroup, Screen } from '../../../ui/kit';
 import { openPage } from '../../../ui/QuestionCard';
+import { Alert } from '../../../ui/alert';
 
 const KIND = { paper: 'Question paper', key: 'Answer key', book: 'Book or notes' };
 

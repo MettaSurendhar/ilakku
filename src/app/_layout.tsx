@@ -9,7 +9,9 @@ import { useColorScheme, View } from 'react-native';
 import { migrate } from '../data/db';
 import { ImportProvider } from '../state/imports';
 import { SettingsProvider, useSettings } from '../state/settings';
+import { AlertHost } from '../ui/alert';
 import { Loading, ThemeProvider, useColors } from '../ui/kit';
+import { OneTab } from '../ui/OneTab';
 import { Splash } from '../ui/Splash';
 import { TourProvider } from '../ui/Tour';
 import { UpdatePrompt } from '../ui/UpdatePrompt';
@@ -22,20 +24,23 @@ export default function RootLayout() {
   const [splash, setSplash] = useState(true);
   return (
     <View style={{ flex: 1 }}>
-      <Suspense fallback={<Loading kind="plain" />}>
-        <SQLiteProvider databaseName="examprep.db" onInit={migrate} useSuspense>
-          <SettingsProvider>
-            <Themed>
-              <ImportProvider>
-                <TourProvider>
-                  <AppStack />
-                  <UpdatePrompt />
-                </TourProvider>
-              </ImportProvider>
-            </Themed>
-          </SettingsProvider>
-        </SQLiteProvider>
-      </Suspense>
+      <OneTab>
+        <Suspense fallback={<Loading kind="plain" />}>
+          <SQLiteProvider databaseName="examprep.db" onInit={migrate} useSuspense>
+            <SettingsProvider>
+              <Themed>
+                <ImportProvider>
+                  <TourProvider>
+                    <AppStack />
+                    <UpdatePrompt />
+                    <AlertHost />
+                  </TourProvider>
+                </ImportProvider>
+              </Themed>
+            </SettingsProvider>
+          </SQLiteProvider>
+        </Suspense>
+      </OneTab>
       {splash && <Splash onFinish={() => setSplash(false)} />}
     </View>
   );

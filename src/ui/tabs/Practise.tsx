@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import React, { useMemo, useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { addQuestions } from '../../data/repo';
 import { SAMPLE_QUESTIONS } from '../../data/seed/sampleQuestions';
 import { G4_2025_LABEL, G4_2025_QUESTIONS } from '../../data/seed/tnpscG4_2025';
@@ -15,6 +15,7 @@ import { useWorkspace } from '../../state/workspace';
 import { Body, Button, Card, EmptyState, Icon, type IconName, ListRow, makeStyles, Notice, RowGroup, Screen, SectionTitle, space, Text, useColors } from '../../ui/kit';
 import { AchievementsLink, ThemeExtras } from '../../ui/Personality';
 import { SessionRow } from '../../ui/SessionRow';
+import { Alert } from '../alert';
 
 export default function Practise() {
   const styles = useStyles();

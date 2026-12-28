@@ -1,12 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, View } from 'react-native';
 import { deleteWriting, getWriting, saveWriting, type Writing } from '../../data/library';
 import { gradeAnswer } from '../../data/study';
 import { DictateButton } from '../../ui/DictateButton';
 import { Body, Button, Card, formatMarks, H1, H2, Loading, makeStyles, Notice, ProgressBar, Row, Screen, space, TextInput, useColors } from '../../ui/kit';
 import { openPage, SourceLink } from '../../ui/QuestionCard';
+import { Alert } from '../../ui/alert';
 
 export default function WritingScreen() {
   const styles = useStyles();

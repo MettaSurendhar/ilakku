@@ -1,13 +1,14 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import React, { useMemo, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 import { chooseSubject, profileTotals, subjectChoices } from '../../domain/profile';
 import { EXAM_REGISTRY, getExam, matchExam } from '../../domain/registry';
 import type { Stage } from '../../domain/types';
 import { getSeedProfile } from '../../data/seed/profiles';
 import { createWorkspace, listProfiles } from '../../data/repo';
 import { Body, Button, Card, Chip, Field, H1, H2, Icon, ListRow, Pill, Row, RowGroup, Screen, SectionTitle, useColors } from '../../ui/kit';
+import { Alert } from '../../ui/alert';
 
 type Step = 'details' | 'exam' | 'stage' | 'review';
 
