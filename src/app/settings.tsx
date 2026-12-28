@@ -1,15 +1,15 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Pressable, Switch, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import { pickAndRestore, shareBackup } from '../data/backup';
 import { deleteWorkspace, getWorkspace, listProfiles, type StoredProfile, type Workspace } from '../data/repo';
-import { checkServer, serverUrl } from '../data/server';
+import { checkServer } from '../data/server';
 import { profileTotals } from '../domain/profile';
 import { listActiveDocs, type LibraryDoc } from '../data/library';
 import { useImports } from '../state/imports';
 import { useSettings } from '../state/settings';
-import { Body, Button, Card, Chip, Field, H2, Icon, ListRow, Notice, ProgressBar, Row, RowGroup, Screen, SectionTitle, Text, useColors } from '../ui/kit';
+import { Body, Button, Card, Chip, H2, Icon, ListRow, Notice, ProgressBar, Row, RowGroup, Screen, SectionTitle, Text, useColors } from '../ui/kit';
 import { THEMES } from '../ui/themes';
 import { speak } from '../voice/speech';
 import { track } from '../data/usage';
@@ -27,13 +27,9 @@ export default function SettingsScreen() {
   const { workspace } = useLocalSearchParams<{ workspace?: string }>();
   const db = useSQLiteContext();
   const { settings, update } = useSettings();
-  const colors = useColors();
   const [ws, setWs] = useState<Workspace | null>(null);
   const [profiles, setProfiles] = useState<StoredProfile[]>([]);
   const [server, setServerState] = useState<{ ok: boolean; text: string } | null>(null);
-  const [advanced, setAdvanced] = useState(false);
-  const [url, setUrl] = useState(settings.serverUrl ?? '');
-  const [token, setToken] = useState(settings.serverToken ?? '');
   const [busy, setBusy] = useState<'save' | 'restore' | null>(null);
   const [checking, setChecking] = useState(false);
 
@@ -65,7 +61,7 @@ export default function SettingsScreen() {
       (e) => setServerState({ ok: false, text: e.message }),
     );
   }, []);
-  useEffect(probe, [probe, settings.serverUrl, settings.serverToken]);
+  useEffect(probe, [probe]);
   const test = () => {
     setServerState(null);
     probe();
@@ -188,28 +184,12 @@ export default function SettingsScreen() {
         <Notice tone={server ? (server.ok ? 'success' : 'warn') : 'neutral'}>{server?.text ?? 'Checking…'}</Notice>
         <Row>
           <Button title="Check again" kind="secondary" onPress={test} />
-          <Button title={advanced ? 'Hide address' : 'Change address'} kind="ghost" onPress={() => setAdvanced(!advanced)} />
         </Row>
-        {advanced && (
-          <>
-            <Field label="Server address" value={url} onChangeText={setUrl} autoCapitalize="none" autoCorrect={false} keyboardType="url" placeholder={serverUrl() ?? 'https://'} hint="Leave empty to use the computer running Expo." />
-            <Field label="Access token" value={token} onChangeText={setToken} autoCapitalize="none" autoCorrect={false} secureTextEntry />
-            <Button title="Save address" onPress={() => {
-                setServerState(null);
-                update({ serverUrl: url.trim() || null, serverToken: token.trim() || null });
-              }} />
-          </>
-        )}
       </Card>
 
       <Card>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ flex: 1, gap: 4 }}>
-            <H2>Share anonymous usage</H2>
-            <Body muted>Which features are used, and the phone’s make, model and Android version, with a random id. Never your name, answers or questions.</Body>
-          </View>
-          <Switch value={settings.shareUsage} onValueChange={(on) => update({ shareUsage: on })} accessibilityLabel="Share anonymous usage" trackColor={{ true: colors.primary, false: colors.border }} thumbColor={colors.card} />
-        </View>
+        <H2>Anonymous usage</H2>
+        <Body muted>The app sends anonymous usage: which features are used, and the phone’s make, model and Android version, with a random id. Never your name, answers or questions.</Body>
         <ListRow icon="shield-checkmark-outline" title="Privacy" detail="What stays on this phone, and what is sent" onPress={() => router.push('/privacy')} />
       </Card>
 

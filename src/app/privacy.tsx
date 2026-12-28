@@ -14,11 +14,10 @@ const SECTIONS: { title: string; points: string[] }[] = [
   {
     title: 'Anonymous usage',
     points: [
-      'If “Share anonymous usage” is on in Settings, the app sends which features are used and how long, for example “started a quiz” or “opened the library”.',
+      'The app sends which features are used and how long, for example “started a quiz” or “opened the library”.',
       'With it: a random id made on this phone, the phone’s make, model and Android version, the app version, theme, language and time zone.',
       'Never your name, phone number, contacts, location, answers, questions or files.',
       'The server stores only a one-way code of the random id. Records are deleted after a year.',
-      'Turn it off at any time in Settings. Anything not yet sent is dropped.',
     ],
   },
   {

@@ -21,7 +21,6 @@ const FLUSH_MS = 20_000;
 let db: SQLiteDatabase | null = null;
 let installId: string | null = null;
 let queue: Pending[] = [];
-let enabled = true;
 let theme = '';
 let timer: ReturnType<typeof setTimeout> | null = null;
 let sending = false;
@@ -31,9 +30,8 @@ let frontSince = Date.now();
 const newId = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (ch) => ((ch === 'x' ? Math.random() * 16 : (Math.random() * 4) | 8) | 0).toString(16));
 
 /** Starts usage records for this launch. Call once, after settings are loaded. */
-export async function startUsage(database: SQLiteDatabase, options: { enabled: boolean; theme: string }): Promise<void> {
+export async function startUsage(database: SQLiteDatabase, options: { theme: string }): Promise<void> {
   db = database;
-  enabled = options.enabled;
   theme = options.theme;
   installId = await getSetting(database, 'install_id');
   if (!installId) {
@@ -58,14 +56,6 @@ export async function startUsage(database: SQLiteDatabase, options: { enabled: b
   track('app_open');
 }
 
-export function setUsageEnabled(on: boolean): void {
-  enabled = on;
-  if (!on) {
-    queue = [];
-    save();
-  }
-}
-
 /** This phone's random install id, made on first launch. */
 export const getInstallId = () => installId;
 
@@ -75,7 +65,6 @@ export function setUsageTheme(t: string): void {
 
 /** Notes that a feature was used. Details are short values only, never what the learner wrote. */
 export function track(name: string, props: Props = {}): void {
-  if (!enabled) return;
   queue.push({ name, props, at: Date.now() });
   if (queue.length > MAX_QUEUE) queue = queue.slice(-MAX_QUEUE);
   save();
@@ -105,7 +94,7 @@ function device() {
 export async function flush(): Promise<void> {
   if (timer) clearTimeout(timer);
   timer = null;
-  if (!enabled || sending || !installId || queue.length === 0) return;
+  if (sending || !installId || queue.length === 0) return;
   sending = true;
   const batch = queue.slice(0, 200);
   try {
