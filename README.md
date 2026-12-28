@@ -105,12 +105,12 @@ The app keeps its data on the phone. The server is hosted so that imports, AI, v
 
 | Part | Where | Free plan |
 | --- | --- | --- |
-| Server | Render web service (Docker, `render.yaml`) | Sleeps when idle; the first request takes about a minute to wake it |
+| Server | Render web service (Docker, `render.yaml`) | Would sleep after 15 minutes idle; a cron-job.org job opens `/usage` every 10 minutes to keep it awake. One always-on service uses about 744 of the 750 free hours a month |
 | Import jobs and usage | Neon Postgres (`DATABASE_URL`) | 0.5 GB; survives the server restarting |
 | APK | Expo EAS (`preview` profile) | Builds in the cloud and gives a download link |
 
 1. Copy `.env.example` to `.env.local` and fill it in. Each line says what goes there and where to get it.
-2. Push this repo to GitHub. In Render, choose **New › Blueprint** and pick the repo; it reads `render.yaml`. In the service's **Environment** tab, set `DATABASE_URL`, `GROQ_API_KEYS`, `SERVER_TOKEN` and `USAGE_KEY` to the values in `.env.local`. Render shows the server address, like `https://ilakku-server.onrender.com`.
+2. Push this repo to GitHub. In Render, choose **New › Blueprint** and pick the repo; it reads `render.yaml`. In the service's **Environment** tab, set `DATABASE_URL`, `GROQ_API_KEYS`, `SERVER_TOKEN` and `USAGE_KEY` to the values in `.env.local`. Render shows the server address, like `https://ilakku-server.onrender.com`. To keep it awake, add a free job at cron-job.org that opens `https://ilakku-server.onrender.com/usage` with GET every 10 minutes, and notifies you after 3 failures.
 3. Give the build that address and token, then build:
 
    ```bash

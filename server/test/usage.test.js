@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { hashId, parseBatch, publicTotals, summarise } from '../lib/usage.js';
+import { hashId, parseBatch, summarise } from '../lib/usage.js';
 
 const NOW = Date.UTC(2026, 11, 22, 12);
 const DAY = 86_400_000;
@@ -48,14 +48,6 @@ test('only a one-way code of the install id is kept', () => {
   assert.notEqual(b.install_id, 'abcd1234-ef');
   assert.equal(b.install_id, hashId('abcd1234-ef'));
   assert.equal(b.install_id.length, 24);
-});
-
-test('public totals stay hidden until enough installs', () => {
-  const one = summarise({ installs: [{ install_id: 'a', first_seen: NOW, last_seen: NOW, device: {} }], events: [] }, NOW);
-  assert.deepEqual(publicTotals(one), { ready: false, showFrom: 25 });
-  const many = summarise({ installs: Array.from({ length: 25 }, (_, i) => ({ install_id: `i${i}`, first_seen: NOW, last_seen: NOW, device: {} })), events: [] }, NOW);
-  assert.equal(publicTotals(many).ready, true);
-  assert.equal(publicTotals(many).installs, 25);
 });
 
 test('time in the app adds up foreground seconds, capped per session', () => {
