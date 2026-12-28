@@ -9,6 +9,7 @@ import { useWorkspace } from '../../state/workspace';
 import { Body, Button, Card, Chip, EmptyState, Icon, IconButton, type IconName, ListRow, makeStyles, Notice, ProgressBar, Row, RowGroup, Screen, SectionTitle, space, Text, TextInput, useColors } from '../../ui/kit';
 import { openPage } from '../../ui/QuestionCard';
 import { SortButton } from '../SortButton';
+import { HAS_SERVER } from '../../features';
 
 export const DOC_ICON: Record<LibraryDoc['kind'], IconName> = { paper: 'document-text-outline', key: 'key-outline', book: 'book-outline' };
 const GROUPS: { kind: LibraryDoc['kind']; title: string; short: string }[] = [
@@ -55,7 +56,7 @@ export default function Library() {
       <Screen>
         <Card>
           <EmptyState icon="library-outline" title="Your study shelf" text="Papers, keys, books and guides. Read and search them offline.">
-            <Button title="Add a file" icon="add" onPress={add} />
+            {HAS_SERVER && <Button title="Add a file" icon="add" onPress={add} />}
           </EmptyState>
         </Card>
       </Screen>
@@ -114,7 +115,7 @@ export default function Library() {
       ) : (
         <>
           {offline && active && <Notice tone="warn">Server offline. Imports resume when it’s back.</Notice>}
-          <Button title="Add a file" icon="add" onPress={add} />
+          {HAS_SERVER && <Button title="Add a file" icon="add" onPress={add} />}
           <Row>
             <SortButton
               options={[

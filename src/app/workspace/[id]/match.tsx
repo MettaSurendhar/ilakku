@@ -7,6 +7,7 @@ import { listPaperLabels } from '../../../domain/paperBuilder';
 import { useImports } from '../../../state/imports';
 import { Body, Button, Card, Chip, EmptyState, H2, Loading, Notice, Row, Screen } from '../../../ui/kit';
 import { openPage } from '../../../ui/QuestionCard';
+import { HAS_SERVER } from '../../../features';
 
 /** Joins an answer key to a question paper. Reached from either one. */
 export default function Match() {
@@ -60,9 +61,9 @@ export default function Match() {
           <EmptyState
             icon="key-outline"
             title={keyDocs.length ? 'Now add the question paper' : 'Add the answer key'}
-            text={keyDocs.length ? 'The key needs its paper.' : 'PDF or a clear photo. Or set answers one by one from Questions.'}
+            text={keyDocs.length ? 'The key needs its paper.' : HAS_SERVER ? 'PDF or a clear photo. Or set answers one by one from Questions.' : 'Set answers one by one from Questions.'}
           >
-            <Button title="Add a file" icon="add" onPress={() => router.push(`/workspace/${id}/import`)} />
+            {HAS_SERVER && <Button title="Add a file" icon="add" onPress={() => router.push(`/workspace/${id}/import`)} />}
           </EmptyState>
         </Card>
       </Screen>

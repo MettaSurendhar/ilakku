@@ -7,6 +7,7 @@ import { useImports } from '../../../state/imports';
 import { Body, Button, Card, H1, ListRow, Loading, Notice, Pill, ProgressBar, Row, RowGroup, Screen } from '../../../ui/kit';
 import { openPage } from '../../../ui/QuestionCard';
 import { Alert } from '../../../ui/alert';
+import { HAS_SERVER } from '../../../features';
 
 const KIND = { paper: 'Question paper', key: 'Answer key', book: 'Book or notes' };
 
@@ -61,7 +62,7 @@ export default function DocumentScreen() {
   const confirmDelete = () =>
     Alert.alert(
       `Delete “${doc.title}”?`,
-      doc.questions ? `Its text will be removed from this phone. Keep the ${doc.questions} questions made from it?` : 'Its text will be removed from this phone.',
+      doc.questions ? `Its text will be removed. Keep the ${doc.questions} questions made from it?` : 'Its text will be removed.',
       [
         { text: 'Cancel', style: 'cancel' },
         ...(doc.questions ? [{ text: 'Keep questions', onPress: () => remove(false) }] : []),
@@ -99,7 +100,7 @@ export default function DocumentScreen() {
       {doc.status === 'failed' && (
         <Notice tone="danger">
           <Body>{doc.message ?? 'The import did not finish.'}</Body>
-          {doc.job_id ? <Button title="Try again" kind="secondary" icon="refresh" onPress={resume} /> : <Button title="Import it again" kind="secondary" onPress={() => router.replace(`/workspace/${doc.workspace_id}/import`)} />}
+          {!HAS_SERVER ? null : doc.job_id ? <Button title="Try again" kind="secondary" icon="refresh" onPress={resume} /> : <Button title="Import it again" kind="secondary" onPress={() => router.replace(`/workspace/${doc.workspace_id}/import`)} />}
         </Notice>
       )}
 
@@ -130,7 +131,7 @@ export default function DocumentScreen() {
         {doc.kind === 'paper' && doc.questions > 0 && (
           <ListRow icon="play-outline" title="Take this paper" detail="In its original order" onPress={() => router.push({ pathname: '/workspace/[id]/practice', params: { id: doc.workspace_id, paper: doc.title } })} />
         )}
-        {doc.kind === 'book' && doc.job_pages > 0 && (
+        {HAS_SERVER && doc.kind === 'book' && doc.job_pages > 0 && (
           <ListRow icon="sparkles-outline" title="Make a quiz" detail="From pages you choose" onPress={() => router.push(`/document/${doc.id}/quiz`)} />
         )}
         <ListRow icon="trash-outline" title="Delete" tone="danger" onPress={confirmDelete} right={<></>} />

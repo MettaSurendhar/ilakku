@@ -10,6 +10,7 @@ import { markByVoice } from '../../../data/achievements';
 import { track } from '../../../data/usage';
 import { Body, Button, Card, Chip, H2, Loading, Row, Screen, useColors } from '../../../ui/kit';
 import { Alert } from '../../../ui/alert';
+import { HAS_SERVER } from '../../../features';
 
 const MODES: { mode: PaperMode; label: string; hint: string }[] = [
   { mode: 'topic_quiz', label: 'Quick quiz', hint: 'One subject, your choice of level and length.' },
@@ -23,7 +24,7 @@ const COUNTS = [5, 10, 20, 50];
 export default function Practice() {
   const colors = useColors();
   const { id, paper: wanted, subject: wantedSubject, mode: wantedMode } = useLocalSearchParams<{ id: string; paper?: string; subject?: string; mode?: PaperMode; voice?: string }>();
-  const [byVoice, setByVoice] = useState(useLocalSearchParams<{ voice?: string }>().voice === '1');
+  const [byVoice, setByVoice] = useState(useLocalSearchParams<{ voice?: string }>().voice === '1' && HAS_SERVER);
   const db = useSQLiteContext();
   const preset = !!(wanted || wantedMode);
   const [profiles, setProfiles] = useState<StoredProfile[] | null>(null);
@@ -164,7 +165,7 @@ export default function Practice() {
         <Card>
           <H2>Paper</H2>
           {labels.length === 0 ? (
-            <Body muted>No papers yet. Import one from the Library.</Body>
+            <Body muted>{HAS_SERVER ? 'No papers yet. Import one from the Library.' : 'No papers for this exam yet.'}</Body>
           ) : (
             <Row>
               {labels.map((l) => (
@@ -184,14 +185,14 @@ export default function Practice() {
         </Card>
       )}
 
-      <Card>
+      {HAS_SERVER && <Card>
         <Row style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
           <View style={{ flex: 1 }}>
             <H2>Take it by voice</H2>
           </View>
           <Switch trackColor={{ true: colors.primary, false: colors.border }} thumbColor={colors.card} value={byVoice} onValueChange={setByVoice} accessibilityLabel="Take it by voice" />
         </Row>
-      </Card>
+      </Card>}
       <Button
         title={starting ? 'Preparing…' : 'Start'}
         onPress={start}

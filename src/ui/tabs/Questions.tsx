@@ -8,6 +8,7 @@ import type { Difficulty, Question } from '../../domain/types';
 import { useStartTest } from '../../state/useStartTest';
 import { useWorkspace } from '../../state/workspace';
 import { Body, Button, Chip, EmptyState, Icon, IconButton, ListRow, makeStyles, space, subjectTint, Text, TextInput, useColors } from '../../ui/kit';
+import { HAS_SERVER } from '../../features';
 
 type Show = 'all' | 'saved' | 'mistakes' | 'no_answer';
 type Order = 'paper' | 'newest' | 'hard' | 'easy' | 'subject';
@@ -64,7 +65,7 @@ export default function Questions() {
   ];
   const filters = (chosen ? 1 : 0) + (level ? 1 : 0) + (order !== 'paper' ? 1 : 0);
   const empty = {
-    all: ['No questions yet', 'Import a question paper, or make a quiz from a book in your library.'],
+    all: ['No questions yet', HAS_SERVER ? 'Import a question paper, or make a quiz from a book in your library.' : 'Add a ready set from Practise, and its questions show up here.'],
     saved: ['Nothing saved yet', 'Tap the bookmark on any question to keep it here.'],
     mistakes: ['No mistakes to revisit', 'Questions you get wrong in tests wait here until you get them right.'],
     no_answer: ['Everything has an answer', 'Imported questions without a confirmed answer show up here.'],

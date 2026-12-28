@@ -8,6 +8,7 @@ import { DictateButton } from '../../ui/DictateButton';
 import { Body, Button, Card, formatMarks, H1, H2, Loading, makeStyles, Notice, ProgressBar, Row, Screen, space, TextInput, useColors } from '../../ui/kit';
 import { openPage, SourceLink } from '../../ui/QuestionCard';
 import { Alert } from '../../ui/alert';
+import { HAS_SERVER } from '../../features';
 
 export default function WritingScreen() {
   const styles = useStyles();
@@ -82,11 +83,11 @@ export default function WritingScreen() {
       <Screen>
         <Body style={{ fontSize: 17, lineHeight: 26, fontWeight: '600' }}>{w.question}</Body>
         <Body muted>{formatMarks(w.max_marks)} marks</Body>
-        <TextInput value={answer} onChangeText={setAnswer} multiline placeholder="Write your answer here, or speak it" placeholderTextColor={colors.muted} accessibilityLabel="Your answer" style={styles.answer} />
+        <TextInput value={answer} onChangeText={setAnswer} multiline placeholder={HAS_SERVER ? 'Write your answer here, or speak it' : 'Write your answer here'} placeholderTextColor={colors.muted} accessibilityLabel="Your answer" style={styles.answer} />
         <Body muted>{words} words. Saved as you write.</Body>
-        <DictateButton onText={(t) => setAnswer((a) => (a.trim() ? `${a.trimEnd()} ${t}` : t))} />
+        {HAS_SERVER && <DictateButton onText={(t) => setAnswer((a) => (a.trim() ? `${a.trimEnd()} ${t}` : t))} />}
         {error && <Notice tone="danger">{error}</Notice>}
-        <Button title={busy ? 'Marking…' : r ? 'Mark again' : 'Mark my answer'} icon="sparkles-outline" loading={busy} disabled={words < 5} onPress={mark} />
+        {HAS_SERVER && <Button title={busy ? 'Marking…' : r ? 'Mark again' : 'Mark my answer'} icon="sparkles-outline" loading={busy} disabled={words < 5} onPress={mark} />}
 
         {r && (
           <>
