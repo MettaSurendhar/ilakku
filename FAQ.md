@@ -1,6 +1,6 @@
 # Ilakku (இலக்கு): frequently asked questions
 
-The same answers are on the download page: https://ilakku-server.onrender.com/#faq
+The same answers are on the download page: https://ilakku-app.onrender.com/#faq
 
 **Is Ilakku really free?**
 Yes. No fees, no ads, no account. The AI features run on a free plan, so each phone gets a fair number of AI answers, voice answers and imports a day.

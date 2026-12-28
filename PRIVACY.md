@@ -45,4 +45,4 @@ When the app opens, it asks the Ilakku server whether a newer version is out. Up
 
 ## Questions
 
-Write to the contact on the download page: https://ilakku-server.onrender.com/#contact
+Write to the contact on the download page: https://ilakku-app.onrender.com/#creator
