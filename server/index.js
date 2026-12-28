@@ -15,7 +15,7 @@ import { createJob, deleteJob, getJob, newUpload, resumeJobs, retryJob, view } f
 import { accessToken } from './lib/token.js';
 import { getRelease, parseRelease, setRelease } from './lib/release.js';
 import { createQuota, installIdOf, QuotaError } from './lib/quota.js';
-import { csv, parseBatch, record, summary } from './lib/usage.js';
+import { csv, parseBatch, record, setCounted, summary } from './lib/usage.js';
 
 // Render and other hosts give the port in PORT.
 const PORT = Number(process.env.PORT || process.env.SERVER_PORT || 8787);
@@ -233,6 +233,14 @@ async function ownerPage(req, res, url, send) {
   else if (at === 'GET /log.csv') {
     res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end(await csv());
+  } else if (at === 'POST /counted') {
+    const b = await json(req);
+    try {
+      await setCounted(b?.key, b?.counted === true);
+    } catch (e) {
+      throw new HttpError(400, e.message);
+    }
+    send(200, { ok: true });
   } else if (at === 'GET /release') send(200, await getRelease());
   else if (at === 'POST /release') {
     let r;
