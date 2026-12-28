@@ -1,5 +1,7 @@
 # Render blueprint for the Ilakku server (New › Blueprint in Render, pick this repo).
-# Free plan: it sleeps when idle and takes about a minute to wake; the app says so.
+# Free plan: it sleeps after 15 minutes idle. A cron-job.org job opens /usage every 10 minutes
+# to keep it awake (/usage needs no token). That uses about 744 of the 750 free hours a month,
+# so other free Render services on this account would run out of hours.
 # Secrets are set in Render's Environment tab, never here.
 services:
   - type: web
@@ -15,10 +17,8 @@ services:
         sync: false
       - key: SERVER_TOKEN # the app's access token; same value as EXPO_PUBLIC_SERVER_TOKEN in EAS
         sync: false
-      - key: USAGE_KEY # opens the full usage log in the app's Usage screen
+      - key: USAGE_KEY # password for the owner page at /usage (usage and releases)
         sync: false
-      - key: SHOW_USAGE_FROM # installs needed before public totals show
-        value: "25"
       - key: GROQ_MODEL
         value: openai/gpt-oss-120b
       - key: GROQ_FAST_MODEL

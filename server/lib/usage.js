@@ -12,8 +12,6 @@ const url = process.env.DATABASE_URL;
 const pool = url ? new pg.Pool({ connectionString: url, max: 2, ssl: /sslmode=disable/.test(url) ? false : { rejectUnauthorized: false } }) : null;
 const FILE = path.resolve(import.meta.dirname, '../usage-data.json');
 const DAY = 86_400_000;
-/** Installs needed before the public totals show anything. */
-export const SHOW_FROM = Number(process.env.SHOW_USAGE_FROM || 25);
 
 /** A one-way code of an install id, so the stored records can't be matched back to a phone's id. */
 export const hashId = (id, salt = process.env.USAGE_KEY || process.env.SERVER_TOKEN || '') => createHash('sha256').update(`${salt}:${id}`).digest('hex').slice(0, 24);
@@ -241,12 +239,6 @@ export function summarise({ installs, events }, now, days = 30) {
 
 export async function summary(now = Date.now(), days = 30) {
   return summarise(await load(days, now), now, days);
-}
-
-/** The few numbers anyone may see, and only once enough people use the app. */
-export function publicTotals(s) {
-  if (s.totalInstalls < SHOW_FROM) return { ready: false, showFrom: SHOW_FROM };
-  return { ready: true, installs: s.totalInstalls, activeWeek: s.active.week, topFeatures: s.features.slice(0, 5).map((f) => f.name) };
 }
 
 export async function csv(now = Date.now(), days = 90) {
