@@ -42,6 +42,10 @@ These requests also carry the random id, so the server can share the free AI fai
 
 When the app opens, it asks the Ilakku server whether a newer version is out. Updates are delivered by [Expo](https://expo.dev/privacy), the service the app is built with, which sees the request like any download.
 
+## The web version
+
+The web version keeps your study in your browser and sends no usage records, answers or files. Clearing the browser's data deletes your study, so save a backup in **Settings**. As with any website, the company that hosts it sees the request when the page loads. Imports, AI and voice answers are only in the Android app.
+
 ## Questions
 
 Write to the contact on the download page: https://ilakku-app.onrender.com/#creator

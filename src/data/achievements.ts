@@ -4,6 +4,7 @@ import { profileTotals } from '../domain/profile';
 import type { PaperMode } from '../domain/types';
 import { listAttempts, listProfiles } from './repo';
 import { track } from './usage';
+import { HAS_SERVER } from '../features';
 
 export type EarnedAchievement = Achievement & { earned_at: number | null };
 
@@ -35,8 +36,10 @@ async function loadInput(db: SQLiteDatabase, workspaceId: string): Promise<Achie
  * and stay earned even if the answers behind them are deleted later.
  */
 export async function syncAchievements(db: SQLiteDatabase, workspaceId: string, now = Date.now()): Promise<{ all: EarnedAchievement[]; fresh: EarnedAchievement[] }> {
-  const list = evaluate(await loadInput(db, workspaceId), now);
+  const measured = evaluate(await loadInput(db, workspaceId), now);
   const saved = new Map((await db.getAllAsync<{ key: string; earned_at: number }>('SELECT key, earned_at FROM achievements WHERE workspace_id = ?', workspaceId)).map((r) => [r.key, r.earned_at]));
+  // The voice quiz can't be taken without the server, so its badge shows only if it was already earned.
+  const list = measured.filter((a) => HAS_SERVER || a.key !== 'first_voice' || a.done || saved.has(a.key));
   const fresh: EarnedAchievement[] = [];
   for (const a of list) {
     if (a.done && !saved.has(a.key)) {

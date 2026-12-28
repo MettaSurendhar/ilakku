@@ -3,7 +3,7 @@ import * as Haptics from 'expo-haptics';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Alert, AppState, KeyboardAvoidingView, PanResponder, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
+import { AppState, KeyboardAvoidingView, PanResponder, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type Clock, pauseClock, readClock, resumeClock } from '../../../domain/clock';
 import { negativeMarks } from '../../../domain/profile';
@@ -17,6 +17,8 @@ import { LETTERS } from '../../../ui/QuestionCard';
 import { VoiceBar } from '../../../ui/VoiceBar';
 import type { QuizEffect } from '../../../domain/voiceQuiz';
 import { track } from '../../../data/usage';
+import { Alert } from '../../../ui/alert';
+import { HAS_SERVER } from '../../../features';
 
 type SheetFilter = 'all' | 'marked' | 'open';
 const tap = () => Haptics.selectionAsync().catch(() => undefined);
@@ -346,7 +348,7 @@ export default function TestRunner() {
                   multiline={q.type !== 'fill_blank'}
                   style={[styles.input, q.type !== 'fill_blank' && { minHeight: q.type === 'long_answer' ? 220 : 120, textAlignVertical: 'top' }]}
                 />
-                <DictateButton onText={(t) => update({ text: r.text ? `${r.text.trimEnd()} ${t}` : t })} />
+                {HAS_SERVER && <DictateButton onText={(t) => update({ text: r.text ? `${r.text.trimEnd()} ${t}` : t })} />}
               </View>
             )}
           </>

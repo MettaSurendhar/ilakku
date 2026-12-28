@@ -1,9 +1,15 @@
 import React from 'react';
 import { View } from 'react-native';
 import { Body, Card, H2, Screen } from '../ui/kit';
+import { HAS_SERVER } from '../features';
+
+interface Section {
+  title: string;
+  points: string[];
+}
 
 // The same points as PRIVACY.md and the privacy section of the download page; change all three together.
-const SECTIONS: { title: string; points: string[] }[] = [
+const PHONE: Section[] = [
   {
     title: 'On your phone',
     points: [
@@ -34,6 +40,25 @@ const SECTIONS: { title: string; points: string[] }[] = [
     points: ['When the app opens, it asks the server whether a newer version is out. Updates come from Expo, which delivers them.'],
   },
 ];
+
+// The web version never contacts the server, so it has less to say.
+const WEB: Section[] = [
+  {
+    title: 'In this browser',
+    points: [
+      'Your exams, questions, answers, tests, notes and progress are kept only in this browser, on this device.',
+      'Clearing the browser’s data deletes them, and some browsers clear sites you haven’t opened for a while. Save a backup in Settings to keep them.',
+    ],
+  },
+  {
+    title: 'What is sent',
+    points: [
+      'The web version sends no usage records, answers or files.',
+      'As with any website, the company that hosts it sees the request when the page loads.',
+    ],
+  },
+];
+const SECTIONS = HAS_SERVER ? PHONE : WEB;
 
 export default function Privacy() {
   return (

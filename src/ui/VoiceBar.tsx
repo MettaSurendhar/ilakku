@@ -4,6 +4,7 @@ import { askQuestion, type QuizEffect, voiceTurn } from '../domain/voiceQuiz';
 import { speak, stopSpeaking } from '../voice/speech';
 import { useVoiceInput } from '../voice/useVoiceInput';
 import { Button, IconButton, makeStyles, Text, useColors } from './kit';
+import { HAS_SERVER } from '../features';
 
 const HINT = 'A, B, C, D. Yes. No. Next. Previous. Not known. Repeat. Submit.';
 
@@ -35,7 +36,7 @@ export function VoiceBar({
 }) {
   const styles = useStyles();
   const colors = useColors();
-  const [quiz, setQuiz] = useState(!!autoStart);
+  const [quiz, setQuiz] = useState(!!autoStart && HAS_SERVER);
   const [reading, setReading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const on = useRef(quiz);
@@ -158,7 +159,7 @@ export function VoiceBar({
             }}
           />
         )}
-        <View>
+        {HAS_SERVER && <View>
           {voice.state === 'listening' && <View style={[styles.pulse, { transform: [{ scale: 1 + voice.level * 0.5 }] }]} />}
           <IconButton
             name={voice.state === 'listening' ? 'stop' : 'mic-outline'}
@@ -167,7 +168,7 @@ export function VoiceBar({
             disabled={voice.state === 'working'}
             onPress={() => (voice.state === 'listening' ? stop() : start())}
           />
-        </View>
+        </View>}
         {quiz ? (
           <>
             <View style={{ flex: 1 }} />
@@ -184,7 +185,7 @@ export function VoiceBar({
               }}
             />
           </>
-        ) : (
+        ) : HAS_SERVER && (
           <IconButton
             name="headset-outline"
             label="Start a voice quiz"

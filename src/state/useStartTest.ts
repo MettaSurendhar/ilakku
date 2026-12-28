@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { Alert } from 'react-native';
 import { createSession, listProfiles, listQuestions } from '../data/repo';
 import { sectionFor } from '../domain/profile';
 import { buildPaper } from '../domain/paperBuilder';
+import { Alert } from '../ui/alert';
 
 /** Starts a test from a chosen list of questions, marked by the exam's own rules. */
 export function useStartTest(workspaceId: string) {

@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import React from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 import { deleteSession, type SessionListItem } from '../data/repo';
 import { useWorkspace } from '../state/workspace';
 import { Body, IconButton, ListRow, Pill, useColors } from './kit';
+import { Alert } from './alert';
 
 export function SessionRow({ s }: { s: SessionListItem }) {
   const colors = useColors();

@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { pickAndRestore, shareBackup } from '../data/backup';
 import { deleteWorkspace, getWorkspace, listProfiles, type StoredProfile, type Workspace } from '../data/repo';
 import { checkServer } from '../data/server';
@@ -15,6 +15,8 @@ import { speak } from '../voice/speech';
 import { track } from '../data/usage';
 import { RELEASE, VERSION_NAME } from '../release';
 import { checkForUpdates } from '../ui/UpdatePrompt';
+import { Alert } from '../ui/alert';
+import { HAS_SERVER } from '../features';
 
 const RATES = [
   { v: 0.8, label: 'Slow' },
@@ -61,7 +63,9 @@ export default function SettingsScreen() {
       (e) => setServerState({ ok: false, text: e.message }),
     );
   }, []);
-  useEffect(probe, [probe]);
+  useEffect(() => {
+    if (HAS_SERVER) probe();
+  }, [probe]);
   const test = () => {
     setServerState(null);
     probe();
@@ -76,7 +80,7 @@ export default function SettingsScreen() {
       } else {
         const n = await pickAndRestore(db);
         if (n) track('backup_restored', { workspaces: n });
-        if (n !== null) Alert.alert(n ? 'Backup restored' : 'Nothing new to restore', n ? `${n} workspace${n === 1 ? '' : 's'} added.` : 'Every workspace in this backup is already on this phone.');
+        if (n !== null) Alert.alert(n ? 'Backup restored' : 'Nothing new to restore', n ? `${n} workspace${n === 1 ? '' : 's'} added.` : 'Every workspace in this backup is already here.');
       }
     } catch (e) {
       Alert.alert(what === 'save' ? 'The backup could not be made' : 'The backup could not be restored', e instanceof Error ? e.message : String(e));
@@ -176,38 +180,38 @@ export default function SettingsScreen() {
             />
           ))}
         </Row>
-        <Body muted>No Tamil voice? Add one in the phone’s text-to-speech settings.</Body>
+        <Body muted>No Tamil voice? Add one in the {HAS_SERVER ? 'phone’s' : 'phone or computer’s'} text-to-speech settings.</Body>
       </Card>
 
-      <Card>
+      {HAS_SERVER && <Card>
         <H2>Import and AI server</H2>
         <Notice tone={server ? (server.ok ? 'success' : 'warn') : 'neutral'}>{server?.text ?? 'Checking…'}</Notice>
         <Row>
           <Button title="Check again" kind="secondary" onPress={test} />
         </Row>
-      </Card>
+      </Card>}
 
       <Card>
-        <H2>Anonymous usage</H2>
-        <Body muted>The app sends anonymous usage: which features are used, and the phone’s make, model and Android version, with a random id. Never your name, answers or questions.</Body>
-        <ListRow icon="shield-checkmark-outline" title="Privacy" detail="What stays on this phone, and what is sent" onPress={() => router.push('/privacy')} />
+        <H2>{HAS_SERVER ? 'Anonymous usage' : 'Private by default'}</H2>
+        <Body muted>{HAS_SERVER ? 'The app sends anonymous usage: which features are used, and the phone’s make, model and Android version, with a random id. Never your name, answers or questions.' : 'The web version sends no usage records. Your exams, answers and progress stay in this browser.'}</Body>
+        <ListRow icon="shield-checkmark-outline" title="Privacy" detail={HAS_SERVER ? 'What stays on this phone, and what is sent' : 'What stays in this browser'} onPress={() => router.push('/privacy')} />
       </Card>
 
       <Card>
         <H2>Backup</H2>
-        <Body muted>Your data lives only on this phone.</Body>
+        <Body muted>{HAS_SERVER ? 'Your data lives only on this phone.' : 'Your data lives only in this browser, and clearing its data deletes it. Save a backup often. You can restore it in the Android app too.'}</Body>
         <Button title="Save a backup" icon="share-outline" kind="secondary" loading={busy === 'save'} disabled={!!busy} onPress={() => run('save')} />
         <Button title="Restore from a backup" icon="download-outline" kind="ghost" loading={busy === 'restore'} disabled={!!busy} onPress={() => run('restore')} />
       </Card>
 
-      <Card>
+      {HAS_SERVER && <Card>
         <ListRow
           icon="refresh-outline"
           title="Check for updates"
           detail={checking ? 'Checking…' : `You have Ilakku ${VERSION_NAME} (release ${RELEASE})`}
           onPress={checking ? undefined : checkUpdates}
         />
-      </Card>
+      </Card>}
 
       {ws && <Button title="Delete this workspace" kind="danger" onPress={confirmDelete} />}
     </Screen>

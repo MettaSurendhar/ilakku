@@ -7,6 +7,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { AppState, Platform } from 'react-native';
 import { getSetting, setSetting } from './library';
 import { sendUsage, setInstallId } from './server';
+import { HAS_SERVER } from '../features';
 
 type Props = Record<string, string | number | boolean>;
 interface Pending {
@@ -31,6 +32,7 @@ const newId = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (ch)
 
 /** Starts usage records for this launch. Call once, after settings are loaded. */
 export async function startUsage(database: SQLiteDatabase, options: { theme: string }): Promise<void> {
+  if (!HAS_SERVER) return;
   db = database;
   theme = options.theme;
   installId = await getSetting(database, 'install_id');
@@ -65,6 +67,7 @@ export function setUsageTheme(t: string): void {
 
 /** Notes that a feature was used. Details are short values only, never what the learner wrote. */
 export function track(name: string, props: Props = {}): void {
+  if (!HAS_SERVER) return;
   queue.push({ name, props, at: Date.now() });
   if (queue.length > MAX_QUEUE) queue = queue.slice(-MAX_QUEUE);
   save();

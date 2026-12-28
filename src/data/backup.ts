@@ -2,6 +2,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import type { SQLiteDatabase, SQLiteBindValue } from 'expo-sqlite';
+import { Platform } from 'react-native';
 import { inTransaction } from './tx';
 
 // One file with everything the user has. Order matters: a table comes after the ones it refers to.
@@ -56,7 +57,18 @@ export async function restoreBackup(db: SQLiteDatabase, text: string): Promise<n
 }
 
 export async function shareBackup(db: SQLiteDatabase): Promise<void> {
-  const file = new File(Paths.cache, `exam-prep-backup-${new Date().toISOString().slice(0, 10)}.json`);
+  const name = `exam-prep-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  if (Platform.OS === 'web') {
+    // A browser has no files to share, so the backup is downloaded.
+    const url = URL.createObjectURL(new Blob([JSON.stringify(await makeBackup(db))], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    return;
+  }
+  const file = new File(Paths.cache, name);
   if (file.exists) file.delete();
   await file.write(JSON.stringify(await makeBackup(db)));
   await Sharing.shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: 'Save your backup' });
@@ -66,5 +78,7 @@ export async function shareBackup(db: SQLiteDatabase): Promise<void> {
 export async function pickAndRestore(db: SQLiteDatabase): Promise<number | null> {
   const picked = await DocumentPicker.getDocumentAsync({ type: ['application/json', 'application/octet-stream', 'text/plain'], copyToCacheDirectory: true });
   if (picked.canceled) return null;
-  return restoreBackup(db, await new File(picked.assets[0].uri).text());
+  // Browsers hand over the file itself; phones give its address.
+  const { file, uri } = picked.assets[0];
+  return restoreBackup(db, await (file ?? new File(uri)).text());
 }

@@ -1,12 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Switch, View } from 'react-native';
+import { Switch, View } from 'react-native';
 import { getProfile, resetProfile, saveProfile } from '../../../../data/repo';
 import { getSeedProfile } from '../../../../data/seed/profiles';
 import { chooseSubject, chosenSubject, profileTotals, validateProfile } from '../../../../domain/profile';
 import type { ExamProfile, SectionRule } from '../../../../domain/types';
 import { Body, Button, Card, Chip, Field, H1, H2, IconButton, Loading, Notice, Pill, Row, Screen, space, useColors } from '../../../../ui/kit';
+import { Alert } from '../../../../ui/alert';
 
 // Numbers are edited as text so that partial input such as "1." does not jump.
 interface SectionDraft {

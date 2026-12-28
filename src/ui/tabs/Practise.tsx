@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import React, { useMemo, useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 import { addQuestions } from '../../data/repo';
 import { SAMPLE_QUESTIONS } from '../../data/seed/sampleQuestions';
 import { G4_2025_LABEL, G4_2025_QUESTIONS } from '../../data/seed/tnpscG4_2025';
@@ -15,6 +15,8 @@ import { useWorkspace } from '../../state/workspace';
 import { Body, Button, Card, EmptyState, Icon, type IconName, ListRow, makeStyles, Notice, RowGroup, Screen, SectionTitle, space, Text, useColors } from '../../ui/kit';
 import { AchievementsLink, ThemeExtras } from '../../ui/Personality';
 import { SessionRow } from '../../ui/SessionRow';
+import { Alert } from '../alert';
+import { DOWNLOAD_URL, HAS_SERVER } from '../../features';
 
 export default function Practise() {
   const styles = useStyles();
@@ -36,7 +38,7 @@ export default function Practise() {
   // The sample set uses TNPSC subjects, so it only fits TNPSC and UPSC patterns.
   const samplesFit = /^(tnpsc|upsc)_/.test(ws.exam_id);
   const canLoadPaper = ws.exam_id === 'tnpsc_g4' && !labels.includes(G4_2025_LABEL);
-  const hasMains = !!getExam(ws.exam_id)?.stages.some((s) => s.stage === 'mains');
+  const hasMains = HAS_SERVER && !!getExam(ws.exam_id)?.stages.some((s) => s.stage === 'mains');
   const go = (params: Record<string, string>) => router.push({ pathname: '/workspace/[id]/practice', params: { id: ws.id, ...params } });
 
   const load = async (list: typeof SAMPLE_QUESTIONS) => {
@@ -65,9 +67,10 @@ export default function Practise() {
       <Screen>
         {importNotice}
         <Card>
-          <EmptyState icon="albums-outline" title="Add your first questions" text="Import a paper, or start with a ready set.">
+          <EmptyState icon="albums-outline" title="Add your first questions" text={HAS_SERVER ? 'Import a paper, or start with a ready set.' : canLoadPaper || samplesFit ? 'Start with a ready set.' : 'This exam has no questions built in yet. In the Android app you can import your own papers.'}>
             {canLoadPaper && <Button title="Use the 2025 Group 4 paper" icon="document-text-outline" loading={loading} onPress={() => load(G4_2025_QUESTIONS)} />}
-            <Button title="Import my own paper" icon="add" kind={canLoadPaper ? 'secondary' : 'primary'} onPress={() => router.push(`/workspace/${ws.id}/import`)} />
+            {HAS_SERVER && <Button title="Import my own paper" icon="add" kind={canLoadPaper ? 'secondary' : 'primary'} onPress={() => router.push(`/workspace/${ws.id}/import`)} />}
+            {!HAS_SERVER && !canLoadPaper && !samplesFit && <Button title="Get the Android app" icon="logo-android" onPress={() => Linking.openURL(DOWNLOAD_URL)} />}
             {samplesFit && <Button title="Try 39 sample questions" kind="ghost" disabled={loading} onPress={() => load(SAMPLE_QUESTIONS)} />}
           </EmptyState>
         </Card>
@@ -92,7 +95,7 @@ export default function Practise() {
             <Tile n={0} icon="flash-outline" title="Quick quiz" onPress={() => go({ mode: 'topic_quiz' })} />
             <Tile n={1} icon="shuffle-outline" title="Mixed quiz" onPress={() => go({ mode: 'mixed_quiz' })} />
             <Tile n={2} icon="document-text-outline" title="Past papers" detail={labels.length ? `${labels.length} ready` : undefined} onPress={() => go({ mode: 'year_paper' })} />
-            <Tile n={3} icon="headset-outline" title="Voice quiz" onPress={() => go({ mode: 'mixed_quiz', voice: '1' })} />
+            {HAS_SERVER && <Tile n={3} icon="headset-outline" title="Voice quiz" onPress={() => go({ mode: 'mixed_quiz', voice: '1' })} />}
           </View>
           <Pressable onPress={() => go({ mode: 'full_mock' })} accessibilityRole="button" style={({ pressed }) => [styles.mock, pressed && { opacity: 0.8 }]}>
             <Icon name="timer-outline" size={26} color={colors.warn} />

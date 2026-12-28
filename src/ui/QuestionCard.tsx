@@ -10,6 +10,7 @@ import { questionToSpeech } from '../domain/voiceCommand';
 import { useSettings } from '../state/settings';
 import { speak, stopSpeaking } from '../voice/speech';
 import { Body, Button, Card, formatMarks, Icon, IconButton, makeStyles, Notice, Pill, Row, space, Text, TrustBadge, useColors } from './kit';
+import { HAS_SERVER } from '../features';
 
 export const LETTERS = 'ABCDEFGH';
 
@@ -165,13 +166,13 @@ export const QuestionCard = React.memo(function QuestionCard({
         <Pill text={q.subject} />
         {given?.time_ms ? <Pill text={`${Math.max(1, Math.round(given.time_ms / 1000))} s`} /> : null}
       </Row>
-      <Button
+      {HAS_SERVER && <Button
         title={busy ? 'Thinking…' : q.ai_explanation ? 'Explain again' : 'Explain with AI'}
         icon="sparkles-outline"
         kind={q.ai_explanation ? 'ghost' : 'secondary'}
         loading={busy}
         onPress={explain}
-      />
+      />}
     </Card>
   );
 });

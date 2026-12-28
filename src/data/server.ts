@@ -1,6 +1,8 @@
 import Constants from 'expo-constants';
+import { Platform } from 'react-native';
 import type { Difficulty } from '../domain/types';
 import type { AnswerKey, DocKind } from './library';
+import { HAS_SERVER } from '../features';
 
 // Client for the import and AI server (server/ in this repository). In
 // development it runs on the same computer as Expo, so its address is known.
@@ -14,18 +16,21 @@ export class ServerError extends Error {
 }
 
 export function serverUrl(): string | null {
+  if (!HAS_SERVER) return null;
   // Installed builds have the hosted server's address built in.
   if (process.env.EXPO_PUBLIC_SERVER_URL) return process.env.EXPO_PUBLIC_SERVER_URL.replace(/\/+$/, '');
   const host = Constants.expoConfig?.hostUri?.split(':')[0];
   return host ? `http://${host}:${PORT}` : null;
 }
+// Checked here, not through HAS_SERVER, so the web build drops the token instead of publishing it.
+const TOKEN = Platform.OS === 'web' ? '' : (process.env.EXPO_PUBLIC_SERVER_TOKEN ?? '');
 // This phone's random install id, so the server can share AI, voice and imports fairly between phones.
 let installId: string | null = null;
 export function setInstallId(id: string | null): void {
   installId = id;
 }
 const headers = (): Record<string, string> => ({
-  Authorization: `Bearer ${process.env.EXPO_PUBLIC_SERVER_TOKEN ?? ''}`,
+  Authorization: `Bearer ${TOKEN}`,
   ...(installId ? { 'X-Install-Id': installId } : {}),
 });
 
