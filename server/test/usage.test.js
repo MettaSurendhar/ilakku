@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { hashId, parseBatch, summarise } from '../lib/usage.js';
+import { hashId, parseBatch, split, summarise } from '../lib/usage.js';
 
 const NOW = Date.UTC(2026, 11, 22, 12);
 const DAY = 86_400_000;
@@ -82,4 +82,17 @@ test('totals and the per-person rows count returning people, tests, questions an
   assert.equal(s.people[0].daysActive, 2);
   assert.equal(s.people[0].device, 'Xiaomi Redmi');
   assert.equal(s.people[1].questions, 10, 'an older record counts its questions');
+});
+
+test('phones marked "don\'t count" are split out, most recent first', () => {
+  const installs = [
+    { install_id: 'a'.repeat(24), first_seen: 1, last_seen: 5, device: { brand: 'Vivo', model: 'Y21' } },
+    { install_id: 'b'.repeat(24), first_seen: 1, last_seen: 9, device: {} },
+    { install_id: 'c'.repeat(24), first_seen: 1, last_seen: 7, device: {} },
+  ];
+  const events = installs.map((i) => ({ install_id: i.install_id, name: 'app_open', props: {}, at: i.last_seen }));
+  const { kept, left } = split({ installs, events, notCounted: ['a'.repeat(24), 'b'.repeat(24)] });
+  assert.deepEqual(kept.installs.map((i) => i.install_id), ['c'.repeat(24)]);
+  assert.equal(kept.events.length, 1);
+  assert.deepEqual(left.map((l) => [l.id, l.device]), [['bbbbbb', ''], ['aaaaaa', 'Vivo Y21']]);
 });

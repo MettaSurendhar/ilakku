@@ -98,3 +98,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .live-notes { margin: 0; padding-left: 20px; }
 
 .tip { position: fixed; pointer-events: none; background: var(--text); color: var(--bg); font-size: 13px; padding: 6px 10px; border-radius: 8px; z-index: 5; white-space: nowrap; }
+button.small { padding: 4px 10px; font-size: 13px; white-space: nowrap; }
+ul.plain { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+ul.plain li { gap: 12px; }
+h3 { margin: 20px 0 4px; font-size: 16px; }

@@ -158,6 +158,7 @@ The numbers are for the owner only, on a web page the server serves: **https://i
 - Enter the `USAGE_KEY` to open it. The key stays in that browser tab, and closing the tab signs you out.
 - After 10 wrong keys from one address, that address waits 15 minutes.
 - **Usage** shows active and new installs per day, features, devices, versions, themes, languages and the latest actions, with a CSV download for keeping as proof.
+- To keep your own test phones out of the numbers, press **Don't count** on their row under **People** (match them by device and last seen: open the app on the phone, then reload the page). They move to **Not counted**, where **Count again** undoes it; their records are kept.
 - **Updates** publishes a release to every app (see below).
 
 Server routes: `POST /usage` (records, with the app token). The owner page is `GET /usage`, and its API, all needing the `X-Usage-Key` header, is `GET /usage/api/log`, `GET /usage/api/log.csv`, `GET /usage/api/release` and `POST /usage/api/release`.

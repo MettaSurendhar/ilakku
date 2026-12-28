@@ -105,6 +105,7 @@ async function loadUsage() {
   ];
   $('tiles').replaceChildren(...tiles.map(([label, value]) => el('div', { class: 'tile' }, el('div', { class: 'muted' }, label), el('div', { class: 'value' }, value))));
   drawPeople();
+  drawNotCounted();
   drawDaily();
   const pairs = (list) => list.map(([label, value]) => ({ label, value }));
   const groups = [
@@ -169,6 +170,7 @@ function drawPeople() {
     ['AI help', (r) => r.ai, true],
     ['Voice', (r) => r.voice, true],
     ['Files', (r) => r.imports, true],
+    ['', (r) => el('button', { class: 'ghost small', title: 'Leave this phone out of every number, for example your own test phone', onclick: () => setCounted(r.key, false, `${r.id}${r.device ? ` (${r.device})` : ''}`) }, 'Don’t count')],
   ];
   $('people').replaceChildren(
     rows.length === 0
@@ -184,6 +186,26 @@ function drawPeople() {
           ),
         ),
   );
+}
+
+/** Phones left out of the numbers, each with a way to count it again. */
+function drawNotCounted() {
+  const rows = log.notCounted ?? [];
+  $('not-counted').replaceChildren(
+    rows.length === 0
+      ? el('p', { class: 'muted' }, 'None. Use “Don’t count” on a row above for your own phones.')
+      : el('ul', { class: 'plain' }, rows.map((r) => el('li', { class: 'row spread' }, el('span', {}, `${r.id} · ${r.device || 'Unknown device'} · last seen ${when(r.last)}`), el('button', { class: 'ghost small', onclick: () => setCounted(r.key, true) }, 'Count again')))),
+  );
+}
+
+async function setCounted(key, counted, label) {
+  if (!counted && !confirm(`Stop counting ${label}?\n\nUse this for your own test phones. You can count it again below.`)) return;
+  try {
+    await api('/counted', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key, counted }) });
+    await loadUsage();
+  } catch (e) {
+    alert(e.message);
+  }
 }
 
 const dayLabel = (d, long = false) => new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', long ? { weekday: 'short', day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short' });

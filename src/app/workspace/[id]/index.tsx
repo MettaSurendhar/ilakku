@@ -121,7 +121,8 @@ function TabButton({ tab: t, on, onPress }: { tab: (typeof TABS)[number]; on: bo
       accessibilityLabel={t.title}
       style={({ pressed }) => [styles.tab, pressed && { opacity: 0.6 }]}
     >
-      <View style={[styles.pill, on && { backgroundColor: colors.primarySoft }]}>
+      {/* Always a background (transparent when off): on Android a colour added later can lose the rounded corners. */}
+      <View style={[styles.pill, { backgroundColor: on ? colors.primarySoft : 'transparent' }]}>
         <Icon name={on ? t.active : t.icon} size={22} color={on ? colors.primary : colors.muted} />
       </View>
       <Text style={[styles.label, { color: on ? colors.primary : colors.muted }]}>{t.title}</Text>
@@ -132,6 +133,6 @@ function TabButton({ tab: t, on, onPress }: { tab: (typeof TABS)[number]; on: bo
 const useStyles = makeStyles((colors) => ({
   bar: { flexDirection: 'row', backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 6 },
   tab: { flex: 1, alignItems: 'center', gap: 2, minHeight: 48 },
-  pill: { width: 56, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  pill: { width: 56, height: 30, borderRadius: 15, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   label: { fontSize: 12, fontWeight: '600' },
 }));

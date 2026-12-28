@@ -106,10 +106,9 @@ export async function record(batch, now = Date.now()) {
   persist();
 }
 
-/** Stops counting a phone, or counts it again. Takes the phone's own install id. */
-export async function setCounted(installId, counted) {
-  if (typeof installId !== 'string' || !/^[a-zA-Z0-9-]{8,64}$/.test(installId)) throw new Error('bad install id');
-  const id = hashId(installId);
+/** Stops counting a phone (the owner's test phones), or counts it again. Takes the stored code of the install. */
+export async function setCounted(id, counted) {
+  if (typeof id !== 'string' || !/^[0-9a-f]{24}$/.test(id)) throw new Error('bad install code');
   if (pool) {
     await init();
     await pool.query(counted ? 'DELETE FROM usage_not_counted WHERE install_id = $1' : 'INSERT INTO usage_not_counted (install_id) VALUES ($1) ON CONFLICT DO NOTHING', [id]);
@@ -123,9 +122,19 @@ export async function setCounted(installId, counted) {
 
 /** Installs that count, and their events of the last `days` days. */
 async function load(days, now) {
-  const all = await loadAll(days, now);
+  return split(await loadAll(days, now)).kept;
+}
+
+/** Splits the records into installs that count and the ones marked "don't count". */
+export function split(all) {
   const skip = new Set(all.notCounted);
-  return { installs: all.installs.filter((i) => !skip.has(i.install_id)), events: all.events.filter((e) => !skip.has(e.install_id)) };
+  return {
+    kept: { installs: all.installs.filter((i) => !skip.has(i.install_id)), events: all.events.filter((e) => !skip.has(e.install_id)) },
+    left: all.installs
+      .filter((i) => skip.has(i.install_id))
+      .sort((a, b) => b.last_seen - a.last_seen)
+      .map((i) => ({ key: i.install_id, id: i.install_id.slice(0, 6), last: i.last_seen, device: [i.device?.brand, i.device?.model].filter(Boolean).join(' ') })),
+  };
 }
 
 async function loadAll(days, now) {
@@ -187,7 +196,7 @@ export function summarise({ installs, events }, now, days = 30) {
     let r = per.get(id);
     if (!r) {
       const d = deviceOf.get(id) ?? {};
-      r = { id: id.slice(0, 6), days: new Set(), first: Infinity, last: 0, appSeconds: 0, opens: 0, visits: 0, tests: 0, mocks: 0, questions: 0, testSeconds: 0, ai: 0, voice: 0, imports: 0, timezone: d.timezone ?? '', device: [d.brand, d.model].filter(Boolean).join(' '), os: [d.os, d.os_version].filter(Boolean).join(' '), version: d.app_version ?? '' };
+      r = { key: id, id: id.slice(0, 6), days: new Set(), first: Infinity, last: 0, appSeconds: 0, opens: 0, visits: 0, tests: 0, mocks: 0, questions: 0, testSeconds: 0, ai: 0, voice: 0, imports: 0, timezone: d.timezone ?? '', device: [d.brand, d.model].filter(Boolean).join(' '), os: [d.os, d.os_version].filter(Boolean).join(' '), version: d.app_version ?? '' };
       per.set(id, r);
     }
     return r;
@@ -248,7 +257,8 @@ export function summarise({ installs, events }, now, days = 30) {
 }
 
 export async function summary(now = Date.now(), days = 30) {
-  return summarise(await load(days, now), now, days);
+  const { kept, left } = split(await loadAll(days, now));
+  return { ...summarise(kept, now, days), notCounted: left };
 }
 
 export async function csv(now = Date.now(), days = 90) {
