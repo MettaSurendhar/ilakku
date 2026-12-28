@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AppState, View } from 'react-native';
 import { askQuestion, type QuizEffect, voiceTurn } from '../domain/voiceQuiz';
 import { speak, stopSpeaking } from '../voice/speech';
@@ -39,10 +39,12 @@ export function VoiceBar({
   const [reading, setReading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const on = useRef(quiz);
-  on.current = quiz;
   const turn = useRef({ pending: null as number | null, confirmingSubmit: false, misses: 0, asked: false });
   const latest = useRef({ n, count, stem, options, canSayNotKnown, onEffect });
-  latest.current = { n, count, stem, options, canSayNotKnown, onEffect };
+  useLayoutEffect(() => {
+    on.current = quiz;
+    latest.current = { n, count, stem, options, canSayNotKnown, onEffect };
+  });
 
   const stopQuiz = useCallback((why: string | null) => {
     setQuiz(false);
@@ -105,19 +107,29 @@ export function VoiceBar({
     [rate, start],
   );
 
-  const ask = useCallback(() => {
+  const ask = () => {
     const q = latest.current;
     turn.current = { ...turn.current, pending: null, confirmingSubmit: false };
     say(askQuestion(q.n, q.count, q.stem, q.options, !turn.current.asked), true);
     turn.current.asked = true;
-  }, [say]);
+  };
+  // The effect below asks with the latest settings, but only when the question or the quiz changes.
+  const asker = useRef(ask);
+  useLayoutEffect(() => {
+    asker.current = ask;
+  });
 
   // A new question is asked as soon as it appears.
   useEffect(() => {
-    if (quiz) ask();
+    if (quiz) asker.current();
     return () => stopSpeaking();
-  }, [questionKey, quiz, ask]);
-  useEffect(() => setMessage(null), [questionKey]);
+  }, [questionKey, quiz]);
+  // A new question clears the last message.
+  const [messageFor, setMessageFor] = useState(questionKey);
+  if (messageFor !== questionKey) {
+    setMessageFor(questionKey);
+    setMessage(null);
+  }
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => {

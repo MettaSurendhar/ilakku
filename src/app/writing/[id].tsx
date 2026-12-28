@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import React, { useEffect, useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Alert, KeyboardAvoidingView, Platform, View } from 'react-native';
 import { deleteWriting, getWriting, saveWriting, type Writing } from '../../data/library';
 import { gradeAnswer } from '../../data/study';
 import { DictateButton } from '../../ui/DictateButton';
@@ -30,7 +30,9 @@ export default function WritingScreen() {
 
   // Drafts save themselves. The marks stay until the answer is marked again.
   const latest = useRef({ answer, w });
-  latest.current = { answer, w };
+  useLayoutEffect(() => {
+    latest.current = { answer, w };
+  });
   useEffect(() => {
     if (!loaded.current) return;
     const t = setTimeout(() => saveWriting(db, id, answer, latest.current.w?.result ?? null), 500);

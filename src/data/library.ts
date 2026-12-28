@@ -128,8 +128,14 @@ export async function searchPages(
   if (!terms.length) return [];
   const where = ['d.workspace_id = ?'];
   const args: (string | number)[] = [workspaceId];
-  if (opts.kind) (where.push('d.kind = ?'), args.push(opts.kind));
-  if (opts.documentId) (where.push('d.id = ?'), args.push(opts.documentId));
+  if (opts.kind) {
+    where.push('d.kind = ?');
+    args.push(opts.kind);
+  }
+  if (opts.documentId) {
+    where.push('d.id = ?');
+    args.push(opts.documentId);
+  }
   const columns = 'p.document_id, d.title, d.kind, d.unit, p.page, p.text';
   const limit = opts.limit ?? 30;
   if (hasSearchIndex()) {

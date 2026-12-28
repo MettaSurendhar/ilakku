@@ -66,10 +66,16 @@ function Pages({ initial }: { initial: number }) {
     [show],
   );
   // A link to another page of this workspace, such as "Back to the library".
+  const [shownInitial, setShownInitial] = useState(initial);
+  if (shownInitial !== initial) {
+    setShownInitial(initial);
+    setPage(initial);
+    setSeen((s) => (s.has(initial) ? s : new Set(s).add(initial)));
+  }
   useEffect(() => {
     if (Platform.OS !== 'web') pager.current?.setPageWithoutAnimation(initial);
-    show(initial);
-  }, [initial, show]);
+    track('tab_opened', { tab: TABS[initial].name });
+  }, [initial]);
 
   const pages = TABS.map(({ name, Page }, i) => (
     <View key={name} style={{ flex: 1 }} collapsable={false}>

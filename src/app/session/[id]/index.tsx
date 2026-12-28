@@ -2,8 +2,8 @@ import { useKeepAwake } from 'expo-keep-awake';
 import * as Haptics from 'expo-haptics';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, AppState, KeyboardAvoidingView, PanResponder, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Alert, AppState, KeyboardAvoidingView, PanResponder, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type Clock, pauseClock, readClock, resumeClock } from '../../../domain/clock';
 import { negativeMarks } from '../../../domain/profile';
@@ -127,7 +127,8 @@ export default function TestRunner() {
 
   // Swiping left or right moves between questions, like turning pages.
   const swipe = useRef({ prev: () => {}, next: () => {} });
-  const pan = useRef(
+  // eslint-disable-next-line react-hooks/refs -- PanResponder calls these only during a gesture, never while rendering.
+  const [pan] = useState(() =>
     PanResponder.create({
       onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 24 && Math.abs(g.dx) > Math.abs(g.dy) * 2,
       onPanResponderRelease: (_e, g) => {
@@ -135,7 +136,7 @@ export default function TestRunner() {
         else if (g.dx > 60) swipe.current.prev();
       },
     }),
-  ).current;
+  );
 
   const goTo = (i: number) => {
     const s = snapshot();
@@ -147,11 +148,10 @@ export default function TestRunner() {
     scroll.current?.scrollTo({ y: 0, animated: false });
   };
 
-  const submit = useCallback(async () => {
-    if (!session || submitting.current) return;
+  const submit = useCallback(() => {
+    if (!session || submitting.current) return Promise.resolve();
     submitting.current = true;
-    setSubmitFailed(false);
-    try {
+    const save = async () => {
       const final = snapshot();
       const summary = summarise(session.paper, questions, final.responses, session.profile);
       await finishSession(db, session, final.responses, summary, final.at);
@@ -163,17 +163,27 @@ export default function TestRunner() {
         percent: Math.round(summary.percent),
       });
       router.replace(`/session/${id}/result`);
-    } catch (e) {
+    };
+    return save().catch((e) => {
       submitting.current = false;
       setSubmitFailed(true);
       Alert.alert('Could not submit the test', `Your answers are still here. Tap Submit to try again.\n\n${String(e)}`);
-    }
+    });
   }, [session, snapshot, questions, db, id]);
 
   // After a failed submit the user retries by hand, so the error does not repeat every second.
   useEffect(() => {
     if (session && timeUp && !submitFailed) submit();
   }, [timeUp, session, submitFailed, submit]);
+  const retrySubmit = () => {
+    setSubmitFailed(false);
+    return submit();
+  };
+
+  const count = session?.paper.items.length ?? 0;
+  useLayoutEffect(() => {
+    swipe.current = { prev: () => index > 0 && goTo(index - 1), next: () => index < count - 1 && goTo(index + 1) };
+  });
 
   if (!session) return <Loading kind="text" />;
 
@@ -202,7 +212,6 @@ export default function TestRunner() {
     }
   };
   const last = index === items.length - 1;
-  swipe.current = { prev: () => index > 0 && goTo(index - 1), next: () => !last && goTo(index + 1) };
   const markedCount = items.filter((it) => responses[it.question_id]?.marked_for_review).length;
   const openCount = items.length - answeredCount;
   const canSkipKnown = isMcq && !!session.profile.not_known_option;
@@ -236,7 +245,7 @@ export default function TestRunner() {
         return goTo(e.to);
       case 'submit':
         // A single tapped command still asks on screen; the voice quiz has already asked aloud.
-        return advance ? submit() : askSubmit();
+        return advance ? retrySubmit() : askSubmit();
       case 'stop':
         return;
     }
@@ -440,7 +449,7 @@ export default function TestRunner() {
               title="Submit"
               onPress={() => {
                 setConfirming(false);
-                submit();
+                retrySubmit();
               }}
             />
             <Button title="Keep going" kind="ghost" onPress={() => setConfirming(false)} />

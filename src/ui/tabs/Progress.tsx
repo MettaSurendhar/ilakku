@@ -16,7 +16,9 @@ export default function Progress() {
   const colors = useColors();
   const { ws, attempts, sessions, questions } = useWorkspace();
   const subjects = useMemo(() => subjectProgress(attempts), [attempts]);
-  const week = useMemo(() => dailyActivity(attempts, Date.now()), [attempts]);
+  // The week ends today; the page reads the clock once, when it is first shown.
+  const [today] = useState(() => Date.now());
+  const week = useMemo(() => dailyActivity(attempts, today), [attempts, today]);
   const latest = useMemo(() => latestAnswers(attempts), [attempts]);
   const finished = sessions.filter((s) => s.finished_at);
   const [order, setOrder] = useState<'date' | 'best' | 'worst'>('date');

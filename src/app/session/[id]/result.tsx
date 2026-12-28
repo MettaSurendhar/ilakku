@@ -27,6 +27,8 @@ export default function Result() {
   const [session, setSession] = useState<SessionRecord | null>(null);
   const [questions, setQuestions] = useState<Map<string, Question>>(new Map());
   const [filter, setFilter] = useState<Filter | null>(null);
+  // When this page opened: the end of a test that never recorded one.
+  const [openedAt] = useState(() => Date.now());
   const { start, starting } = useStartTest(session?.workspace_id ?? '');
 
   useEffect(() => {
@@ -54,7 +56,7 @@ export default function Result() {
   const sum = session.summary;
   // Mistakes are what a learner needs first; with none, show everything.
   const shownFilter = filter ?? (groups.wrong.length ? 'wrong' : 'all');
-  const elapsed = (session.elapsed_ms || (session.finished_at ?? Date.now()) - session.started_at) / 1000;
+  const elapsed = (session.elapsed_ms || (session.finished_at ?? openedAt) - session.started_at) / 1000;
   const uncounted = sum.results.filter((r) => !r.counted).length;
 
   const header = (
