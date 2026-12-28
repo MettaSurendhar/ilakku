@@ -1,425 +1,298 @@
 /**
  * ILAKKU · site behaviour
- * Reads ILAKKU_DATA (data.js) and renders every dynamic section.
- * No content lives here: edit data.js instead.
+ * Reads ILAKKU_DATA (data.js) and renders every section. No content lives here.
  */
 (function () {
   'use strict';
 
   const D = window.ILAKKU_DATA;
+  if (!D) { console.error('ILAKKU_DATA is missing: data.js did not load before script.js.'); return; }
   const SHOTS = 'assets/shots/';
-  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Each theme's own colours, as in the app (src/ui/themes.ts).
+  const THEME_COLORS = {
+    iyal: { light: ['#FAF8F6', '#1F1A1D', '#B0164F', '#6B6168'], dark: ['#120D10', '#F7F0F3', '#FF85AE', '#BBAAB3'], swatch: ['#C23A66', '#2F7BC0', '#2E9A62', '#6E59C9'] },
+    seyal: { light: ['#F4F1FF', '#1B1740', '#5B3BF0', '#5D5880'], dark: ['#120F24', '#F1EEFF', '#A08BFF', '#ADA7D3'], swatch: ['#2F9BFF', '#FF5C8A', '#22B573', '#FF7A1A'] },
+    magil: { light: ['#FFF7E8', '#2B2233', '#C42A63', '#6A5A66'], dark: ['#1E1824', '#FFF5E8', '#FF8FB1', '#CBB9C6'], swatch: ['#FF6B6B', '#12B5A5', '#4D9DFF', '#8E5CF7'] },
+    muthal: { light: ['#F7F4EC', '#111827', '#7A5C14', '#5B6270'], dark: ['#0B0F17', '#EEF1F6', '#D9B25F', '#A9B2C2'], swatch: ['#1E9A6E', '#B08A2E', '#4A74B8', '#C24A68'] },
+  };
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  const icon = (name, cls) => `<svg class="icon ${cls || ''}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
-  const el = (tag, cls, html) => {
-    const n = document.createElement(tag);
-    if (cls) n.className = cls;
-    if (html !== undefined) n.innerHTML = html;
-    return n;
-  };
-  const text = (id, value) => { const n = $(id); if (n) n.textContent = value; };
+  const icon = (n) => `<svg class="icon" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+  const text = (id, v) => { const n = $(id); if (n) n.textContent = v; };
+  const phoneImg = (file, alt) => `<div class="phone"><img src="${SHOTS}${esc(file)}.webp" alt="${esc(alt || '')}" loading="lazy" decoding="async"></div>`;
+  const chips = (list) => `<div class="step-chips">${list.map((c) => `<span class="chip">${esc(c)}</span>`).join('')}</div>`;
 
-  /* ================= THEME ================= */
-  function initTheme() {
-    $('themeToggle').addEventListener('click', () => {
-      const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
-      document.documentElement.setAttribute('data-theme', next);
+  // Fades through screenshots inside a phone screen.
+  function cycle(screen, files, ms) {
+    screen.innerHTML = files.map((f, i) => `<img src="${SHOTS}${esc(f)}.webp" alt="" ${i ? 'loading="lazy"' : ''} decoding="async">`).join('');
+    const imgs = screen.querySelectorAll('img');
+    imgs[0].classList.add('on');
+    let i = 0, t = null;
+    const stop = () => clearInterval(t);
+    if (imgs.length > 1 && !still) t = setInterval(() => { imgs[i].classList.remove('on'); i = (i + 1) % imgs.length; imgs[i].classList.add('on'); }, ms);
+    return { stop };
+  }
+
+  /* ---------- theme and header ---------- */
+  // Light and dark: the new look spreads out in a circle from the button, slowly.
+  $('themeToggle').addEventListener('click', (ev) => {
+    const root = document.documentElement;
+    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    const apply = () => {
+      root.setAttribute('data-theme', next);
       try { localStorage.setItem('ilakku-theme', next); } catch (e) { /* storage unavailable */ }
-    });
-  }
-
-  /* ================= HEADER ================= */
-  function renderNav() {
-    const nav = $('chapterNav');
-    D.nav.forEach((item) => {
-      const a = el('a', null, esc(item.label));
-      a.href = '#' + item.id;
-      a.dataset.target = item.id;
-      nav.appendChild(a);
-    });
-    const dl = el('a', 'nav-extra', `${icon('download')}<span>Download the app</span>`);
-    dl.href = '#download';
-    nav.appendChild(dl);
-  }
-  function initHeader() {
-    const header = $('siteHeader');
-    const onScroll = () => header.classList.toggle('scrolled', window.scrollY > 12);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    const btn = $('navToggle');
-    btn.addEventListener('click', () => {
-      const open = document.body.classList.toggle('menu-open');
-      btn.setAttribute('aria-expanded', String(open));
-    });
-    $('chapterNav').addEventListener('click', (e) => { if (e.target.closest('a')) document.body.classList.remove('menu-open'); });
-    const links = Array.from(document.querySelectorAll('#chapterNav a[data-target]'));
-    const sections = D.nav.map((n) => $(n.id)).filter(Boolean);
-    const spy = () => {
-      let current = sections[0].id;
-      const line = window.scrollY + window.innerHeight * 0.3;
-      sections.forEach((s) => { if (s.offsetTop <= line) current = s.id; });
-      links.forEach((l) => l.classList.toggle('active', l.dataset.target === current));
     };
-    spy();
-    window.addEventListener('scroll', spy, { passive: true });
-  }
+    if (still || !document.startViewTransition) {
+      // Older browsers: every colour eases over instead.
+      root.classList.add('theme-fade');
+      apply();
+      setTimeout(() => root.classList.remove('theme-fade'), 900);
+      return;
+    }
+    const b = ev.currentTarget.getBoundingClientRect();
+    const x = b.left + b.width / 2, y = b.top + b.height / 2;
+    const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    document.startViewTransition(apply).ready.then(() => {
+      root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+        { duration: 900, easing: 'cubic-bezier(.65, 0, .35, 1)', pseudoElement: '::view-transition-new(root)' });
+    });
+  });
+  const nav = $('nav');
+  nav.innerHTML = D.nav.map((n) => `<a href="#${n.id}" data-target="${n.id}">${esc(n.label)}</a>`).join('') + `<a class="nav-extra" href="#download">${icon('download')}<span>Download the app</span></a>`;
+  const header = $('siteHeader');
+  $('navToggle').addEventListener('click', (e) => { const open = document.body.classList.toggle('menu-open'); e.currentTarget.setAttribute('aria-expanded', String(open)); });
+  nav.addEventListener('click', (e) => { if (e.target.closest('a')) document.body.classList.remove('menu-open'); });
+  const links = Array.from(nav.querySelectorAll('a[data-target]'));
+  const sections = D.nav.map((n) => $(n.id)).filter(Boolean);
+  const onScroll = () => {
+    header.classList.toggle('scrolled', window.scrollY > 10);
+    const line = window.scrollY + window.innerHeight * 0.35;
+    let cur = null;
+    sections.forEach((s) => { if (s.offsetTop <= line) cur = s.id; });
+    links.forEach((l) => l.classList.toggle('active', l.dataset.target === cur));
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
 
-  /* ================= RELEASE: version, notes and the APK link ================= */
-  function setRelease(version, apk, notes) {
-    document.querySelectorAll('[data-apk]').forEach((a) => { a.href = apk; a.rel = 'noopener'; });
-    document.querySelectorAll('[data-version-sub]').forEach((n) => { n.textContent = `v${version} · ${D.meta.minAndroid} · free, no account`; });
+  /* ---------- hero ---------- */
+  const H = D.hero;
+  text('heroChip', H.chip);
+  $('heroTitle').innerHTML = H.headline.map((l) => `<span class="line"><span>${esc(l).replace(/\[(.+?)\]/, '<span class="accent">$1<svg viewBox="0 0 300 24" preserveAspectRatio="none" aria-hidden="true"><use href="#squiggle"/></svg></span>')}</span></span>`).join('');
+  text('heroLede', H.lede);
+  document.querySelector('#heroCta .btn-label').textContent = H.ctaPrimary;
+  document.querySelector('#heroDemo span').textContent = H.ctaSecondary;
+  $('trust').innerHTML = H.trust.map((t) => `<li>${icon(t.icon)}<span${t.ta ? ' class="ta"' : ''}>${esc(t.text)}</span></li>`).join('');
+  cycle($('heroScreen'), H.screens, 3000);
+  $('heroBackL').src = `${SHOTS}${H.back[0]}.webp`;
+  $('heroBackR').src = `${SHOTS}${H.back[1]}.webp`;
+  document.querySelectorAll('.sticker').forEach((s, i) => {
+    const k = H.stickers[i];
+    if (!k) return s.remove();
+    s.classList.add(k.tone);
+    s.innerHTML = `<span class="dot">${icon(k.icon)}</span>${esc(k.text)}`;
+  });
+
+  /* ---------- exams marquee (two copies, for a seamless loop) ---------- */
+  const once = D.exams.map((e) => `<span>${esc(e)}</span>`).join('');
+  $('marquee').innerHTML = once + once;
+
+  /* ---------- how it works: steps light up as you scroll; the phone follows ---------- */
+  const W = D.how;
+  text('howEyebrow', W.eyebrow);
+  text('howHeading', W.heading);
+  text('howIntro', W.intro);
+  const stepsBox = $('howSteps');
+  stepsBox.innerHTML = '<span class="how-fill" id="howFill"></span>' + W.steps.map((s, i) => `
+    <li class="step" data-i="${i}">
+      <span class="step-num">${i + 1}</span>
+      <div>
+        <h3>${esc(s.title)}</h3>
+        <p>${esc(s.text)}</p>
+        ${chips(s.chips)}
+        <div class="step-shot">${phoneImg(s.screens[0], s.title)}</div>
+      </div>
+    </li>`).join('');
+  const steps = Array.from(stepsBox.querySelectorAll('.step'));
+  let howActive = -1, howCycle = null;
+  const setStep = (i) => {
+    if (i === howActive) return;
+    howActive = i;
+    steps.forEach((s, k) => s.classList.toggle('on', k <= i));
+    if (howCycle) howCycle.stop();
+    howCycle = cycle($('howScreen'), W.steps[i].screens, 2400);
+  };
+  const howScroll = () => {
+    const mid = window.innerHeight * 0.5;
+    let best = 0;
+    steps.forEach((s, k) => { if (s.getBoundingClientRect().top < mid) best = k; });
+    setStep(best);
+    const first = steps[0].getBoundingClientRect(), last = steps[steps.length - 1].getBoundingClientRect();
+    const total = last.top - first.top;
+    const done = Math.max(0, Math.min(1, (mid - first.top) / (total || 1)));
+    $('howFill').style.height = `${done * total}px`;
+  };
+  window.addEventListener('scroll', howScroll, { passive: true });
+  howScroll();
+  document.querySelector('.phone-tilt').addEventListener('click', () => {
+    const on = $('howScreen').querySelector('img.on');
+    if (on) openLightbox(on.src);
+  });
+
+  /* ---------- feature cards ---------- */
+  const F = D.features;
+  text('featEyebrow', F.eyebrow);
+  text('featHeading', F.heading);
+  text('featIntro', F.intro);
+  $('featCards').innerHTML = F.cards.map((c) => `
+    <article class="card tone-${c.tone} reveal">
+      <div class="card-icon">${icon(c.icon)}</div>
+      <h3>${esc(c.title)}</h3>
+      <p>${esc(c.text)}</p>
+      ${chips(c.chips)}
+      <div class="peek">${phoneImg(c.shot, c.title)}</div>
+    </article>`).join('');
+
+  /* ---------- themes, each in its own colours and font ---------- */
+  const T = D.themes;
+  text('themesEyebrow', T.eyebrow);
+  text('themesHeading', T.heading);
+  text('themesIntro', T.intro);
+  const moods = $('moods');
+  moods.innerHTML = T.list.map((m) => `
+    <article class="mood f-${m.font} reveal" data-id="${m.id}">
+      <p class="mood-name">${esc(m.name)} · <span class="ta">${esc(m.ta)}</span></p>
+      <h3>${esc(m.mood)}</h3>
+      <p>${esc(m.why)}</p>
+      <div class="swatch">${THEME_COLORS[m.id].swatch.map(() => '<i></i>').join('')}</div>
+      <div class="peek"><div class="phone"><img alt="${esc(m.name)} theme" loading="lazy" decoding="async"></div></div>
+    </article>`).join('');
+  const paint = (mode) => {
+    moods.querySelectorAll('.mood').forEach((card) => {
+      const c = THEME_COLORS[card.dataset.id];
+      const [bg, fg, pr, mu] = c[mode];
+      card.style.setProperty('--mbg', bg);
+      card.style.setProperty('--mfg', fg);
+      card.style.setProperty('--mpr', pr);
+      card.style.setProperty('--mmu', mu);
+      card.querySelectorAll('.swatch i').forEach((s, k) => { s.style.background = c.swatch[k]; });
+      const img = card.querySelector('img');
+      const src = `${SHOTS}theme-${card.dataset.id}-${mode}.webp`;
+      if (!img.getAttribute('src')) { img.src = src; return; }
+      // Fade the screen out, swap it, and fade the new one in.
+      img.classList.add('swap');
+      setTimeout(() => { img.src = src; img.decode().catch(() => undefined).then(() => img.classList.remove('swap')); }, 350);
+    });
+  };
+  paint('light');
+  document.querySelectorAll('.switch-btn').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('.switch-btn').forEach((x) => { const on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', String(on)); });
+    paint(b.dataset.mode);
+  }));
+
+  /* ---------- demo ---------- */
+  const V = D.demo;
+  text('demoEyebrow', V.eyebrow);
+  text('demoHeading', V.heading);
+  text('demoIntro', V.intro);
+  $('demoPoints').innerHTML = V.points.map((p) => `<li>${icon('check')}<span>${esc(p)}</span></li>`).join('');
+  const video = $('demoVideo');
+  video.poster = V.poster;
+  video.src = V.video;
+
+  /* ---------- privacy ---------- */
+  const P = D.privacy;
+  text('privEyebrow', P.eyebrow);
+  text('privHeading', P.heading);
+  text('privIntro', P.intro);
+  const mark = { ok: 'check', ask: 'refresh', no: 'plus' };
+  $('privFlow').innerHTML = P.flow.map((f) => `
+    <div class="flow-card ${f.tone}">
+      <span class="badge${f.tone === 'no' ? ' x' : ''}">${icon(mark[f.tone])}</span>
+      <div class="card-icon">${icon(f.icon)}</div>
+      <h3>${esc(f.title)}</h3>
+      <p>${esc(f.text)}</p>
+    </div>`).join('');
+  $('privPoints').innerHTML = P.points.map((p) => `<div class="point reveal">${icon(p.icon)}<div><h4>${esc(p.title)}</h4><p>${esc(p.text)}</p></div></div>`).join('');
+
+  /* ---------- download ---------- */
+  const G = D.download;
+  text('getEyebrow', G.eyebrow);
+  text('getHeading', G.heading);
+  text('getIntro', G.intro);
+  text('getQr', G.qr);
+  $('getBadges').innerHTML = G.badges.map((b) => `<span>${esc(b)}</span>`).join('');
+  $('getSteps').innerHTML = G.steps.map((s, i) => `<li><b>${i + 1}</b><h4>${esc(s.title)}</h4><p>${esc(s.text)}</p></li>`).join('');
+  $('getPhones').innerHTML = G.phones.map(([b, p]) => `<dt>${esc(b)}</dt><dd>${esc(p)}</dd>`).join('');
+
+  /* ---------- version, notes and the APK link (live from the server) ---------- */
+  const setRelease = (version, apk, notes) => {
+    document.querySelectorAll('[data-apk]').forEach((a) => { a.href = apk; });
+    document.querySelectorAll('[data-version-sub]').forEach((n) => { n.textContent = `v${version} · ${D.meta.minAndroid} · free`; });
     document.querySelectorAll('[data-version]').forEach((n) => { n.textContent = version; });
     if (notes && notes.length) {
-      const list = $('whatsNewList');
-      list.textContent = '';
-      notes.forEach((t) => { const li = document.createElement('li'); li.textContent = t; list.appendChild(li); });
+      $('whatsNewList').innerHTML = notes.map((n) => `<li>${esc(n)}</li>`).join('');
       $('whatsNew').hidden = false;
     }
-  }
-  function loadRelease() {
-    setRelease(D.meta.versionFallback, D.meta.apkFallback, null);
-    fetch(D.meta.server + '/release.json', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((r) => {
-        if (!r || !r.version) return;
-        const apk = r.apk_url && /^https:\/\//.test(r.apk_url) ? r.apk_url : D.meta.apkFallback;
-        setRelease(r.version, apk, r.notes);
-      })
-      .catch(() => undefined);
-  }
+  };
+  setRelease(D.meta.versionFallback, D.meta.apkFallback, null);
+  fetch(`${D.meta.server}/release.json`, { cache: 'no-store' })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((r) => { if (r && r.version) setRelease(r.version, r.apk_url && /^https:\/\//.test(r.apk_url) ? r.apk_url : D.meta.apkFallback, r.notes); })
+    .catch(() => undefined);
 
-  /* ================= PHONE SLIDES ================= */
-  function slide(file, label) {
-    const img = el('img', 'phone-slide');
-    img.src = SHOTS + file;
-    img.alt = label || 'Ilakku screen';
-    img.loading = 'lazy';
-    img.decoding = 'async';
-    return img;
-  }
-  // Fades through `files` inside `screen`; returns { stop }.
-  function cycle(screen, files, ms) {
-    screen.textContent = '';
-    files.forEach((f) => screen.appendChild(slide(f.file || f, f.label)));
-    if (!screen.children.length) return { stop() {} };
-    screen.children[0].classList.add('active');
-    if (screen.children.length === 1 || reduceMotion) return { stop() {} };
-    let i = 0;
-    const t = setInterval(() => {
-      screen.children[i].classList.remove('active');
-      i = (i + 1) % screen.children.length;
-      screen.children[i].classList.add('active');
-    }, ms);
-    return { stop() { clearInterval(t); } };
+  /* ---------- FAQ, creator, footer ---------- */
+  $('faqList').innerHTML = D.faq.map((f) => `<details class="reveal"><summary><span>${esc(f.q)}</span><span class="pm">${icon('plus')}</span></summary><p>${esc(f.a)}</p></details>`).join('');
+  const C = D.creator;
+  text('creatorEyebrow', C.eyebrow);
+  text('creatorName', C.name);
+  text('creatorText', C.text);
+  const av = $('creatorAvatar');
+  const img = new Image();
+  img.alt = C.name;
+  img.onerror = () => { av.textContent = C.initials; };
+  img.src = C.photo;
+  av.appendChild(img);
+  $('creatorLinks').innerHTML = C.links.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${icon(l.icon)}<span>${esc(l.label)}</span></a>`).join('');
+  text('footerLine', D.footer.line);
+  text('footerNote', D.footer.note);
+  $('footerLinks').innerHTML = D.footer.links.map((l) => `<li><a href="${esc(l.url)}">${esc(l.label)}</a></li>`).join('');
+
+  /* ---------- floating download button on phones, once the hero has gone ---------- */
+  const float = $('floatCta');
+  const hero = document.querySelector('.hero');
+  const get = $('download');
+  if ('IntersectionObserver' in window) {
+    let heroGone = false, atGet = false;
+    const show = () => float.classList.toggle('show', heroGone && !atGet);
+    new IntersectionObserver(([e]) => { heroGone = !e.isIntersecting; show(); }).observe(hero);
+    new IntersectionObserver(([e]) => { atGet = e.isIntersecting; show(); }).observe(get);
   }
 
-  /* ================= HERO ================= */
-  function renderHero() {
-    text('heroTagline', D.hero.tagline);
-    $('heroHeadline').innerHTML = esc(D.hero.headline).replace('actually', '<em>actually</em>');
-    text('heroLede', D.hero.lede);
-    $('heroPrimary').querySelector('.btn-label').textContent = D.hero.ctaPrimary.label;
-    const sec = $('heroSecondary');
-    sec.innerHTML = `${icon(D.hero.ctaSecondary.icon)}<span>${esc(D.hero.ctaSecondary.label)}</span>`;
-    sec.href = D.hero.ctaSecondary.href;
-    cycle($('heroPhoneScreen'), D.hero.screens.map((s) => s + '.webp'), 3200);
-    // The logo writes itself, as in the app's splash screen.
-    fetch('assets/logo.svg')
-      .then((r) => r.text())
-      .then((svg) => {
-        const box = $('heroMark');
-        box.innerHTML = svg;
-        if (reduceMotion) return;
-        const paths = box.querySelectorAll('path');
-        paths.forEach((p) => {
-          p.setAttribute('pathLength', '1');
-          p.style.strokeDasharray = '1';
-          p.style.strokeDashoffset = '1';
-        });
-        requestAnimationFrame(() => requestAnimationFrame(() => paths.forEach((p, i) => {
-          p.style.transition = `stroke-dashoffset 1.8s cubic-bezier(.65,0,.35,1) ${0.15 + i * 0.008}s`;
-          p.style.strokeDashoffset = '0';
-        })));
-      })
-      .catch(() => { $('heroMark').innerHTML = '<img src="assets/logo.svg" alt="">'; });
-  }
-
-  /* ================= PILLARS ================= */
-  function renderPillars() {
-    const grid = $('pillarsGrid');
-    D.pillars.forEach((p) => grid.appendChild(el('div', 'pillar reveal', `<div class="pillar-value">${esc(p.value)}</div><span class="pillar-unit">${esc(p.unit)}</span><p class="pillar-label">${esc(p.label)}</p>`)));
-  }
-
-  /* ================= WHY: sticky phone + arc ================= */
-  const cardHTML = (row, n) => `<div class="oc-head"><span class="oc-icon">${icon(row.icon)}</span><div><span class="oc-num">${String(n).padStart(2, '0')}</span><span class="oc-title">${esc(row.title)}</span></div></div><p class="oc-typical">${esc(row.typical)}</p><p class="oc-ilakku">${esc(row.ilakku)}</p>`;
-  const screensFor = (row) => (row.screens || []).map((k) => D.screens[k]).filter(Boolean);
-
-  function renderWhy() {
-    text('whyEyebrow', D.why.eyebrow);
-    text('whyHeading', D.why.heading);
-    text('whyIntro', D.why.intro);
-    const rows = D.why.rows;
-
-    // Desktop: cards trace an arc beside a still phone as the page scrolls.
-    const arc = $('orbitArc');
-    const outer = $('orbitOuter');
-    const cards = rows.map((r, i) => { const c = el('div', 'orbit-card', cardHTML(r, i + 1)); arc.appendChild(c); return c; });
-    let active = -1;
-    let handle = null;
-    const show = (i) => {
-      if (i === active) return;
-      if (cards[active]) cards[active].classList.remove('active');
-      cards[i].classList.add('active');
-      active = i;
-      if (handle) handle.stop();
-      handle = cycle($('orbitPhoneScreen'), screensFor(rows[i]), 2200);
-    };
-    const STEP = 128, CURVE = 90, FADE = 3.4;
-    const layout = (pos) => {
-      cards.forEach((c, i) => {
-        const d = i - pos, a = Math.abs(d);
-        c.style.transform = `translate(${(Math.min(a / 3, 1) * CURVE).toFixed(1)}px, calc(-50% + ${(d * STEP).toFixed(1)}px)) scale(${(1 - Math.min(a, 4) * 0.055).toFixed(3)})`;
-        c.style.opacity = Math.max(0, 1 - a / FADE).toFixed(2);
-        c.style.zIndex = String(200 - Math.round(a * 10));
-      });
-      show(Math.max(0, Math.min(cards.length - 1, Math.round(pos))));
-    };
-    layout(0);
-    let ticking = false;
-    const sync = () => {
-      ticking = false;
-      if (getComputedStyle(outer).display === 'none') return;
-      const scrollable = outer.offsetHeight - window.innerHeight;
-      const p = scrollable > 0 ? Math.max(0, Math.min(1, -outer.getBoundingClientRect().top / scrollable)) : 0;
-      layout(p * (rows.length - 1));
-    };
-    const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(sync); } };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
-    $('orbitPhone').addEventListener('click', () => {
-      const s = screensFor(rows[active])[0];
-      if (s) openLightbox(s, rows[active].ilakku);
-    });
-
-    // Mobile: the phone stays still and the cards swipe, playing by themselves.
-    const track = $('orbitTrack');
-    const dotsBox = $('orbitDots');
-    const mcards = rows.map((r, i) => { const c = el('div', 'orbit-card', cardHTML(r, i + 1)); track.appendChild(c); return c; });
-    let mActive = -1, mHandle = null, timer = null, resume = null, paused = false, visible = false;
-    const goTo = (i) => {
-      const c = mcards[i];
-      track.scrollTo({ left: c.offsetLeft - (track.clientWidth - c.offsetWidth) / 2, behavior: i === 0 ? 'auto' : 'smooth' });
-    };
-    const dots = rows.map((_, i) => {
-      const d = el('button', 'orbit-dot');
-      d.type = 'button';
-      d.setAttribute('aria-label', `Show ${rows[i].title}`);
-      d.addEventListener('click', () => { pause(); goTo(i); resumeSoon(); });
-      dotsBox.appendChild(d);
-      return d;
-    });
-    const schedule = () => { clearTimeout(timer); if (!paused && visible && !reduceMotion) timer = setTimeout(() => goTo((mActive + 1) % mcards.length), 4200); };
-    const pause = () => { paused = true; clearTimeout(timer); clearTimeout(resume); };
-    const resumeSoon = () => { clearTimeout(resume); resume = setTimeout(() => { paused = false; schedule(); }, 4000); };
-    ['touchstart', 'pointerdown'].forEach((e) => track.addEventListener(e, pause, { passive: true }));
-    ['touchend', 'pointerup'].forEach((e) => track.addEventListener(e, resumeSoon, { passive: true }));
-    const setM = (i) => {
-      if (i === mActive) return;
-      if (mcards[mActive]) { mcards[mActive].classList.remove('active'); dots[mActive].classList.remove('active'); }
-      mcards[i].classList.add('active');
-      dots[i].classList.add('active');
-      mActive = i;
-      if (mHandle) mHandle.stop();
-      mHandle = cycle($('orbitMobileScreen'), screensFor(rows[i]), 2000);
-      schedule();
-    };
-    let mt = false;
-    track.addEventListener('scroll', () => {
-      if (mt) return;
-      mt = true;
-      requestAnimationFrame(() => {
-        mt = false;
-        const centre = track.scrollLeft + track.clientWidth / 2;
-        let best = 0, dist = Infinity;
-        mcards.forEach((c, i) => { const d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - centre); if (d < dist) { dist = d; best = i; } });
-        setM(best);
-      });
-    }, { passive: true });
-    new IntersectionObserver((e) => { visible = e[0].isIntersecting; if (visible) schedule(); else clearTimeout(timer); }, { threshold: 0.35 }).observe($('orbitMobile'));
-    setM(0);
-  }
-
-  /* ================= MOODS ================= */
-  function renderMoods() {
-    text('moodsEyebrow', D.moods.eyebrow);
-    text('moodsHeading', D.moods.heading);
-    text('moodsIntro', D.moods.intro);
-    const list = $('moodList');
-    const screen = $('moodScreen');
-    const halo = $('moodHalo');
-    const moods = D.moods.list;
-    screen.textContent = '';
-    moods.forEach((m) => screen.appendChild(slide(m.shot, `${m.name} theme`)));
-    const DWELL = 4600;
-    let current = -1, timer = null, paused = false, visible = false, started = 0, raf = null;
-    const items = moods.map((m, i) => {
-      const b = el('button', 'mood', `<span class="mood-dot" aria-hidden="true">${m.swatch.map(() => '<i></i>').join('')}</span><span class="mood-q">${esc(m.mood)}<small>${esc(m.name)} · <span class="ta">${esc(m.ta)}</span></small></span><p class="mood-why">${esc(m.why)}</p><span class="mood-bar"><i></i></span>`);
-      b.type = 'button';
-      b.setAttribute('role', 'tab');
-      b.style.setProperty('--mc', m.color);
-      b.querySelectorAll('.mood-dot i').forEach((dot, k) => dot.style.setProperty('--sw', m.swatch[k]));
-      b.addEventListener('click', () => { paused = true; select(i); clearTimeout(timer); setTimeout(() => { paused = false; schedule(); }, 12000); });
-      list.appendChild(b);
-      return b;
-    });
-    const tick = () => {
-      const bar = items[current] && items[current].querySelector('.mood-bar i');
-      if (bar) bar.style.width = paused || reduceMotion ? '100%' : `${Math.min(100, ((performance.now() - started) / DWELL) * 100)}%`;
-      raf = requestAnimationFrame(tick);
-    };
-    const schedule = () => {
-      clearTimeout(timer);
-      started = performance.now();
-      if (!paused && visible && !reduceMotion) timer = setTimeout(() => select((current + 1) % moods.length), DWELL);
-    };
-    function select(i) {
-      if (current >= 0) { items[current].classList.remove('active'); items[current].setAttribute('aria-selected', 'false'); screen.children[current].classList.remove('active'); }
-      current = i;
-      items[i].classList.add('active');
-      items[i].setAttribute('aria-selected', 'true');
-      screen.children[i].classList.add('active');
-      halo.style.setProperty('--mc', moods[i].color);
-      schedule();
-    }
-    new IntersectionObserver((e) => {
-      visible = e[0].isIntersecting;
-      if (visible) { schedule(); if (!raf) tick(); } else { clearTimeout(timer); cancelAnimationFrame(raf); raf = null; }
-    }, { threshold: 0.3 }).observe($('moods'));
-    select(0);
-    $('moodPhone').addEventListener('click', () => openLightbox({ file: moods[current].shot, label: moods[current].name }, `${moods[current].name}: ${moods[current].why}`));
-  }
-
-  /* ================= FEATURES ================= */
-  function renderFeatures() {
-    text('featuresEyebrow', D.features.eyebrow);
-    text('featuresHeading', D.features.heading);
-    text('featuresIntro', D.features.intro);
-    const grid = $('bento');
-    D.features.groups.forEach((g) => {
-      const card = el('div', `bento-card size-${g.size}${g.illustration ? ' has-illustration' : ''} reveal`);
-      if (g.illustration) card.appendChild(el('div', 'bento-illustration', `<svg viewBox="0 0 220 150" aria-hidden="true"><use href="#${g.illustration}"/></svg>`));
-      const body = g.illustration ? el('div', 'bento-body') : card;
-      body.appendChild(el('div', 'fg-head', `<div class="fg-icon">${icon(g.icon)}</div><h3 class="fg-title">${esc(g.title)}</h3><span class="tile-chevron">${icon('chevron')}</span>`));
-      body.appendChild(el('p', 'fg-blurb', esc(g.blurb)));
-      body.appendChild(el('div', 'kw-grid', g.items.map((f) => `<span class="kw-item"><span class="kw-icon">${icon(f.icon)}</span><span class="kw-text">${esc(f.text)}</span></span>`).join('')));
-      if (g.illustration) card.appendChild(body);
-      card.addEventListener('click', () => card.classList.toggle('open'));
-      grid.appendChild(card);
-    });
-  }
-
-  /* ================= DEMO ================= */
-  function renderDemo() {
-    text('demoEyebrow', D.demo.eyebrow);
-    text('demoHeading', D.demo.heading);
-    text('demoIntro', D.demo.intro);
-    $('demoPoints').innerHTML = D.demo.points.map((p) => `<li>${icon('check')}<span>${esc(p)}</span></li>`).join('');
-    const v = $('demoVideo');
-    v.poster = D.demo.poster;
-    v.src = D.demo.video;
-  }
-
-  /* ================= PRIVACY ================= */
-  function renderPrivacy() {
-    const P = D.privacy;
-    text('vowEyebrow', P.eyebrow);
-    text('vowHeading', P.heading);
-    text('vowIntro', P.intro);
-    $('vowQuote').innerHTML = `“${esc(P.quote)}”<span>${esc(P.quoteSource)}</span>`;
-    document.querySelectorAll('#flow [data-k]').forEach((n) => { n.textContent = P.diagram[n.dataset.k]; });
-    $('vowPoints').innerHTML = P.points.map((p) => `<li><span class="vp-icon">${icon(p.icon)}</span><div><h4>${esc(p.title)}</h4><p>${esc(p.detail)}</p></div></li>`).join('');
-  }
-
-  /* ================= DOWNLOAD ================= */
-  function renderDownload() {
-    const G = D.download;
-    text('getEyebrow', G.eyebrow);
-    text('getHeading', G.heading);
-    text('getIntro', G.intro);
-    $('getBadges').innerHTML = G.badges.map((b) => `<span class="badge"><span class="dot"></span>${esc(b)}</span>`).join('');
-    $('getSteps').innerHTML = G.steps.map((s, i) => `<div class="get-step reveal"><span class="get-step-num">${i + 1}</span><h4>${esc(s.title)}</h4><p>${esc(s.detail)}</p></div>`).join('');
-    $('getPhones').innerHTML = G.phones.map(([brand, path]) => `<dt>${esc(brand)}</dt><dd>${esc(path)}</dd>`).join('');
-  }
-
-  /* ================= FAQ ================= */
-  function renderFaq() {
-    $('faqList').innerHTML = D.faq.map((f) => `<details><summary><span>${esc(f.q)}</span>${icon('plus')}</summary><p>${esc(f.a)}</p></details>`).join('');
-  }
-
-  /* ================= CREATOR + FOOTER ================= */
-  function renderCreator() {
-    const C = D.creator;
-    text('creatorHeading', C.heading);
-    text('creatorName', C.name);
-    text('creatorTagline', C.tagline);
-    const avatar = $('creatorAvatar');
-    const img = el('img');
-    img.src = C.photo;
-    img.alt = C.name;
-    img.onerror = () => { avatar.textContent = C.initials; };
-    avatar.appendChild(img);
-    $('creatorLinks').innerHTML = C.links.map((l) => `<a class="creator-link" href="${esc(l.url)}" target="_blank" rel="noopener">${icon(l.icon)}<span>${esc(l.label)}</span></a>`).join('');
-  }
-  function renderFooter() {
-    text('footerLine1', D.footer.line1);
-    text('footerLine2', D.footer.line2);
-    $('footerLinks').innerHTML = D.footer.links.map((l) => `<li><a href="${esc(l.url)}">${esc(l.label)}</a></li>`).join('');
-  }
-
-  /* ================= LIGHTBOX ================= */
-  function openLightbox(s, caption) {
-    $('lightboxImg').src = SHOTS + s.file;
-    $('lightboxImg').alt = s.label;
-    text('lightboxCaption', caption || s.label);
+  /* ---------- lightbox ---------- */
+  function openLightbox(src) {
+    $('lightboxImg').src = src;
     $('lightbox').classList.add('open');
     $('lightbox').setAttribute('aria-hidden', 'false');
   }
-  function initLightbox() {
-    const box = $('lightbox');
-    const close = () => { box.classList.remove('open'); box.setAttribute('aria-hidden', 'true'); };
-    $('lightboxClose').addEventListener('click', close);
-    box.addEventListener('click', (e) => { if (e.target === box) close(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
-  }
+  const close = () => { $('lightbox').classList.remove('open'); $('lightbox').setAttribute('aria-hidden', 'true'); };
+  $('lightboxClose').addEventListener('click', close);
+  $('lightbox').addEventListener('click', (e) => { if (e.target.id === 'lightbox') close(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 
-  /* ================= REVEAL ================= */
-  function initReveal() {
-    const targets = document.querySelectorAll('.reveal');
-    if (!('IntersectionObserver' in window) || reduceMotion) { targets.forEach((t) => t.classList.add('visible')); return; }
-    const io = new IntersectionObserver((entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('visible'); io.unobserve(e.target); } }), { threshold: 0.18 });
+  /* ---------- reveal on scroll, a little staggered ---------- */
+  const targets = document.querySelectorAll('.reveal');
+  if (still || !('IntersectionObserver' in window)) targets.forEach((t) => t.classList.add('in'));
+  else {
+    const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      const sibs = Array.from(e.target.parentElement.children).filter((x) => x.classList.contains('reveal'));
+      e.target.style.transitionDelay = `${Math.min(sibs.indexOf(e.target), 5) * 70}ms`;
+      e.target.classList.add('in');
+      io.unobserve(e.target);
+    }), { threshold: 0.15 });
     targets.forEach((t) => io.observe(t));
   }
-
-  /* ================= INIT ================= */
-  if (!D) { console.error('ILAKKU_DATA is missing: data.js did not load before script.js.'); return; }
-  const safe = (name, fn) => { try { fn(); } catch (err) { console.error(`Ilakku site: ${name} failed`, err); } };
-  safe('theme', initTheme);
-  safe('nav', renderNav);
-  safe('hero', renderHero);
-  safe('pillars', renderPillars);
-  safe('why', renderWhy);
-  safe('moods', renderMoods);
-  safe('features', renderFeatures);
-  safe('demo', renderDemo);
-  safe('privacy', renderPrivacy);
-  safe('download', renderDownload);
-  safe('faq', renderFaq);
-  safe('creator', renderCreator);
-  safe('footer', renderFooter);
-  safe('header', initHeader);
-  safe('release', loadRelease);
-  safe('lightbox', initLightbox);
-  safe('reveal', initReveal);
 })();
