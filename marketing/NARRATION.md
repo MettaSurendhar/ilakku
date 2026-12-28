@@ -30,7 +30,7 @@ It works without a voice: every scene has big captions. With your voice over it,
 | 0:50 | Chasing the top rank? Muthal | Chasing the top rank? Muthal is all scores and speed. |
 | 0:55 | Privacy (the music goes quiet) | Your study stays on your phone. No account, no ads. |
 | 1:00 | All in one app: the checklist | Everything you need, in one app. |
-| 1:05 | Free. For every aspirant. Download | Free, for every aspirant. Download Ilakku for Android at ilakku-app dot onrender dot com. |
+| 1:05 | Free. For every aspirant. QR code and Download | Free, for every aspirant. Scan the code, or visit ilakku-app dot onrender dot com, to download Ilakku for Android. |
 | 1:10 | Logo · Your exam. Your target. | Your exam. Your target. |
 
 ## Mixing it in (I'll do this when you send the audio)
