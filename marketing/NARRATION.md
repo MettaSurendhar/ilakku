@@ -1,6 +1,6 @@
 # Ilakku demo video: narration script
 
-The video is `marketing/ilakku-demo-1080x1920.mp4`: vertical 1080×1920, 63 seconds, 30 fps, with original background music made for it (`ilakku-demo-music.wav`, no samples or licences involved). A lighter 720p copy is on the download page at `/home/demo.mp4`. The video files are kept out of git.
+The video is `marketing/ilakku-demo-1080x1920.mp4`: vertical 1080×1920, 76 seconds, 30 fps, with original background music made for it (`ilakku-demo-music.wav`, no samples or licences involved). A lighter 720p copy is on the download page at `/home/demo.mp4`. The video files are kept out of git.
 
 It works without a voice: every scene has big captions. With your voice over it, it lands much better.
 
@@ -11,23 +11,27 @@ It works without a voice: every scene has big captions. With your voice over it,
 - Record two takes, and send the better one (any format: m4a, mp3, wav).
 - Say the name as **Ilakku** (இலக்கு, "i-lak-ku").
 
-## Script (about 150 words)
+## Script (about 170 words)
 
 | Time | Scene on screen | Say |
 | --- | --- | --- |
-| 0:00 | Words on dark: TNPSC. UPSC. Bank. 200 questions. 3 hours. | TNPSC. UPSC. Bank exams. Two hundred questions, three hours. Are you ready? |
-| 0:04 | The logo writes itself | Meet Ilakku. Your exam. Your target. |
-| 0:09 | Choosing the exam pattern | Pick your exam, and its real pattern comes set up: subjects, marks and time. |
-| 0:13 | The Practise page | Take a five-minute quiz, a past paper, or a full three-hour mock. |
-| 0:17 | A question, then the voice buttons | Answer by touch… or keep your hands free. It reads every question aloud; you just say "option B". |
-| 0:24 | The result page | After every test, see where you stand, and practise just the ones you got wrong. |
-| 0:28 | Progress | Know exactly which subjects need you most. |
-| 0:33 | Badges and confetti | Set a goal, keep your streak, and collect badges on the way. |
-| 0:37 | Four themes flip from light to dark | Make it yours with four themes: calm Iyal, game-like Seyal, fun Magil, and Muthal for toppers. In light or dark. |
-| 0:44 | Privacy (the music goes quiet) | Your study stays on your phone. No account. No ads. And anonymous usage you can switch off. |
-| 0:50 | Free for every aspirant, 200 · 9 · 0 | Free for every aspirant. Online or offline. |
-| 0:55 | Download button and address | Download Ilakku free for Android, at ilakku-server dot onrender dot com. |
-| 0:59 | Logo | Your exam. Your target. |
+| 0:00 | 200 questions. 3 hours. One target. | Two hundred questions. Three hours. One target. |
+| 0:05 | The logo writes itself; இலக்கு means target | Ilakku. In Tamil, it means target. |
+| 0:10 | 01 · Your exam, set up | Pick TNPSC, UPSC or a bank exam, and its real pattern comes ready: subjects, marks and time. |
+| 0:14 | 02 · Practise your way | Take a five-minute quiz, a past paper, or a full three-hour mock. |
+| 0:19 | 03 · Answer by voice | It reads every question aloud. You just say "option B". |
+| 0:24 | 04 · Fix every mistake | After each test, see where you stand, and practise only what you missed. |
+| 0:29 | 05 · Know your weak spots | Accuracy by subject tells you where the next hour should go. |
+| 0:34 | 06 · Stay motivated | Daily goals, streaks, and badges to collect. |
+| 0:38 | Study in your mood | And study in your mood. |
+| 0:41 | Feeling calm? Iyal | Feeling calm? Iyal keeps it soft and quiet. |
+| 0:44 | Need a push? Seyal | Need a push? Seyal turns practice into a game. |
+| 0:47 | Want it fun? Magil | Want it fun? Magil brings stickers and Kuri, your study buddy. |
+| 0:50 | Chasing the top rank? Muthal | Chasing the top rank? Muthal is all scores and speed. |
+| 0:55 | Privacy (the music goes quiet) | Your study stays on your phone. No account, no ads. |
+| 1:00 | All in one app: the checklist | Everything you need, in one app. |
+| 1:05 | Free. For every aspirant. Download | Free, for every aspirant. Download Ilakku for Android at ilakku-server dot onrender dot com. |
+| 1:10 | Logo · Your exam. Your target. | Your exam. Your target. |
 
 ## Mixing it in (I'll do this when you send the audio)
 
