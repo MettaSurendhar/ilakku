@@ -84,7 +84,6 @@ export function H2({ children }: { children: React.ReactNode }) {
 }
 export function Body({ children, muted, style }: { children: React.ReactNode; muted?: boolean; style?: object }) {
   const styles = useStyles();
-  const colors = useColors();
   return <Text style={[styles.body, muted && styles.muted, style]}>{children}</Text>;
 }
 

@@ -1,13 +1,14 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { type LibraryDoc, type PageHit, searchPages } from '../../data/library';
 import { highlight, searchTerms, snippet } from '../../domain/search';
 import { useImports } from '../../state/imports';
 import { useWorkspace } from '../../state/workspace';
 import { Body, Button, Card, Chip, EmptyState, Icon, IconButton, type IconName, ListRow, makeStyles, Notice, ProgressBar, Row, RowGroup, Screen, SectionTitle, space, Text, TextInput, useColors } from '../../ui/kit';
 import { openPage } from '../../ui/QuestionCard';
+import { SortButton } from '../SortButton';
 
 export const DOC_ICON: Record<LibraryDoc['kind'], IconName> = { paper: 'document-text-outline', key: 'key-outline', book: 'book-outline' };
 const GROUPS: { kind: LibraryDoc['kind']; title: string; short: string }[] = [
@@ -29,13 +30,15 @@ export default function Library() {
   const sorted = [...docs].sort((a, b) =>
     order === 'name' ? a.title.localeCompare(b.title) : order === 'added' ? b.created_at - a.created_at : (b.opened_at ?? b.created_at) - (a.opened_at ?? a.created_at),
   );
-  const [hits, setHits] = useState<PageHit[] | null>(null);
+  const [found, setHits] = useState<PageHit[] | null>(null);
+  const searching = query.trim().length >= 2;
+  const hits = searching ? found : null;
   const terms = searchTerms(query);
   const add = () => router.push(`/workspace/${ws.id}/import`);
   const active = docs.some((d) => d.status === 'importing' || d.status === 'paused');
 
   useEffect(() => {
-    if (query.trim().length < 2) return setHits(null);
+    if (!searching) return;
     let stale = false;
     const t = setTimeout(async () => {
       const found = await searchPages(db, ws.id, query, { all: true }).catch(() => []);
@@ -45,7 +48,7 @@ export default function Library() {
       stale = true;
       clearTimeout(t);
     };
-  }, [query, db, ws.id, docs]);
+  }, [searching, query, db, ws.id, docs]);
 
   if (!docs.length) {
     return (
@@ -177,7 +180,6 @@ function DocRow({ d }: { d: LibraryDoc }) {
     />
   );
 }
-import { SortButton } from '../SortButton';
 
 const useStyles = makeStyles((colors) => ({
   search: { flexDirection: 'row', alignItems: 'center', gap: space(2), backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.border, paddingLeft: space(3), minHeight: 48 },

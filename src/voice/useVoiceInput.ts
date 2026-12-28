@@ -1,5 +1,5 @@
 import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { transcribe } from '../data/server';
 import { track } from '../data/usage';
 import { stopSpeaking } from './speech';
@@ -26,7 +26,9 @@ export function useVoiceInput(options: Options) {
   const status = useAudioRecorderState(recorder, 200);
   const [state, setState] = useState<VoiceState>('idle');
   const latest = useRef(options);
-  latest.current = options;
+  useLayoutEffect(() => {
+    latest.current = options;
+  });
   const mounted = useRef(true);
   const phase = useRef<VoiceState>('idle');
   const lastLoud = useRef<number | null>(null);

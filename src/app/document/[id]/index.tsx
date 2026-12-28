@@ -17,14 +17,16 @@ export default function DocumentScreen() {
   const [doc, setDoc] = useState<LibraryDoc | null>(null);
   const [toCheck, setToCheck] = useState(0);
 
-  const load = useCallback(async () => {
-    const d = await getDoc(db, id);
-    setDoc(d);
-    if (d?.kind === 'paper') {
-      const r = await db.getFirstAsync<{ n: number }>("SELECT COUNT(*) AS n FROM questions WHERE document_id = ? AND trust = 'unverified'", id);
-      setToCheck(r?.n ?? 0);
-    }
-  }, [db, id]);
+  const load = useCallback(
+    () =>
+      getDoc(db, id).then(async (d) => {
+        setDoc(d);
+        if (d?.kind !== 'paper') return;
+        const r = await db.getFirstAsync<{ n: number }>("SELECT COUNT(*) AS n FROM questions WHERE document_id = ? AND trust = 'unverified'", id);
+        setToCheck(r?.n ?? 0);
+      }),
+    [db, id],
+  );
   useFocusEffect(
     useCallback(() => {
       load();

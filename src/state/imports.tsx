@@ -22,33 +22,40 @@ export function ImportProvider({ children }: { children: React.ReactNode }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const busy = useRef(false);
   const again = useRef(false);
+  // The timer calls the latest tick through this, since tick can't name itself while it is being made.
+  const next = useRef(() => {});
 
-  const tick = useCallback(async () => {
+  const tick = useCallback(() => {
     if (busy.current) {
       again.current = true;
       return;
     }
     busy.current = true;
     if (timer.current) clearTimeout(timer.current);
-    let wait = 0;
-    try {
-      const active = await syncImports(db);
-      setOffline(false);
-      if (active) wait = 4000;
-      setVersion((v) => v + 1);
-    } catch {
-      setOffline(true);
-      wait = 15_000;
-    }
-    busy.current = false;
-    if (again.current) {
-      again.current = false;
-      wait = 1;
-    }
-    if (wait && AppState.currentState !== 'background') timer.current = setTimeout(tick, wait);
+    syncImports(db)
+      .then(
+        (active) => {
+          setOffline(false);
+          setVersion((v) => v + 1);
+          return active ? 4000 : 0;
+        },
+        () => {
+          setOffline(true);
+          return 15_000;
+        },
+      )
+      .then((wait) => {
+        busy.current = false;
+        if (again.current) {
+          again.current = false;
+          wait = 1;
+        }
+        if (wait && AppState.currentState !== 'background') timer.current = setTimeout(() => next.current(), wait);
+      });
   }, [db]);
 
   useEffect(() => {
+    next.current = tick;
     tick();
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'active') tick();

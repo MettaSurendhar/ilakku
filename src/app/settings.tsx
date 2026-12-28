@@ -58,14 +58,18 @@ export default function SettingsScreen() {
     listProfiles(db, workspace).then(setProfiles);
   }, [db, workspace]);
 
-  const test = useCallback(() => {
-    setServerState(null);
+  // Shows "Checking…" from the tap or the save that starts a check; the effect only asks the server.
+  const probe = useCallback(() => {
     checkServer().then(
       (h) => setServerState({ ok: true, text: h.ai ? 'Connected' : 'Connected, but no Groq key: books only' }),
       (e) => setServerState({ ok: false, text: e.message }),
     );
   }, []);
-  useEffect(test, [test, settings.serverUrl, settings.serverToken]);
+  useEffect(probe, [probe, settings.serverUrl, settings.serverToken]);
+  const test = () => {
+    setServerState(null);
+    probe();
+  };
 
   const run = async (what: 'save' | 'restore') => {
     setBusy(what);
@@ -190,7 +194,10 @@ export default function SettingsScreen() {
           <>
             <Field label="Server address" value={url} onChangeText={setUrl} autoCapitalize="none" autoCorrect={false} keyboardType="url" placeholder={serverUrl() ?? 'https://'} hint="Leave empty to use the computer running Expo." />
             <Field label="Access token" value={token} onChangeText={setToken} autoCapitalize="none" autoCorrect={false} secureTextEntry />
-            <Button title="Save address" onPress={() => update({ serverUrl: url.trim() || null, serverToken: token.trim() || null })} />
+            <Button title="Save address" onPress={() => {
+                setServerState(null);
+                update({ serverUrl: url.trim() || null, serverToken: token.trim() || null });
+              }} />
           </>
         )}
       </Card>

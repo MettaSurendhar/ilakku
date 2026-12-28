@@ -39,12 +39,15 @@ export function WorkspaceProvider({ id, fallback, children }: { id: string; fall
   const { version } = useImports();
   const [data, setData] = useState<Omit<WorkspaceData, 'reload'> | null>(null);
 
-  const reload = useCallback(async () => {
-    const [ws, profiles, questions, sessions, attempts, docs] = await Promise.all([
-      getWorkspace(db, id), listProfiles(db, id), listQuestions(db, id), listSessions(db, id), listAttempts(db, id), listDocs(db, id),
-    ]);
-    if (ws) setData({ ws, profiles, questions, sessions, attempts, docs });
-  }, [db, id]);
+  const reload = useCallback(
+    () =>
+      Promise.all([
+        getWorkspace(db, id), listProfiles(db, id), listQuestions(db, id), listSessions(db, id), listAttempts(db, id), listDocs(db, id),
+      ]).then(([ws, profiles, questions, sessions, attempts, docs]) => {
+        if (ws) setData({ ws, profiles, questions, sessions, attempts, docs });
+      }),
+    [db, id],
+  );
 
   useFocusEffect(
     useCallback(() => {

@@ -96,13 +96,16 @@ export default function ProfileScreen() {
   const [edited, setEdited] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
 
-  const load = useCallback(async () => {
-    const p = await getProfile(db, profileId);
-    if (!p) return;
-    setProfile(p.profile);
-    setEdited(p.edited);
-    setDraft(toDraft(p.profile));
-  }, [db, profileId]);
+  const load = useCallback(
+    () =>
+      getProfile(db, profileId).then((p) => {
+        if (!p) return;
+        setProfile(p.profile);
+        setEdited(p.edited);
+        setDraft(toDraft(p.profile));
+      }),
+    [db, profileId],
+  );
   useEffect(() => {
     load();
   }, [load]);

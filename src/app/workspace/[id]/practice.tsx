@@ -29,10 +29,10 @@ export default function Practice() {
   const [pool, setPool] = useState<Question[]>([]);
   const [profileId, setProfileId] = useState<string | null>(null);
   const [mode, setMode] = useState<PaperMode>(wanted ? 'year_paper' : (wantedMode ?? 'topic_quiz'));
-  const [subject, setSubject] = useState<string | null>(wantedSubject ?? null);
+  const [chosenSubject, setSubject] = useState<string | null>(wantedSubject ?? null);
   const [level, setLevel] = useState<Difficulty | 'any'>('any');
   const [count, setCount] = useState(10);
-  const [paperLabel, setPaperLabel] = useState<string | null>(wanted ?? null);
+  const [chosenLabel, setPaperLabel] = useState<string | null>(wanted ?? null);
   const [starting, setStarting] = useState(false);
 
   useEffect(() => {
@@ -49,14 +49,9 @@ export default function Practice() {
   const subjects = useMemo(() => (profile ? listSubjects(pool, profile) : []), [pool, profile]);
   const labels = useMemo(() => listPaperLabels(fitting), [fitting]);
 
-  useEffect(() => {
-    if (!profiles) return;
-    if (subject && !subjects.includes(subject)) setSubject(null);
-    if (!subject && subjects.length) setSubject(subjects[0]);
-  }, [profiles, subjects, subject]);
-  useEffect(() => {
-    if (!paperLabel && labels.length) setPaperLabel(labels[0]);
-  }, [labels, paperLabel]);
+  // A choice that this pattern doesn't have falls back to the first one.
+  const subject = chosenSubject && subjects.includes(chosenSubject) ? chosenSubject : (subjects[0] ?? null);
+  const paperLabel = chosenLabel ?? labels[0] ?? null;
 
   if (!profiles) return <Loading />;
   if (!profile || !stored) {

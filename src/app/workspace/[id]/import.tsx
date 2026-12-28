@@ -58,14 +58,18 @@ export default function ImportFile() {
       }
     })();
   }, [db, id]);
-  const check = () => {
-    setServer('checking');
+  // The state starts as 'checking', so the first check only asks the server.
+  const probe = () => {
     checkServer().then(
       (h) => setServer(h.ai ? 'ok' : 'no_ai'),
       (e) => setServer(e.message),
     );
   };
-  useEffect(check, []);
+  useEffect(probe, []);
+  const check = () => {
+    setServer('checking');
+    probe();
+  };
 
   const pick = async () => {
     setError(null);
