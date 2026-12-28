@@ -29,6 +29,15 @@ const init = () =>
     CREATE TABLE IF NOT EXISTS usage_not_counted (install_id TEXT PRIMARY KEY);
   `));
 
+/** Records are kept for a year, then deleted. Checked at most once a day. */
+let lastPrune = 0;
+async function prune(now) {
+  if (now - lastPrune < DAY) return;
+  lastPrune = now;
+  await pool.query("DELETE FROM usage_events WHERE at < now() - interval '365 days'");
+  await pool.query("DELETE FROM usage_installs WHERE last_seen < now() - interval '365 days'");
+}
+
 // ---------- Checking what a phone sends ----------
 
 const text = (v, max = 80) => (typeof v === 'string' ? v.slice(0, max) : typeof v === 'number' || typeof v === 'boolean' ? String(v).slice(0, max) : null);
@@ -77,6 +86,7 @@ const persist = () => (writing = writing.then(() => fs.writeFile(FILE, JSON.stri
 export async function record(batch, now = Date.now()) {
   if (pool) {
     await init();
+    await prune(now).catch((e) => console.error('Could not delete old usage', e));
     await pool.query(
       `INSERT INTO usage_installs (install_id, first_seen, last_seen, device) VALUES ($1, to_timestamp($2 / 1000.0), to_timestamp($2 / 1000.0), $3)
        ON CONFLICT (install_id) DO UPDATE SET last_seen = EXCLUDED.last_seen, device = EXCLUDED.device`,

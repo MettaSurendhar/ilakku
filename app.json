@@ -2,7 +2,7 @@
   "expo": {
     "name": "Ilakku",
     "slug": "ilakku",
-    "version": "1.0.0",
+    "version": "1.6",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -19,6 +19,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.ilakku.app",
+      "versionCode": 7,
       "permissions": [
         "android.permission.RECORD_AUDIO",
         "android.permission.MODIFY_AUDIO_SETTINGS",
@@ -73,8 +74,6 @@
       "url": "https://u.expo.dev/f6af64e1-0ae2-44a6-9346-f1ced99ec977",
       "checkAutomatically": "NEVER"
     },
-    "runtimeVersion": {
-      "policy": "appVersion"
-    }
+    "runtimeVersion": "1.0.0"
   }
 }

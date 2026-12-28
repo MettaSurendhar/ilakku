@@ -1,12 +1,12 @@
 // Usage records sent to the Ilakku server: which features are used, on what kind of device.
 // Anonymous: a random id made on this phone, no names, answers or question text. Can be
-// turned off in Settings, which also drops anything not yet sent.
+// turned off in Settings, which also drops anything not yet sent. PRIVACY.md says the same for users.
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { AppState, Platform } from 'react-native';
 import { getSetting, setSetting } from './library';
-import { sendUsage } from './server';
+import { sendUsage, setInstallId } from './server';
 
 type Props = Record<string, string | number | boolean>;
 interface Pending {
@@ -40,6 +40,7 @@ export async function startUsage(database: SQLiteDatabase, options: { enabled: b
     installId = newId();
     await setSetting(database, 'install_id', installId);
   }
+  setInstallId(installId);
   try {
     queue = JSON.parse((await getSetting(database, 'usage_queue')) ?? '[]');
   } catch {
