@@ -210,6 +210,7 @@ export default function SettingsScreen() {
           </View>
           <Switch value={settings.shareUsage} onValueChange={(on) => update({ shareUsage: on })} accessibilityLabel="Share anonymous usage" trackColor={{ true: colors.primary, false: colors.border }} thumbColor={colors.card} />
         </View>
+        <ListRow icon="shield-checkmark-outline" title="Privacy" detail="What stays on this phone, and what is sent" onPress={() => router.push('/privacy')} />
       </Card>
 
       <Card>

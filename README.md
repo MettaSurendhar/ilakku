@@ -2,6 +2,8 @@
 
 A study app for UPSC, TNPSC and bank exams. Import previous-year papers, answer keys and books, then practise by the exam's real rules, by touch or by voice.
 
+**Download (Android):** https://ilakku-server.onrender.com · For learners: [INSTALL.md](INSTALL.md), [FAQ.md](FAQ.md), [PRIVACY.md](PRIVACY.md).
+
 Stack: Expo SDK 58, Expo Router, expo-sqlite, TypeScript. A small Node server on your computer reads files and calls Groq.
 
 ## Run it
@@ -119,11 +121,32 @@ The app keeps its data on the phone. The server is hosted so that imports, AI, v
    npx eas-cli build -p android --profile preview
    ```
 
-The token is inside the APK, so anyone who has the APK could use the server. That's fine for a few friends; a public release needs real sign-in. (`scripts/deploy_server.py` deploys to a Hugging Face Space instead, which now needs a PRO plan.)
+The token is inside the APK, so anyone who unpacks the APK could use the server. The fair-use limits below cap what any one phone or network can spend; a store release still needs real sign-in. (`scripts/deploy_server.py` deploys to a Hugging Face Space instead, which now needs a PRO plan.)
+
+## The download page
+
+The server's home page, **https://ilakku-server.onrender.com**, is a single page for learners: screenshots and features, the four themes, the demo video, the download button, how to allow the install, privacy, FAQ and contact links. Files: `server/public/home.html` and `server/public/home/` (styles, script, screenshots, fonts, the demo video and its poster, and `share.png` for link previews).
+
+- **Download** goes to `GET /download`, which redirects to the **APK link of the latest release** published on the owner page. So fill in the APK link on every release (the newest APK, even for over-the-air releases). With no link, the page says the download is being updated.
+- The page shows the latest version, date and "what's new" from `GET /home/release.json` (public: version, notes, date, and whether an APK link exists).
+- **Contact links are placeholders**: replace the four `data-placeholder` links near the end of `home.html` (email, website, LinkedIn, GitHub).
+- Screenshots were taken from the web build at 3× and saved as WebP. To change them, replace the files in `server/public/home/shots/` with the same names.
+- The page is strict: same-origin scripts, styles, fonts, images and video only, set by `Content-Security-Policy`. Video is served in ranges, so phones can seek.
+- The demo video, its script and how to add a voice: [marketing/NARRATION.md](marketing/NARRATION.md).
+
+## Fair use
+
+The free Groq plan is shared by every phone, so the server gives each phone a daily share. Phones send their random install id as `X-Install-Id` (from release 7, 1.6); the server keeps only counts, in memory, under a one-way code, for a day. A network address has a larger limit, which also covers older apps without the id and anyone sending made-up ids. Over the limit, the app shows "You've used today's … Try again after …".
+
+| Kind | Per phone a day | Per address a day | Settings |
+| --- | --- | --- | --- |
+| AI answers (`POST /ai/*`) | 60 | 300 | `LIMIT_AI_PER_DAY`, `LIMIT_AI_PER_ADDRESS` |
+| Voice answers (`POST /voice`) | 150 | 600 | `LIMIT_VOICE_PER_DAY`, `LIMIT_VOICE_PER_ADDRESS` |
+| Imports (`POST /jobs`) | 10 | 40 | `LIMIT_IMPORTS_PER_DAY`, `LIMIT_IMPORTS_PER_ADDRESS` |
 
 ## Usage
 
-Phones send anonymous usage records: which features are used, the phone's make, model, OS version, theme, language and timezone, time spent in the app, and a random install id that the server keeps only as a one-way code. Never names, answers, questions or IP addresses. Learners can turn it off in Settings.
+Phones send anonymous usage records: which features are used, the phone's make, model, OS version, theme, language and timezone, time spent in the app, and a random install id that the server keeps only as a one-way code. Never names, answers, questions or IP addresses. Learners can turn it off in Settings, and read what is sent in **Settings › Privacy** ([PRIVACY.md](PRIVACY.md) says the same; keep the three in step). Records older than a year are deleted.
 
 The numbers are for the owner only, on a web page the server serves: **https://ilakku-server.onrender.com/usage**.
 
@@ -142,7 +165,7 @@ Every app checks the server when it opens. If a newer release is published, it s
 - **Settings › Check for updates** opens the popup any time a newer release exists, even after **Later**.
 - **Required update**, a checkbox when publishing, removes **Later**. The popup can't be closed until the person updates, and it shows even during the first-time guide. Use it for an important fix, or a change older versions can't work with. Only phones on release 5 (1.4) or later enforce it.
 
-1. Raise `RELEASE` by one in `src/release.ts`, and set `VERSION_NAME`, for example `1.1`.
+1. Raise `RELEASE` by one in `src/release.ts`, and set `VERSION_NAME`, for example `1.7`. Set the same two values in `app.json` as `version` and `android.versionCode`; a test fails if they differ. Android shows `version` in the phone's app settings, and a new APK only installs over an older one with a higher `versionCode`.
 2. Send the update in one of two ways:
    - **Most changes** (screens, text, fixes) go over the air. The app restarts into the new version with no install:
 
@@ -150,12 +173,13 @@ Every app checks the server when it opens. If a newer release is published, it s
      npx eas-cli update --channel preview --environment preview --message "1.1"
      ```
 
-   - **Native changes** (a new Expo SDK or a new native library) need a new APK. Raise `version` in `app.json`, so older APKs stop taking over-the-air updates meant for the new one, then run `npx eas-cli build -p android --profile preview` and copy the APK link. **Update** downloads it in the app and opens Android's installer, where the person confirms the install.
+   - **Native changes** (a new Expo SDK, a new native library, or a new permission) need a new APK. Raise `runtimeVersion` in `app.json` (it is `"1.0.0"`, the runtime of every APK so far), so older APKs stop taking over-the-air updates meant for the new one. Then run `npx eas-cli build -p android --profile preview` and copy the APK link. **Update** downloads it in the app and opens Android's installer, where the person confirms the install.
+   - A new APK **without** native changes (for example, so new downloads show the right version) keeps `runtimeVersion` as it is: it takes the same over-the-air updates as the older APKs.
 3. Open **https://ilakku-server.onrender.com/usage**, enter the `USAGE_KEY`, and fill in **Updates › Publish an update**:
    - the same release number;
    - the name;
    - one point per line;
-   - the APK link, only for a new APK.
+   - the APK link of the newest APK. The download page's button uses it, and phones that can't take the update over the air download it.
 
 Only APKs built with `expo-updates` can take over-the-air updates. Phones on an earlier APK need the next one installed once. EAS Update's free plan covers 1,000 people a month who download an update.
 

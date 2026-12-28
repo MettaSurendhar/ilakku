@@ -25,7 +25,15 @@ export function serverUrl(): string | null {
   const host = Constants.expoConfig?.hostUri?.split(':')[0];
   return host ? `http://${host}:${PORT}` : null;
 }
-const headers = () => ({ Authorization: `Bearer ${override.token ?? process.env.EXPO_PUBLIC_SERVER_TOKEN ?? ''}` });
+// This phone's random install id, so the server can share AI, voice and imports fairly between phones.
+let installId: string | null = null;
+export function setInstallId(id: string | null): void {
+  installId = id;
+}
+const headers = (): Record<string, string> => ({
+  Authorization: `Bearer ${override.token ?? process.env.EXPO_PUBLIC_SERVER_TOKEN ?? ''}`,
+  ...(installId ? { 'X-Install-Id': installId } : {}),
+});
 
 const OFFLINE = process.env.EXPO_PUBLIC_SERVER_URL
   ? 'Can’t reach the Ilakku server. Check your internet. If it was idle, it can take a minute to wake up.'
@@ -107,7 +115,7 @@ function sendFile(url: string, uri: string, name: string, onProgress?: (share: n
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', url);
-    xhr.setRequestHeader('Authorization', headers().Authorization);
+    for (const [k, v] of Object.entries(headers())) xhr.setRequestHeader(k, v);
     xhr.timeout = 10 * 60_000;
     if (onProgress) xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
     xhr.onload = () => resolve({ status: xhr.status, body: xhr.responseText });

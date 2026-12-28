@@ -1,7 +1,7 @@
 // Import and AI server for Exam Prep. Runs on your computer during development.
 
 import busboy from 'busboy';
-import { createWriteStream } from 'node:fs';
+import { createReadStream, createWriteStream } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { Transform } from 'node:stream';
@@ -14,6 +14,7 @@ import { AiError, hasKey, keys, transcribe } from './lib/groq.js';
 import { createJob, deleteJob, getJob, newUpload, resumeJobs, retryJob, view } from './lib/jobs.js';
 import { accessToken } from './lib/token.js';
 import { getRelease, parseRelease, setRelease } from './lib/release.js';
+import { createQuota, installIdOf, QuotaError } from './lib/quota.js';
 import { csv, parseBatch, record, summary } from './lib/usage.js';
 
 // Render and other hosts give the port in PORT.
@@ -22,6 +23,8 @@ const MB = 1024 * 1024;
 const TOKEN = Buffer.from(await accessToken());
 // The owner's password for the /usage page, sent as X-Usage-Key. Separate from TOKEN, which ships inside the app. Unset: page locked.
 const USAGE_KEY = process.env.USAGE_KEY ? Buffer.from(process.env.USAGE_KEY) : null;
+const quota = createQuota();
+const use = (req, kind) => quota.take(kind, { installId: installIdOf(req), address: addressOf(req) });
 
 class HttpError extends Error {
   constructor(status, message) {
@@ -90,6 +93,7 @@ async function route(req, url) {
   if (at === 'GET /health') return { ok: true, ai: hasKey(), keys: keys().length, types: SUPPORTED };
 
   if (at === 'POST /jobs' && parts.length === 1) {
+    use(req, 'import');
     const kind = q.get('kind');
     const name = path.basename(q.get('name') || '');
     if (!['paper', 'key', 'book'].includes(kind) || !name) throw new HttpError(400, 'The request was not valid.');
@@ -123,7 +127,10 @@ async function route(req, url) {
   }
   if (req.method === 'POST' && parts[0] === 'ai') {
     const run = { explain, generate, grade }[parts[1]];
-    if (run) return run(await json(req));
+    if (run) {
+      use(req, 'ai');
+      return run(await json(req));
+    }
   }
   if (at === 'POST /usage' && parts.length === 1) {
     let batch;
@@ -138,6 +145,7 @@ async function route(req, url) {
   // The latest release, which every app checks when it opens. It is published from the owner's page.
   if (at === 'GET /release' && parts.length === 1) return getRelease();
   if (at === 'POST /voice') {
+    use(req, 'voice');
     const up = await newUpload();
     let audio;
     try {
@@ -183,6 +191,74 @@ function keyOk(req) {
   throw new HttpError(403, USAGE_KEY ? 'That key is not right.' : 'USAGE_KEY is not set on the server.');
 }
 
+// ---------- The public download page at / ----------
+// Static files from public/home, the latest version and its notes, and /download, which sends
+// people to the APK link of the latest release published from the owner's page.
+const HOME = path.join(PUBLIC, 'home');
+const HOME_TYPES = { '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.ttf': 'font/ttf', '.mp4': 'video/mp4', '.txt': 'text/plain; charset=utf-8' };
+const HOME_FILE = /^\/home\/(?:(?:shots|fonts)\/)?[a-z0-9-]+\.(?:webp|png|svg|css|js|ttf|mp4|txt)$/;
+const HOME_HEADERS = {
+  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+};
+
+/** Answers the download page and its files; returns false for anything else. */
+async function homePage(req, res, url) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return false;
+  const p = url.pathname;
+  if (p === '/' || p === '/index.html') {
+    const html = await fs.readFile(path.join(PUBLIC, 'home.html'));
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300', ...HOME_HEADERS });
+    res.end(req.method === 'HEAD' ? undefined : html);
+    return true;
+  }
+  if (p === '/download' || p === '/home/release.json') {
+    const r = await getRelease().catch(() => null);
+    const apk = r?.apk_url && /^https:\/\//.test(r.apk_url) ? r.apk_url : null;
+    if (p === '/download') {
+      res.writeHead(302, { Location: apk ?? '/#download', 'Cache-Control': 'no-store' });
+      res.end();
+      return true;
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...HOME_HEADERS });
+    res.end(JSON.stringify(r ? { release: r.release, version: r.version, notes: r.notes, published_at: r.published_at, apk: !!apk } : {}));
+    return true;
+  }
+  if (!HOME_FILE.test(p)) return false;
+  // The logo is shared with the owner's page.
+  const file = p === '/home/logo.svg' ? path.join(PUBLIC, 'logo.svg') : path.join(HOME, p.slice('/home/'.length));
+  let stat;
+  try {
+    stat = await fs.stat(file);
+  } catch {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', ...HOME_HEADERS });
+    res.end('Not found.');
+    return true;
+  }
+  const type = HOME_TYPES[path.extname(file)];
+  const head = { 'Content-Type': type, 'Cache-Control': 'public, max-age=86400', 'Accept-Ranges': 'bytes', ...HOME_HEADERS };
+  // Videos are played in parts, so phones can start and seek without loading the whole file.
+  const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range ?? ''));
+  if (range && (range[1] || range[2])) {
+    let start = range[1] ? Number(range[1]) : Math.max(0, stat.size - Number(range[2]));
+    let end = range[1] && range[2] ? Math.min(Number(range[2]), stat.size - 1) : stat.size - 1;
+    if (start > end || start >= stat.size) {
+      res.writeHead(416, { 'Content-Range': `bytes */${stat.size}` });
+      res.end();
+      return true;
+    }
+    res.writeHead(206, { ...head, 'Content-Range': `bytes ${start}-${end}/${stat.size}`, 'Content-Length': end - start + 1 });
+    if (req.method === 'HEAD') res.end();
+    else await pipeline(createReadStream(file, { start, end }), res);
+    return true;
+  }
+  res.writeHead(200, { ...head, 'Content-Length': stat.size });
+  if (req.method === 'HEAD') res.end();
+  else await pipeline(createReadStream(file), res);
+  return true;
+}
+
 /** Answers the owner's page and its API; returns false for anything else. */
 async function ownerPage(req, res, url, send) {
   const file = PAGE_FILES[url.pathname];
@@ -223,6 +299,7 @@ const server = http.createServer(async (req, res) => {
   };
   try {
     const url = new URL(req.url, 'http://server');
+    if (await homePage(req, res, url)) return;
     if (await ownerPage(req, res, url, send)) return;
     if (!allowed(req)) {
       req.resume();
@@ -230,7 +307,10 @@ const server = http.createServer(async (req, res) => {
     }
     send(200, await route(req, url));
   } catch (e) {
-    if (e instanceof AiError || e instanceof HttpError || e instanceof FileError) return send(e.status ?? 400, { error: e.message, retryAt: e.retryAt });
+    if (e instanceof AiError || e instanceof HttpError || e instanceof FileError || e instanceof QuotaError) {
+      if (e instanceof QuotaError) req.resume();
+      return send(e.status ?? 400, { error: e.message, retryAt: e.retryAt });
+    }
     console.error(e);
     send(500, { error: 'The server had a problem. Try again.' });
   }

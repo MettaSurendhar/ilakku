@@ -87,6 +87,7 @@ function AppStack() {
           <Stack.Screen name="question/[id]/edit" options={{ title: 'Edit question', presentation: 'modal' }} />
           <Stack.Screen name="writing/[id]" options={{ title: 'Your answer' }} />
           <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+          <Stack.Screen name="privacy" options={{ title: 'Privacy' }} />
           <Stack.Screen name="workspace/[id]/practice" options={{ title: 'Start practice' }} />
           <Stack.Screen name="workspace/[id]/achievements" options={{ title: '' }} />
           <Stack.Screen name="workspace/[id]/profile/[profileId]" options={{ title: 'Exam pattern' }} />
