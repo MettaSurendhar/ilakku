@@ -30,7 +30,7 @@ The app shows what's new with an **Update** button when a version is out. You ca
 The 2025 TNPSC Group 4 paper is built in, with its final answer key. Add more by importing papers and answer keys; the app finds the questions and holds back anything that looks misread until you check it.
 
 **What does the app collect?**
-Only anonymous usage, if you leave it on, and what you send for imports, AI and voice. Details: [PRIVACY.md](PRIVACY.md).
+Only anonymous usage (which features are used, with a random id) and what you send for imports, AI and voice. Details: [PRIVACY.md](PRIVACY.md).
 
 **Which phones does it run on?**
 Android 7 or newer.

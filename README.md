@@ -151,7 +151,7 @@ The free Groq plan is shared by every phone, so the server gives each phone a da
 
 ## Usage
 
-Phones send anonymous usage records: which features are used, the phone's make, model, OS version, theme, language and timezone, time spent in the app, and a random install id that the server keeps only as a one-way code. Never names, answers, questions or IP addresses. Learners can turn it off in Settings, and read what is sent in **Settings › Privacy** ([PRIVACY.md](PRIVACY.md) says the same; keep the three in step). Records older than a year are deleted.
+Phones send anonymous usage records: which features are used, the phone's make, model, OS version, theme, language and timezone, time spent in the app, and a random install id that the server keeps only as a one-way code. Never names, answers, questions or IP addresses. Usage is always on (there is no switch); learners can read what is sent in **Settings › Privacy** ([PRIVACY.md](PRIVACY.md) says the same; keep the three in step). Records older than a year are deleted.
 
 The numbers are for the owner only, on a web page the server serves: **https://ilakku-server.onrender.com/usage**.
 
@@ -159,7 +159,6 @@ The numbers are for the owner only, on a web page the server serves: **https://i
 - After 10 wrong keys from one address, that address waits 15 minutes.
 - **Usage** shows active and new installs per day, features, devices, versions, themes, languages and the latest actions, with a CSV download for keeping as proof.
 - **Updates** publishes a release to every app (see below).
-- To keep your own test phones out of the numbers, turn off **Share anonymous usage** on them.
 
 Server routes: `POST /usage` (records, with the app token). The owner page is `GET /usage`, and its API, all needing the `X-Usage-Key` header, is `GET /usage/api/log`, `GET /usage/api/log.csv`, `GET /usage/api/release` and `POST /usage/api/release`.
 

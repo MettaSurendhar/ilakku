@@ -108,7 +108,7 @@ window.ILAKKU_DATA = {
 			{ icon: 'eyeOff', title: 'Never', text: 'No account, no ads, no name, no contacts, no location.', tone: 'no' },
 		],
 		points: [
-			{ icon: 'eyeOff', title: 'Anonymous usage, your choice', text: 'Which features are used, with a random id. Switch it off in Settings; records are deleted after a year.' },
+			{ icon: 'eyeOff', title: 'Only anonymous usage', text: 'Which features are used, with a random id. Never your name, answers or questions; records are deleted after a year.' },
 			{ icon: 'scale', title: 'A fair share for everyone', text: 'The free AI is shared, so each phone gets a daily number of AI answers, voice answers and imports.' },
 			{ icon: 'save', title: 'Your backup, your file', text: 'Save a backup file and restore it on a new phone. It never goes anywhere by itself.' },
 		],

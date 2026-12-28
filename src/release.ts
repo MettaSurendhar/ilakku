@@ -3,6 +3,6 @@
 // the same number with its "what's new" points from the owner's web page (/usage on the server). Apps below it offer the update.
 // app.json keeps the same two values ("version" and android "versionCode"), so a new APK installs over the old one;
 // a test checks they match. runtimeVersion stays "1.0.0" until a change needs a new APK (see README, Sending an update).
-export const RELEASE = 7;
+export const RELEASE = 8;
 /** The name people see for this version. */
-export const VERSION_NAME = '1.6';
+export const VERSION_NAME = '1.7';

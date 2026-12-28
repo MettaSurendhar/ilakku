@@ -13,13 +13,7 @@ export class ServerError extends Error {
   }
 }
 
-let override: { url: string | null; token: string | null } = { url: null, token: null };
-export function setServer(url: string | null, token: string | null): void {
-  override = { url: url?.trim().replace(/\/+$/, '') || null, token: token?.trim() || null };
-}
-
 export function serverUrl(): string | null {
-  if (override.url) return override.url;
   // Installed builds have the hosted server's address built in.
   if (process.env.EXPO_PUBLIC_SERVER_URL) return process.env.EXPO_PUBLIC_SERVER_URL.replace(/\/+$/, '');
   const host = Constants.expoConfig?.hostUri?.split(':')[0];
@@ -31,7 +25,7 @@ export function setInstallId(id: string | null): void {
   installId = id;
 }
 const headers = (): Record<string, string> => ({
-  Authorization: `Bearer ${override.token ?? process.env.EXPO_PUBLIC_SERVER_TOKEN ?? ''}`,
+  Authorization: `Bearer ${process.env.EXPO_PUBLIC_SERVER_TOKEN ?? ''}`,
   ...(installId ? { 'X-Install-Id': installId } : {}),
 });
 
